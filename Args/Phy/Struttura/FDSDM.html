@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#050505" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
   <title>Appunti di Mirco · Fondamenti di Struttura della Materia</title>
   <style>
     :root{
@@ -587,6 +590,28 @@
       white-space:nowrap;
     }
 
+    /* ===== Indice lezioni, dialog mobile-first ===== */
+    .indice-entry{display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .indice-entry h2{margin:0 0 8px}
+    .indice-entry p{margin:0;color:var(--muted);line-height:1.6}
+    .indice-entry .btn{flex:0 0 auto}
+    #indiceDialog{width:min(1000px,calc(100vw - 32px));height:min(900px,90dvh);max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 0 34px var(--glow-strong),0 24px 80px rgba(0,0,0,.78)}
+    #indiceDialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}
+    .indice-dialog-shell{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
+    .indice-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line-soft)}
+    .indice-dialog-head h2{margin:0;font-size:clamp(19px,3vw,26px)}
+    #chiudiIndice{flex:0 0 46px;width:46px;height:46px;padding:0;font-size:26px;line-height:1}
+    .indice-tabs{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line-soft)}
+    .indice-tabs button{min-height:44px}
+    .indice-tabs button[aria-pressed="true"]{background:var(--accent);color:#050505;font-weight:800}
+    .indice-copy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+    .indice-copy-actions button{min-height:44px}
+    .indice-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+    #indiceContenuto,#indiceAsciiText{min-height:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;font-size:clamp(13px,1.15vw,16px);line-height:1.65}
+    #indiceStato{margin:0 0 12px;color:var(--muted);font-size:13px}
+    #indiceContenuto .katex{white-space:nowrap}
+    [hidden]{display:none!important}
+
     @media (max-width: 980px){
       .hero{grid-template-columns:1fr}
       .hero-copy,.cover-card{min-height:auto}
@@ -617,6 +642,17 @@
         flex:1 1 auto;
       }
       h1{font-size:clamp(38px, 14vw, 64px)}
+      .indice-entry{align-items:stretch;flex-direction:column;gap:12px}
+      .indice-entry .btn{width:100%}
+      #indiceDialog{width:100%;height:100vh;height:100dvh;max-height:100dvh;margin:auto 0 0;border-radius:18px 18px 0 0;border-bottom:0}
+      .indice-dialog-head{padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px}
+      .indice-tabs{padding:10px 12px}
+      .indice-tabs button{flex:1 1 0;padding:8px 6px;font-size:12px}
+      .indice-copy-actions{display:grid;grid-template-columns:1fr 1fr}
+      .indice-copy-actions button{padding:8px 6px;font-size:12px}
+      .indice-copy-actions button:first-child{grid-column:1/-1}
+      .indice-scroll{padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+      #indiceContenuto{font-size:13px;line-height:1.7}
     }
 
     @media (prefers-reduced-motion: reduce){
@@ -787,6 +823,15 @@
         </aside>
       </section>
 
+      <section class="panel section indice-entry" aria-labelledby="indice-entry-title">
+        <div>
+          <p class="kicker">[ programma ] 36 lezioni</p>
+          <h2 id="indice-entry-title">Indice delle lezioni</h2>
+          <p>Argomenti e pagine degli appunti, nella trascrizione concordata.</p>
+        </div>
+        <button class="btn primary" id="apriIndice" type="button" aria-haspopup="dialog" aria-controls="indiceDialog">Apri indice</button>
+      </section>
+
       <a class="panel section wikimap-card" href="https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/Struttura_WikiMap.html" target="_blank" rel="noopener noreferrer" aria-label="Apri WikiMap degli argomenti">
         <div>
           <h2>WikiMap</h2>
@@ -911,6 +956,31 @@
   </div>
 
 
+  <dialog id="indiceDialog" aria-labelledby="indiceTitolo" aria-describedby="indiceStato">
+    <div class="indice-dialog-shell">
+      <header class="indice-dialog-head">
+        <h2 id="indiceTitolo">Indice delle lezioni</h2>
+        <button id="chiudiIndice" type="button" aria-label="Chiudi indice">×</button>
+      </header>
+      <nav class="indice-tabs" aria-label="Formato dell'indice">
+        <button type="button" data-indice-vista="notazione" aria-pressed="true">Vista matematica</button>
+        <button type="button" data-indice-vista="ascii" aria-pressed="false">ASCII da copiare</button>
+      </nav>
+      <div class="indice-scroll">
+        <p id="indiceStato" role="status" aria-live="polite">Caricamento dell'indice…</p>
+        <div id="indiceContenuto"></div>
+        <div id="indiceAscii" hidden>
+          <div class="indice-copy-actions" aria-label="Copia l'indice ASCII">
+            <button type="button" data-copia-indice="tutto">Copia tutto</button>
+            <button type="button" data-copia-indice="parte1">Copia lezioni 1-18</button>
+            <button type="button" data-copia-indice="parte2">Copia lezioni 19-36</button>
+          </div>
+          <div id="indiceAsciiText" tabindex="0" aria-label="Indice ASCII selezionabile"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <div class="lightbox" id="lightbox" aria-hidden="true">
     <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Chiudi">×</button>
     <button class="lightbox-prev" id="lightboxPrev" type="button" aria-label="Precedente">‹</button>
@@ -927,6 +997,32 @@
     };
     const root=document.documentElement,terminalLine=document.getElementById('terminalLine'),scanBtn=document.getElementById('scanBtn');
     const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;let currentTheme=localStorage.getItem('fdsdm-theme')||'magenta';
+    const indiceDialog=document.getElementById('indiceDialog'),indiceContenuto=document.getElementById('indiceContenuto'),indiceStato=document.getElementById('indiceStato'),indiceTrigger=document.getElementById('apriIndice');
+    const indiceSources={ascii:'./indice_lezioni_FdSdM_compatto.txt',notazione:'./indice_lezioni_FdSdM_notazione.md'};let indiceCache={};let indiceVista='notazione';
+    async function leggiIndice(vista){if(!indiceCache[vista]){const response=await fetch(indiceSources[vista]);if(!response.ok)throw new Error(`HTTP ${response.status}`);indiceCache[vista]=await response.text()}return indiceCache[vista].split(/\r?\n/).filter(line=>/^\d+\s/.test(line))}
+    async function caricaIndice(vista=indiceVista){
+      indiceVista=vista;document.querySelectorAll('[data-indice-vista]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.indiceVista===vista)));
+      indiceContenuto.hidden=vista!=='notazione';document.getElementById('indiceAscii').hidden=vista!=='ascii';indiceStato.textContent='Caricamento…';
+      try{
+        const rows=await leggiIndice(vista);if(!rows.length)throw new Error('Il file non contiene righe di lezione');
+        if(vista==='notazione'){indiceContenuto.textContent=rows.join('\n');if(typeof renderMathInElement==='function')renderMathInElement(indiceContenuto,{delimiters:[{left:'\\(',right:'\\)',display:false}],throwOnError:false})}
+        else document.getElementById('indiceAsciiText').textContent=rows.join('\n');
+        indiceStato.textContent='36 lezioni · trascrizione basata sull’indice manoscritto';
+      }catch(error){indiceStato.textContent='Non riesco a caricare il file dell’indice. Riprova quando la pagina è online.';indiceContenuto.textContent='';document.getElementById('indiceAsciiText').textContent='';console.error('Caricamento indice FdSdM fallito:',error)}
+    }
+    async function copiaIndice(parte){
+      try{
+        const rows=await leggiIndice('ascii');const selected=parte==='parte1'?rows.slice(0,18):parte==='parte2'?rows.slice(18):rows;const text=selected.join('\n');
+        try{await navigator.clipboard.writeText(text)}catch{const temporary=document.createElement('textarea');temporary.value=text;temporary.setAttribute('readonly','');temporary.style.position='fixed';temporary.style.opacity='0';document.body.appendChild(temporary);temporary.select();if(!document.execCommand('copy'))throw new Error('Copia non riuscita');temporary.remove()}
+        indiceStato.textContent=`Copiato negli appunti: ${parte==='parte1'?'lezioni 1-18':parte==='parte2'?'lezioni 19-36':'tutte le 36 lezioni'}.`;
+      }catch(error){indiceStato.textContent='Copia automatica non disponibile: seleziona il testo e copialo manualmente.';console.error('Copia indice FdSdM fallita:',error)}
+    }
+    indiceTrigger.addEventListener('click',()=>{indiceDialog.showModal();caricaIndice(indiceVista)});
+    document.getElementById('chiudiIndice').addEventListener('click',()=>indiceDialog.close());
+    indiceDialog.addEventListener('click',event=>{if(event.target===indiceDialog)indiceDialog.close()});
+    indiceDialog.addEventListener('close',()=>indiceTrigger.focus());
+    document.querySelectorAll('[data-indice-vista]').forEach(button=>button.addEventListener('click',()=>caricaIndice(button.dataset.indiceVista)));
+    document.querySelectorAll('[data-copia-indice]').forEach(button=>button.addEventListener('click',()=>copiaIndice(button.dataset.copiaIndice)));
     const audio=(()=>{let ctx;function ensure(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}function tone(freq=520,dur=.045,type='sine',gain=.025){try{const c=ensure(),osc=c.createOscillator(),g=c.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,c.currentTime);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(gain,c.currentTime+.006);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);osc.connect(g).connect(c.destination);osc.start();osc.stop(c.currentTime+dur+.01)}catch(e){}}return{click(){tone(520,.055,'triangle',.018);tone(910,.04,'sine',.012)},theme(){tone(420,.05,'triangle',.018);setTimeout(()=>tone(760,.06,'triangle',.015),45)},scan(){tone(90,.08,'sawtooth',.014);setTimeout(()=>tone(160,.05,'square',.01),35)},open(){tone(260,.05,'sine',.014);setTimeout(()=>tone(620,.07,'triangle',.014),50)}}})();
     function flash(el){if(!el||reduceMotion)return;el.classList.remove('fx-pop');void el.offsetWidth;el.classList.add('fx-pop')}function setTerminal(html){terminalLine.innerHTML=html}
     function applyTheme(name,sound=false){const t=themeMap[name];if(!t)return;root.style.setProperty('--text',t.text);root.style.setProperty('--muted',t.muted);root.style.setProperty('--faint',t.faint);root.style.setProperty('--line',t.line);root.style.setProperty('--line-soft',t.lineSoft);root.style.setProperty('--accent',t.accent);root.style.setProperty('--accent-soft',t.accentSoft);root.style.setProperty('--glow',t.glow);root.style.setProperty('--glow-strong',t.glowStrong);root.style.setProperty('--shadow',`0 0 10px ${t.glow}, 0 0 24px rgba(0,0,0,.12)`);document.querySelectorAll('.theme-btn').forEach(btn=>btn.classList.toggle('active',btn.dataset.theme===name));setTerminal(`<span class="prompt">[ready]</span> palette=${name} · appunti=Mirco`);localStorage.setItem('fdsdm-theme',name);currentTheme=name;if(sound)audio.theme();flash(document.querySelector('.topbar'))}
