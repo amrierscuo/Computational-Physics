@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equazione di Schrödinger</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-equazione-di-schrodinger"><div class="lecture-kicker">Domande orali - Forma generale e operatoriale</div><h1>Equazione di Schrödinger</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Arrivare all'equazione partendo dalle onde di de Broglie, scriverla nella forma generale con gli operatori e trovarne la soluzione con gli stati stazionari.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>La forma generale</h3><p>L'Hamiltoniana decide come cambia lo stato nel tempo: iħ d|ψ⟩/dt = H|ψ⟩.</p></article><article class="lecture-card lecture-warning"><h3>È un postulato</h3><p>Il percorso dalle onde piane aiuta a indovinare l'equazione, non la dimostra. A confermarla sono gli esperimenti.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Onde e particelle<span class="lecture-step-boss">EINSTEIN - DE BROGLIE</span></h4><p>A energia e impulso si associano frequenza e vettore d'onda.</p><div class="lecture-formula" aria-label="Onde e particelle"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle E=\hbar\omega,\qquad\mathbf p=\hbar\mathbf k\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Onda piana<span class="lecture-step-boss">IMPULSO DEFINITO</span></h4><p>Una particella libera con impulso definito è descritta da un'onda piana.</p><div class="lecture-formula" aria-label="Onda piana"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \psi(\mathbf r,t)=N\,e^{i(\mathbf k\cdot\mathbf r-\omega t)}\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Derivate<span class="lecture-step-boss">LEGGI E e p</span></h4><p>Derivare rispetto al tempo dà l'energia, rispetto allo spazio l'impulso.</p><div class="lecture-formula" aria-label="Derivate"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle i\hbar\frac{\partial\psi}{\partial t}=E\,\psi,\qquad-i\hbar\nabla\psi=\mathbf p\,\psi\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Particella libera<span class="lecture-step-boss">E = p²/2m</span></h4><p>La relazione classica tra energia e impulso diventa un'equazione per ψ.</p><div class="lecture-formula" aria-label="Particella libera"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle i\hbar\frac{\partial\psi}{\partial t}=-\frac{\hbar^2}{2m}\nabla^2\psi\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Pacchetti d'onda<span class="lecture-step-boss">LINEARE</span></h4><p>L'equazione è lineare, quindi vale anche per ogni somma di onde piane; il pacchetto viaggia con la velocità classica.</p><div class="lecture-formula" aria-label="Pacchetti d&#x27;onda"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \psi=\int c(\mathbf k)\,e^{i(\mathbf k\cdot\mathbf r-\omega_kt)}d^3k,\qquad v_g=\frac{d\omega}{dk}=\frac{\hbar k}{m}\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Con un potenziale<span class="lecture-step-boss">AGGIUNGI V</span></h4><p>L'energia classica diventa p²/2m + V: si aggiunge un termine che moltiplica ψ.</p><div class="lecture-formula" aria-label="Con un potenziale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle i\hbar\frac{\partial\psi}{\partial t}=\Big[-\frac{\hbar^2}{2m}\nabla^2+V(\mathbf r,t)\Big]\psi\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Forma operatoriale<span class="lecture-step-boss">GENERALE</span></h4><p>Non dipende dalla rappresentazione: la funzione d'onda è lo stato visto nella base delle posizioni.</p><div class="lecture-formula" aria-label="Forma operatoriale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle i\hbar\frac{d}{dt}|\psi(t)\rangle=H|\psi(t)\rangle,\qquad\psi(\mathbf r,t)=\langle\mathbf r|\psi(t)\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Evoluzione<span class="lecture-step-boss">PRIMO ORDINE NEL TEMPO</span></h4><p>Basta lo stato iniziale per conoscere quello a ogni istante. Se H non dipende dal tempo:</p><div class="lecture-formula" aria-label="Evoluzione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |\psi(t)\rangle=e^{-iHt/\hbar}\,|\psi(0)\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Norma<span class="lecture-step-boss">PROBABILITÀ</span></h4><p>Con H hermitiana la probabilità totale resta 1.</p><div class="lecture-formula" aria-label="Norma"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \frac{d}{dt}\langle\psi|\psi\rangle=\frac{i}{\hbar}\langle\psi|H^\dagger-H|\psi\rangle=0\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Stati stazionari<span class="lecture-step-boss">SEPARA</span></h4><p>Se V non dipende dal tempo si separano tempo e spazio.</p><div class="lecture-formula" aria-label="Stati stazionari"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \psi=\phi(\mathbf r)e^{-iEt/\hbar}\ \Rightarrow\ \Big[-\frac{\hbar^2}{2m}\nabla^2+V(\mathbf r)\Big]\phi=E\phi\)</span></div></article><article class="lecture-card lecture-step"><h4>11. Soluzione generale<span class="lecture-step-boss">RICETTA</span></h4><p>Si sviluppa lo stato iniziale sugli autostati dell'energia e si fa ruotare ogni fase.</p><div class="lecture-formula" aria-label="Soluzione generale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \psi(\mathbf r,t)=\sum_nc_n\phi_n(\mathbf r)e^{-iE_nt/\hbar},\qquad c_n=\langle\phi_n|\psi(0)\rangle\)</span></div></article></section><h2>Esempio: un elettrone da 1 eV</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> La lunghezza d'onda si ricava dall'energia cinetica.</p><p data-i18n-skip="true">\(\displaystyle \lambda=\frac{h}{\sqrt{2mE}}\simeq1.23\ \text{nm}\)</p><p><strong>Lettura.</strong> È paragonabile alle distanze tra atomi: per questo gli elettroni lenti danno diffrazione nei cristalli.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Perché c'è la i</h3><p>Con una derivata prima nel tempo e senza i si avrebbe un'equazione di diffusione, che smorza le onde. La i mantiene costante la probabilità.</p></article><article class="lecture-card"><h3>Quando non basta</h3><p>Vale per velocità piccole rispetto a c e per un numero fisso di particelle. Per la struttura fine servono le correzioni relativistiche.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Dire che l'equazione si dimostra dalla fisica classica; usare la separazione delle variabili con V dipendente dal tempo; confondere la velocità di fase con quella della particella.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>In un potenziale costante l'onda piana è ancora soluzione, con E = ħ²k²/2m + V₀; uno stato stazionario ha densità fissa.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Arriva all'equazione dalle relazioni di de Broglie.</li><li>Scrivi la forma operatoriale.</li><li>Perché l'evoluzione è deterministica?</li><li>Che cosa garantisce la conservazione della norma?</li><li>Come si risolve se V non dipende dal tempo?</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="equazione-schrodinger-ottica.html">Equazione di Schrödinger e ottica</a></li><li><a href="stati-stazionari.html">Stati stazionari ed evoluzione delle fasi</a></li><li><a href="conservazione-probabilita.html">Conservazione della probabilità</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Equazione di Schrödinger":"Schrödinger equation","Obiettivo.":"Objective.","Arrivare all'equazione partendo dalle onde di de Broglie, scriverla nella forma generale con gli operatori e trovarne la soluzione con gli stati stazionari.":"Reach the equation starting from de Broglie waves, write it in general operator form and solve it with stationary states.","La forma generale":"The general form","L'Hamiltoniana decide come cambia lo stato nel tempo: iħ d|ψ⟩/dt = H|ψ⟩.":"The Hamiltonian decides how the state changes in time: iħ d|ψ⟩/dt = H|ψ⟩.","È un postulato":"It is a postulate","Il percorso dalle onde piane aiuta a indovinare l'equazione, non la dimostra. A confermarla sono gli esperimenti.":"The route from plane waves helps to guess the equation; it does not prove it. Experiments confirm it.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Onde e particelle":"1. Waves and particles","A energia e impulso si associano frequenza e vettore d'onda.":"Energy and momentum are associated with frequency and wave vector.","Passaggio":"Step","2. Onda piana":"2. Plane wave","IMPULSO DEFINITO":"DEFINITE MOMENTUM","Una particella libera con impulso definito è descritta da un'onda piana.":"A free particle with definite momentum is described by a plane wave.","3. Derivate":"3. Derivatives","LEGGI E e p":"READ E AND p","Derivare rispetto al tempo dà l'energia, rispetto allo spazio l'impulso.":"The time derivative gives the energy, the space derivative the momentum.","4. Particella libera":"4. Free particle","La relazione classica tra energia e impulso diventa un'equazione per ψ.":"The classical relation between energy and momentum becomes an equation for ψ.","5. Pacchetti d'onda":"5. Wave packets","LINEARE":"LINEAR","L'equazione è lineare, quindi vale anche per ogni somma di onde piane; il pacchetto viaggia con la velocità classica.":"The equation is linear, so it also holds for any sum of plane waves; the packet travels at the classical velocity.","6. Con un potenziale":"6. With a potential","AGGIUNGI V":"ADD V","L'energia classica diventa p²/2m + V: si aggiunge un termine che moltiplica ψ.":"The classical energy becomes p²/2m + V: a term multiplying ψ is added.","7. Forma operatoriale":"7. Operator form","GENERALE":"GENERAL","Non dipende dalla rappresentazione: la funzione d'onda è lo stato visto nella base delle posizioni.":"It does not depend on the representation: the wave function is the state seen in the position basis.","8. Evoluzione":"8. Evolution","PRIMO ORDINE NEL TEMPO":"FIRST ORDER IN TIME","Basta lo stato iniziale per conoscere quello a ogni istante. Se H non dipende dal tempo:":"The initial state is enough to know the state at any time. If H does not depend on time:","9. Norma":"9. Norm","PROBABILITÀ":"PROBABILITY","Con H hermitiana la probabilità totale resta 1.":"With H Hermitian the total probability stays 1.","10. Stati stazionari":"10. Stationary states","SEPARA":"SEPARATE","Se V non dipende dal tempo si separano tempo e spazio.":"If V does not depend on time, time and space separate.","11. Soluzione generale":"11. General solution","RICETTA":"RECIPE","Si sviluppa lo stato iniziale sugli autostati dell'energia e si fa ruotare ogni fase.":"Expand the initial state on the energy eigenstates and let each phase rotate.","Esempio: un elettrone da 1 eV":"Example: a 1 eV electron","Impostazione.":"Setup.","La lunghezza d'onda si ricava dall'energia cinetica.":"The wavelength follows from the kinetic energy.","Lettura.":"Reading.","È paragonabile alle distanze tra atomi: per questo gli elettroni lenti danno diffrazione nei cristalli.":"It is comparable to interatomic distances: this is why slow electrons diffract in crystals.","Significato e limiti":"Meaning and limits","Perché c'è la i":"Why the i is there","Con una derivata prima nel tempo e senza i si avrebbe un'equazione di diffusione, che smorza le onde. La i mantiene costante la probabilità.":"With a first time derivative and no i one would get a diffusion equation, which damps the waves. The i keeps the probability constant.","Quando non basta":"When it is not enough","Vale per velocità piccole rispetto a c e per un numero fisso di particelle. Per la struttura fine servono le correzioni relativistiche.":"It holds for speeds small compared with c and for a fixed number of particles. Fine structure needs relativistic corrections.","Errori tipici":"Common mistakes","Dire che l'equazione si dimostra dalla fisica classica; usare la separazione delle variabili con V dipendente dal tempo; confondere la velocità di fase con quella della particella.":"Claiming that the equation is derived from classical physics; separating variables when V depends on time; confusing phase velocity with the speed of the particle.","Controlli rapidi":"Quick checks","In un potenziale costante l'onda piana è ancora soluzione, con E = ħ²k²/2m + V₀; uno stato stazionario ha densità fissa.":"In a constant potential the plane wave is still a solution, with E = ħ²k²/2m + V₀; a stationary state has constant density.","Controllo da orale":"Oral check","Arriva all'equazione dalle relazioni di de Broglie.":"Reach the equation from the de Broglie relations.","Scrivi la forma operatoriale.":"Write the operator form.","Perché l'evoluzione è deterministica?":"Why is the evolution deterministic?","Che cosa garantisce la conservazione della norma?":"What guarantees norm conservation?","Come si risolve se V non dipende dal tempo?":"How is it solved when V does not depend on time?","Per approfondire":"Read more","Equazione di Schrödinger e ottica":"Schrödinger equation and optics","Stati stazionari ed evoluzione delle fasi":"Stationary states and phase evolution","Conservazione della probabilità":"Conservation of probability","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Domande orali - Forma generale e operatoriale":"Oral questions - General and operator form"},"attrs":{"Onde e particelle":"Waves and particles","Onda piana":"Plane wave","Derivate":"Derivatives","Particella libera":"Free particle","Pacchetti d'onda":"Wave packets","Con un potenziale":"With a potential","Forma operatoriale":"Operator form","Evoluzione":"Evolution","Norma":"Norm","Stati stazionari":"Stationary states","Soluzione generale":"General solution"},"title":{"it":"Equazione di Schrödinger","en":"Schrödinger equation"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Momento angolare: L_x, L_y, L_+, L_-</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-momento-lx-ly-lplus-lminus"><div class="lecture-kicker">Argomento 7 - Momento angolare</div><h1>Momento angolare: \(L_x,\) \(L_y,\) \(L_+,\) \(L_-\)</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Costruire le componenti del momento angolare orbitale, calcolarne i commutatori e usare gli operatori di salita e discesa per ottenere medie, matrici e probabilità.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>Che cosa si può conoscere insieme</h3><p>L² e una sola componente, di solito \(L_z.\) \(L_x\) e \(L_y\) servono comunque: si scrivono con \(L_+\) e \(L_-.\)</p></article><article class="lecture-card lecture-warning"><h3>\(L_+\) e \(L_-\) non sono osservabili</h3><p>Non sono hermitiani: sono uno l'aggiunto dell'altro. Le osservabili sono \(L_x\) e \(L_y.\)</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Definizione<span class="lecture-step-boss">L = r × p</span></h4><p>Nei prodotti compaiono solo coppie che commutano, quindi l'ordine non conta.</p><div class="lecture-formula" aria-label="Definizione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L_x=yp_z-zp_y,\quad L_y=zp_x-xp_z,\quad L_z=xp_y-yp_x\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Primo commutatore<span class="lecture-step-boss">CALCOLA</span></h4><p>Sopravvivono solo i termini con z e \(p_z.\)</p><div class="lecture-formula" aria-label="Primo commutatore"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [L_x,L_y]=y[p_z,z]p_x+x[z,p_z]p_y=i\hbar(xp_y-yp_x)=i\hbar L_z\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Gli altri due<span class="lecture-step-boss">CICLICI</span></h4><p>Si ottengono ruotando le lettere x → y → z → x.</p><div class="lecture-formula" aria-label="Gli altri due"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [L_y,L_z]=i\hbar L_x,\qquad[L_z,L_x]=i\hbar L_y\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Il quadrato<span class="lecture-step-boss">COMPATIBILE</span></h4><p>L² commuta con ogni componente.</p><div class="lecture-formula" aria-label="Il quadrato"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L^2=L_x^2+L_y^2+L_z^2,\qquad[L^2,L_i]=0\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Salita e discesa<span class="lecture-step-boss">DEFINISCI</span></h4><p>Si combinano \(L_x\) e \(L_y;\) la relazione si può invertire.</p><div class="lecture-formula" aria-label="Salita e discesa"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L_\pm=L_x\pm iL_y,\qquad L_x=\frac{L_++L_-}{2},\quad L_y=\frac{L_+-L_-}{2i}\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Commutatori nuovi<span class="lecture-step-boss">SPOSTANO m</span></h4><p>Il primo dice che \(L_\pm\) cambia l'autovalore di \(L_z\) di ±ħ.</p><div class="lecture-formula" aria-label="Commutatori nuovi"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [L_z,L_\pm]=\pm\hbar L_\pm,\qquad[L_+,L_-]=2\hbar L_z,\qquad[L^2,L_\pm]=0\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Prodotti<span class="lecture-step-boss">UTILI NEI CONTI</span></h4><p>L² si scrive con \(L_+,\) \(L_-\) e \(L_z.\)</p><div class="lecture-formula" aria-label="Prodotti"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L^2=L_\mp L_\pm+L_z^2\pm\hbar L_z\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Azione sugli stati<span class="lecture-step-boss">COEFFICIENTI</span></h4><p>Il coefficiente viene dalla norma e si annulla agli estremi m = ±l.</p><div class="lecture-formula" aria-label="Azione sugli stati"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L_\pm|l,m\rangle=\hbar\sqrt{l(l+1)-m(m\pm1)}\,|l,m\pm1\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Matrici per l = 1<span class="lecture-step-boss">BASE m = 1, 0, -1</span></h4><p>Dai coefficienti si leggono subito \(L_x\) e \(L_y.\)</p><div class="lecture-formula" aria-label="Matrici per l = 1"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L_x=\frac{\hbar}{\sqrt2}\begin{pmatrix}0&amp;1&amp;0\\1&amp;0&amp;1\\0&amp;1&amp;0\end{pmatrix},\qquad L_y=\frac{\hbar}{\sqrt2}\begin{pmatrix}0&amp;-i&amp;0\\i&amp;0&amp;-i\\0&amp;i&amp;0\end{pmatrix}\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Coordinate sferiche<span class="lecture-step-boss">OPERATORI DIFFERENZIALI</span></h4><p>Il raggio sparisce: L agisce solo sugli angoli.</p><div class="lecture-formula" aria-label="Coordinate sferiche"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L_z=-i\hbar\frac{\partial}{\partial\varphi},\qquad L_\pm=\hbar e^{\pm i\varphi}\Big(\pm\frac{\partial}{\partial\theta}+i\cot\theta\frac{\partial}{\partial\varphi}\Big)\)</span></div></article><article class="lecture-card lecture-step"><h4>11. Conservazione<span class="lecture-step-boss">POTENZIALE CENTRALE</span></h4><p>Se V dipende solo da r, tutte e tre le componenti commutano con H.</p><div class="lecture-formula" aria-label="Conservazione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \frac{dL_i}{dt}=\frac{i}{\hbar}[H,L_i]=0\qquad(V=V(r))\)</span></div></article></section><h2>Esempio: misurare \(L_x\) nello stato l = 1, m = 1</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> Si sviluppa lo stato sugli autovettori della matrice di \(L_x.\)</p><p data-i18n-skip="true">\(\displaystyle |L_x=\pm\hbar\rangle=\tfrac12\big(1,\pm\sqrt2,1\big),\qquad\mathcal P(\hbar,0,-\hbar)=\tfrac14,\ \tfrac12,\ \tfrac14\)</p><p><strong>Lettura.</strong> La media è zero e il quadrato medio è ħ²/2, come si trova anche con \(L_+\) e \(L_-.\)</p></article><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Trattare \(L_+\) come un'osservabile; dimenticare ħ nei coefficienti; scrivere m(m+1) anche per \(L_-;\) dire che si possono conoscere insieme \(L_x\) e \(L_z.\)</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>\(L_+\) su m = l dà zero; le matrici sono hermitiane e hanno traccia nulla; gli autovalori di \(L_x\) sono gli stessi di \(L_z.\)</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Calcola [\(L_x,\) \(L_y\)] dalle definizioni.</li><li>Dimostra [\(L_z,\) \(L_\pm\)] = ±ħ\(L_\pm.\)</li><li>Da dove viene il coefficiente di \(L_\pm\)?</li><li>Scrivi \(L_x\) come matrice per l = 1.</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="trattazione-operatoriale.html">Trattazione operatoriale dello spettro angolare</a></li><li><a href="coordinate-sferiche.html">Momento angolare in coordinate sferiche</a></li><li><a href="modello-vettoriale.html">Modello vettoriale</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Momento angolare: \\(L_x,\\) \\(L_y,\\) \\(L_+,\\) \\(L_-\\)":"Angular momentum: \\(L_x,\\) \\(L_y,\\) \\(L_+,\\) \\(L_-\\)","Obiettivo.":"Objective.","Costruire le componenti del momento angolare orbitale, calcolarne i commutatori e usare gli operatori di salita e discesa per ottenere medie, matrici e probabilità.":"Build the components of orbital angular momentum, compute their commutators and use the ladder operators to obtain means, matrices and probabilities.","Che cosa si può conoscere insieme":"What can be known at once","L² e una sola componente, di solito \\(L_z.\\) \\(L_x\\) e \\(L_y\\) servono comunque: si scrivono con \\(L_+\\) e \\(L_-.\\)":"L² and a single component, usually \\(L_z.\\) \\(L_x\\) and \\(L_y\\) are still useful: they are written with \\(L_+\\) and \\(L_-.\\)","\\(L_+\\) e \\(L_-\\) non sono osservabili":"\\(L_+\\) and \\(L_-\\) are not observables","Non sono hermitiani: sono uno l'aggiunto dell'altro. Le osservabili sono \\(L_x\\) e \\(L_y.\\)":"They are not Hermitian: each is the adjoint of the other. The observables are \\(L_x\\) and \\(L_y.\\)","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Definizione":"1. Definition","Nei prodotti compaiono solo coppie che commutano, quindi l'ordine non conta.":"The products contain only commuting pairs, so the order does not matter.","Passaggio":"Step","2. Primo commutatore":"2. First commutator","CALCOLA":"COMPUTE","Sopravvivono solo i termini con z e \\(p_z.\\)":"Only the terms with z and \\(p_z\\) survive.","3. Gli altri due":"3. The other two","CICLICI":"CYCLIC","Si ottengono ruotando le lettere x → y → z → x.":"Obtained by rotating the letters x → y → z → x.","4. Il quadrato":"4. The square","COMPATIBILE":"COMPATIBLE","L² commuta con ogni componente.":"L² commutes with every component.","5. Salita e discesa":"5. Raising and lowering","DEFINISCI":"DEFINE","Si combinano \\(L_x\\) e \\(L_y;\\) la relazione si può invertire.":"Combine \\(L_x\\) and \\(L_y;\\) the relation can be inverted.","6. Commutatori nuovi":"6. New commutators","SPOSTANO m":"THEY SHIFT m","Il primo dice che \\(L_\\pm\\) cambia l'autovalore di \\(L_z\\) di ±ħ.":"The first says that \\(L_\\pm\\) changes the eigenvalue of \\(L_z\\) by ±ħ.","7. Prodotti":"7. Products","UTILI NEI CONTI":"HANDY IN CALCULATIONS","L² si scrive con \\(L_+,\\) \\(L_-\\) e \\(L_z.\\)":"L² is written with \\(L_+,\\) \\(L_-\\) and \\(L_z.\\)","8. Azione sugli stati":"8. Action on states","COEFFICIENTI":"COEFFICIENTS","Il coefficiente viene dalla norma e si annulla agli estremi m = ±l.":"The coefficient comes from the norm and vanishes at the ends m = ±l.","9. Matrici per l = 1":"9. Matrices for l = 1","BASE m = 1, 0, -1":"BASIS m = 1, 0, -1","Dai coefficienti si leggono subito \\(L_x\\) e \\(L_y.\\)":"\\(L_x\\) and \\(L_y\\) can be read directly from the coefficients.","10. Coordinate sferiche":"10. Spherical coordinates","OPERATORI DIFFERENZIALI":"DIFFERENTIAL OPERATORS","Il raggio sparisce: L agisce solo sugli angoli.":"The radius drops out: L acts on the angles only.","11. Conservazione":"11. Conservation","POTENZIALE CENTRALE":"CENTRAL POTENTIAL","Se V dipende solo da r, tutte e tre le componenti commutano con H.":"If V depends only on r, all three components commute with H.","Esempio: misurare \\(L_x\\) nello stato l = 1, m = 1":"Example: measuring \\(L_x\\) in the state l = 1, m = 1","Impostazione.":"Setup.","Si sviluppa lo stato sugli autovettori della matrice di \\(L_x.\\)":"Expand the state on the eigenvectors of the \\(L_x\\) matrix.","Lettura.":"Reading.","La media è zero e il quadrato medio è ħ²/2, come si trova anche con \\(L_+\\) e \\(L_-.\\)":"The mean is zero and the mean square is ħ²/2, as also found with \\(L_+\\) and \\(L_-.\\)","Errori tipici":"Common mistakes","Trattare \\(L_+\\) come un'osservabile; dimenticare ħ nei coefficienti; scrivere m(m+1) anche per \\(L_-;\\) dire che si possono conoscere insieme \\(L_x\\) e \\(L_z.\\)":"Treating \\(L_+\\) as an observable; forgetting ħ in the coefficients; writing m(m+1) for \\(L_-\\) as well; claiming that \\(L_x\\) and \\(L_z\\) can be known together.","Controlli rapidi":"Quick checks","\\(L_+\\) su m = l dà zero; le matrici sono hermitiane e hanno traccia nulla; gli autovalori di \\(L_x\\) sono gli stessi di \\(L_z.\\)":"\\(L_+\\) on m = l gives zero; the matrices are Hermitian and traceless; \\(L_x\\) has the same eigenvalues as \\(L_z.\\)","Controllo da orale":"Oral check","Calcola [\\(L_x,\\) \\(L_y\\)] dalle definizioni.":"Compute [\\(L_x,\\) \\(L_y\\)] from the definitions.","Dimostra [\\(L_z,\\) \\(L_\\pm\\)] = ±ħ\\(L_\\pm.\\)":"Prove [\\(L_z,\\) \\(L_\\pm\\)] = ±ħ\\(L_\\pm.\\)","Da dove viene il coefficiente di \\(L_\\pm\\)?":"Where does the \\(L_\\pm\\) coefficient come from?","Scrivi \\(L_x\\) come matrice per l = 1.":"Write \\(L_x\\) as a matrix for l = 1.","Per approfondire":"Read more","Trattazione operatoriale dello spettro angolare":"Operator treatment of the angular spectrum","Momento angolare in coordinate sferiche":"Angular momentum in spherical coordinates","Modello vettoriale":"Vector model","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Argomento 7 - Momento angolare":"Topic 7 - Angular momentum"},"attrs":{"Definizione":"Definition","Primo commutatore":"First commutator","Gli altri due":"The other two","Il quadrato":"The square","Salita e discesa":"Raising and lowering","Commutatori nuovi":"New commutators","Prodotti":"Products","Azione sugli stati":"Action on states","Matrici per l = 1":"Matrices for l = 1","Coordinate sferiche":"Spherical coordinates","Conservazione":"Conservation"},"title":{"it":"Momento angolare: L_x, L_y, L_+, L_-","en":"Angular momentum: L_x, L_y, L_+, L_-"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modello vettoriale del momento angolare</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-modello-vettoriale"><div class="lecture-kicker">Argomento 7 - Momento angolare</div><h1>Modello vettoriale del momento angolare</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Disegnare il momento angolare quantistico come un vettore di lunghezza fissa su un cono, e sapere che cosa in quel disegno è vero e che cosa è solo un aiuto.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>Che cosa è definito</h3><p>In uno stato con l e m fissati sono definite la lunghezza e la proiezione su z. Le altre due componenti restano indeterminate.</p></article><article class="lecture-card lecture-warning"><h3>Il cono non è una traiettoria</h3><p>Il vettore non gira sul cono in uno stato stazionario. Il cono dice solo che tutte le direzioni nel piano xy sono equivalenti.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Autovalori<span class="lecture-step-boss">PARTI DA QUI</span></h4><p>L² e \(L_z\) commutano, quindi hanno autostati comuni.</p><div class="lecture-formula" aria-label="Autovalori"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L^2|l,m\rangle=\hbar^2l(l+1)|l,m\rangle,\qquad L_z|l,m\rangle=\hbar m|l,m\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Lunghezza<span class="lecture-step-boss">DISEGNA</span></h4><p>Il vettore è sempre più lungo della sua massima proiezione.</p><div class="lecture-formula" aria-label="Lunghezza"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |\mathbf L|=\hbar\sqrt{l(l+1)}&gt;\hbar l\qquad(l&gt;0)\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Angolo del cono<span class="lecture-step-boss">QUANTIZZATO</span></h4><p>Per ogni m c'è un cono diverso: sono 2l + 1.</p><div class="lecture-formula" aria-label="Angolo del cono"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \cos\theta_m=\frac{m}{\sqrt{l(l+1)}},\qquad m=-l,\dots,l\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Mai allineato<span class="lecture-step-boss">LIMITE</span></h4><p>Anche per m = l resta un angolo; si chiude solo per l molto grande, nel limite classico.</p><div class="lecture-formula" aria-label="Mai allineato"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \cos\theta_{\min}=\sqrt{\frac{l}{l+1}}\ \xrightarrow{\,l\to\infty\,}\ 1\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Medie trasverse<span class="lecture-step-boss">ZERO</span></h4><p>\(L_x\) e \(L_y\) si scrivono con gli operatori di salita e discesa, che cambiano m.</p><div class="lecture-formula" aria-label="Medie trasverse"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle L_x\rangle=\tfrac12\langle L_++L_-\rangle=0,\qquad\langle L_y\rangle=0\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Quadrati trasversi<span class="lecture-step-boss">RAGGIO DEL CONO</span></h4><p>Quello che manca a \(L_z^2\) per arrivare a L² si divide in parti uguali.</p><div class="lecture-formula" aria-label="Quadrati trasversi"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle L_x^2\rangle=\langle L_y^2\rangle=\frac{\hbar^2}{2}\big[l(l+1)-m^2\big]\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Indeterminazione<span class="lecture-step-boss">CONTROLLA</span></h4><p>La relazione è rispettata; vale l'uguaglianza solo per |m| = l.</p><div class="lecture-formula" aria-label="Indeterminazione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \Delta L_x\,\Delta L_y=\frac{\hbar^2}{2}\big[l(l+1)-m^2\big]\ \ge\ \frac{\hbar^2}{2}|m|\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Quando gira davvero<span class="lecture-step-boss">PRECESSIONE</span></h4><p>Con un'energia proporzionale a \(L_z,\) per esempio in un campo magnetico, i valori medi ruotano attorno a z.</p><div class="lecture-formula" aria-label="Quando gira davvero"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle H=\omega L_z:\quad\frac{d\langle L_x\rangle}{dt}=-\omega\langle L_y\rangle,\quad\frac{d\langle L_y\rangle}{dt}=\omega\langle L_x\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Somma di due momenti<span class="lecture-step-boss">J = L + S</span></h4><p>L e S hanno lunghezza fissa; il loro angolo, e quindi J, può assumere solo pochi valori.</p><div class="lecture-formula" aria-label="Somma di due momenti"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \cos(\mathbf L,\mathbf S)=\frac{j(j+1)-l(l+1)-s(s+1)}{2\sqrt{l(l+1)\,s(s+1)}}\)</span></div></article></section><article class="lecture-card lecture-figure"><div data-i18n-skip="true"><svg viewBox="0 0 520 330" aria-hidden="true" role="img" style="width:100%;max-width:520px;display:block;margin:auto" font-family="system-ui,sans-serif" font-size="14" fill="#174f88"><g fill="none" stroke="#b9d9f8"><path d="M200 45A120 120 0 0 1 200 285" stroke-dasharray="4 5"/></g><path d="M200 310V22" stroke="#52657b" stroke-width="1.5"/><path d="M195 30L200 18L205 30Z" fill="#52657b"/><text x="210" y="24">z</text><g stroke="#8fb5da" fill="none"><ellipse cx="200" cy="67" rx="69.3" ry="12"/><ellipse cx="200" cy="116" rx="109.5" ry="18"/><ellipse cx="200" cy="165" rx="120" ry="20"/><ellipse cx="200" cy="214" rx="109.5" ry="18"/><ellipse cx="200" cy="263" rx="69.3" ry="12"/></g><g stroke="#1e77c5" stroke-width="2.6"><path d="M200 165L269.3 67M200 165L309.5 116M200 165H320M200 165L309.5 214M200 165L269.3 263"/></g><g><text x="345" y="72">m = 2,  θ = 35°</text><text x="345" y="121">m = 1,  θ = 66°</text><text x="345" y="170">m = 0,  θ = 90°</text><text x="345" y="219">m = −1,  θ = 114°</text><text x="345" y="268">m = −2,  θ = 145°</text></g></svg></div><p>I cinque coni di l = 2: ogni vettore è lungo √6 ħ, circa 2.45 ħ.</p></article><h2>Esempio: l = 1</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> La lunghezza è √2 ħ e i tre coni hanno angoli semplici.</p><p data-i18n-skip="true">\(\displaystyle \cos\theta_m=\frac{m}{\sqrt2}\ \Rightarrow\ \theta=45^\circ,\ 90^\circ,\ 135^\circ\)</p><p><strong>Lettura.</strong> Per m = 1 misurare \(L_x\) non dà zero: si trova ħ, 0 o -ħ con probabilità 1/4, 1/2, 1/4. La media è zero, il quadrato medio è ħ²/2.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>A che cosa serve</h3><p>Aiuta a ricordare perché m ha 2l + 1 valori, perché l'effetto Zeeman separa i livelli e perché J non può assumere tutti i valori.</p></article><article class="lecture-card"><h3>Dove si ferma</h3><p>Un vettore classico avrebbe tre componenti definite. Qui non esistono, perché le componenti non commutano: il disegno non è una fotografia.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Dire che la lunghezza è ħl; disegnare il vettore lungo z per m = l; far ruotare il vettore in uno stato stazionario; pensare che \(L_x\) abbia un valore nascosto.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>Per l = 0 il vettore è nullo; la somma dei tre quadrati medi dà ħ²l(l+1); i coni con m e -m sono speculari.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Quali grandezze sono definite in |l,m⟩?</li><li>Quanto è lungo il vettore e quanti coni ci sono?</li><li>Perché non può stare lungo z?</li><li>Quanto valgono \(\langle L_x\rangle\) e \(\langle L_x^2\rangle\)?</li><li>Quando il vettore precede davvero attorno a z?</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="trattazione-operatoriale.html">Trattazione operatoriale dello spettro angolare</a></li><li><a href="momento-lx-ly-lplus-lminus.html">Le componenti \(L_x,\) \(L_y,\) \(L_+,\) \(L_-\)</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Modello vettoriale del momento angolare":"Vector model of angular momentum","Obiettivo.":"Objective.","Disegnare il momento angolare quantistico come un vettore di lunghezza fissa su un cono, e sapere che cosa in quel disegno è vero e che cosa è solo un aiuto.":"Draw quantum angular momentum as a vector of fixed length on a cone, and know what in that picture is true and what is only an aid.","Che cosa è definito":"What is definite","In uno stato con l e m fissati sono definite la lunghezza e la proiezione su z. Le altre due componenti restano indeterminate.":"In a state with fixed l and m, the length and the z projection are definite. The other two components stay uncertain.","Il cono non è una traiettoria":"The cone is not a trajectory","Il vettore non gira sul cono in uno stato stazionario. Il cono dice solo che tutte le direzioni nel piano xy sono equivalenti.":"The vector does not rotate on the cone in a stationary state. The cone only says that all directions in the xy plane are equivalent.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Autovalori":"1. Eigenvalues","PARTI DA QUI":"START HERE","L² e \\(L_z\\) commutano, quindi hanno autostati comuni.":"L² and \\(L_z\\) commute, so they share eigenstates.","Passaggio":"Step","2. Lunghezza":"2. Length","DISEGNA":"DRAW","Il vettore è sempre più lungo della sua massima proiezione.":"The vector is always longer than its largest projection.","3. Angolo del cono":"3. Cone angle","QUANTIZZATO":"QUANTISED","Per ogni m c'è un cono diverso: sono 2l + 1.":"Each m has its own cone: there are 2l + 1 of them.","4. Mai allineato":"4. Never aligned","LIMITE":"LIMIT","Anche per m = l resta un angolo; si chiude solo per l molto grande, nel limite classico.":"Even for m = l an angle remains; it closes only for very large l, in the classical limit.","5. Medie trasverse":"5. Transverse means","\\(L_x\\) e \\(L_y\\) si scrivono con gli operatori di salita e discesa, che cambiano m.":"\\(L_x\\) and \\(L_y\\) are written with the ladder operators, which change m.","6. Quadrati trasversi":"6. Transverse squares","RAGGIO DEL CONO":"CONE RADIUS","Quello che manca a \\(L_z^2\\) per arrivare a L² si divide in parti uguali.":"What \\(L_z^2\\) lacks to reach L² is shared equally.","7. Indeterminazione":"7. Uncertainty","CONTROLLA":"CHECK","La relazione è rispettata; vale l'uguaglianza solo per |m| = l.":"The relation holds; equality occurs only for |m| = l.","8. Quando gira davvero":"8. When it really turns","PRECESSIONE":"PRECESSION","Con un'energia proporzionale a \\(L_z,\\) per esempio in un campo magnetico, i valori medi ruotano attorno a z.":"With an energy proportional to \\(L_z,\\) for example in a magnetic field, the mean values rotate about z.","9. Somma di due momenti":"9. Sum of two momenta","L e S hanno lunghezza fissa; il loro angolo, e quindi J, può assumere solo pochi valori.":"L and S have fixed length; their angle, and therefore J, can take only a few values.","I cinque coni di l = 2: ogni vettore è lungo √6 ħ, circa 2.45 ħ.":"The five cones of l = 2: every vector is √6 ħ long, about 2.45 ħ.","Esempio: l = 1":"Example: l = 1","Impostazione.":"Setup.","La lunghezza è √2 ħ e i tre coni hanno angoli semplici.":"The length is √2 ħ and the three cones have simple angles.","Lettura.":"Reading.","Per m = 1 misurare \\(L_x\\) non dà zero: si trova ħ, 0 o -ħ con probabilità 1/4, 1/2, 1/4. La media è zero, il quadrato medio è ħ²/2.":"For m = 1 a measurement of \\(L_x\\) does not give zero: one finds ħ, 0 or -ħ with probabilities 1/4, 1/2, 1/4. The mean is zero, the mean square is ħ²/2.","Significato e limiti":"Meaning and limits","A che cosa serve":"What it is good for","Aiuta a ricordare perché m ha 2l + 1 valori, perché l'effetto Zeeman separa i livelli e perché J non può assumere tutti i valori.":"It helps remember why m takes 2l + 1 values, why the Zeeman effect splits the levels and why J cannot take every value.","Dove si ferma":"Where it stops","Un vettore classico avrebbe tre componenti definite. Qui non esistono, perché le componenti non commutano: il disegno non è una fotografia.":"A classical vector would have three definite components. Here they do not exist, because the components do not commute: the picture is not a photograph.","Errori tipici":"Common mistakes","Dire che la lunghezza è ħl; disegnare il vettore lungo z per m = l; far ruotare il vettore in uno stato stazionario; pensare che \\(L_x\\) abbia un valore nascosto.":"Saying that the length is ħl; drawing the vector along z for m = l; making the vector rotate in a stationary state; thinking that \\(L_x\\) has a hidden value.","Controlli rapidi":"Quick checks","Per l = 0 il vettore è nullo; la somma dei tre quadrati medi dà ħ²l(l+1); i coni con m e -m sono speculari.":"For l = 0 the vector vanishes; the three mean squares add up to ħ²l(l+1); the cones for m and -m are mirror images.","Controllo da orale":"Oral check","Quali grandezze sono definite in |l,m⟩?":"Which quantities are definite in |l,m⟩?","Quanto è lungo il vettore e quanti coni ci sono?":"How long is the vector and how many cones are there?","Perché non può stare lungo z?":"Why can it not lie along z?","Quanto valgono \\(\\langle L_x\\rangle\\) e \\(\\langle L_x^2\\rangle\\)?":"What are \\(\\langle L_x\\rangle\\) and \\(\\langle L_x^2\\rangle\\)?","Quando il vettore precede davvero attorno a z?":"When does the vector really precess about z?","Per approfondire":"Read more","Trattazione operatoriale dello spettro angolare":"Operator treatment of the angular spectrum","Le componenti \\(L_x,\\) \\(L_y,\\) \\(L_+,\\) \\(L_-\\)":"The components \\(L_x,\\) \\(L_y,\\) \\(L_+,\\) \\(L_-\\)","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Argomento 7 - Momento angolare":"Topic 7 - Angular momentum"},"attrs":{"Autovalori":"Eigenvalues","Lunghezza":"Length","Angolo del cono":"Cone angle","Mai allineato":"Never aligned","Medie trasverse":"Transverse means","Quadrati trasversi":"Transverse squares","Indeterminazione":"Uncertainty","Quando gira davvero":"When it really turns","Somma di due momenti":"Sum of two momenta"},"title":{"it":"Modello vettoriale del momento angolare","en":"Vector model of angular momentum"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Effetto Stark</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-effetto-stark"><div class="lecture-kicker">Argomento 12 - Perturbazioni stazionarie</div><h1>Effetto Stark</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Vedere come un campo elettrico uniforme sposta e separa i livelli di un atomo: perché lo stato 1s si sposta solo con il quadrato del campo e perché il livello n = 2 dell'idrogeno si separa già al primo ordine.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>Quadratico o lineare</h3><p>Se il livello non è degenere la parità annulla il primo ordine e resta un abbassamento proporzionale al quadrato del campo. Se il livello contiene stati di parità opposta, come 2s e 2p, lo spostamento è proporzionale al campo.</p></article><article class="lecture-card lecture-warning"><h3>I livelli eccitati sono degeneri</h3><p>Per n = 2 le formule del caso non degenere danno denominatori nulli. Prima si diagonalizza la perturbazione dentro il livello, poi si leggono le correzioni.</p></article></div><h2>Dal campo alla perturbazione</h2><div class="lecture-grid"><article class="lecture-card"><h3>Il segno</h3><p>L'elettrone ha carica \(-e\), con \(e&gt;0\). In un campo \(\mathcal{E}\) diretto lungo z la forza è \(-e\mathcal{E}\), quindi l'energia potenziale aggiunta è \(+e\mathcal{E}z\).</p></article><article class="lecture-card"><h3>Le lunghezze</h3><p>Per un atomo idrogenoide si usa \(a=a_0/Z\): lo stesso conto vale per idrogeno, He⁺ e Li²⁺.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Hamiltoniana<span class="lecture-step-boss">IMPOSTA</span></h4><p>Si aggiunge al problema coulombiano l'energia dell'elettrone nel campo.</p><div class="lecture-formula" aria-label="Hamiltoniana"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle H=H_0+H',\qquad H'=e\mathcal{E}z=e\mathcal{E}\,r\cos\theta\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Primo ordine, 1s<span class="lecture-step-boss">NON DEGENERE</span></h4><p>Per un livello singolo la correzione è il valore medio della perturbazione.</p><div class="lecture-formula" aria-label="Primo ordine, 1s"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle E_1^{(1)}=e\mathcal{E}\,\langle 100|z|100\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Parità<span class="lecture-step-boss">SI ANNULLA</span></h4><p>La densità è pari, z è dispari: l'integrale è zero.</p><div class="lecture-formula" aria-label="Parità"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \Pi z\Pi^\dagger=-z\ \Rightarrow\ \langle 100|z|100\rangle=0\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Secondo ordine, 1s<span class="lecture-step-boss">QUADRATICO</span></h4><p>Tutti i denominatori sono negativi, quindi il fondamentale si abbassa sempre. La somma comprende anche gli stati del continuo.</p><div class="lecture-formula" aria-label="Secondo ordine, 1s"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle E_1^{(2)}=e^2\mathcal{E}^2\sum_{k\neq 1s}\frac{|\langle k|z|100\rangle|^2}{E_1^{(0)}-E_k^{(0)}}&lt;0\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Valore esatto<span class="lecture-step-boss">IDROGENO</span></h4><p>Per l'idrogeno la somma si può fare esattamente e dà la polarizzabilità dell'atomo.</p><div class="lecture-formula" aria-label="Valore esatto"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle E_1^{(2)}=-\tfrac12\alpha_{\rm pol}\mathcal{E}^2=-\tfrac94\,(4\pi\varepsilon_0)\,a_0^3\,\mathcal{E}^2\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Livello n = 2<span class="lecture-step-boss">DEGENERE</span></h4><p>Quattro stati hanno la stessa energia: serve la matrice della perturbazione tra di loro.</p><div class="lecture-formula" aria-label="Livello n = 2"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \{|200\rangle,|210\rangle,|211\rangle,|21\,{-1}\rangle\},\qquad W_{ij}=e\mathcal{E}\langle i|z|j\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Regole di selezione<span class="lecture-step-boss">QUASI TUTTI ZERI</span></h4><p>z commuta con \(L_z\) e cambia la parità: resta un solo elemento di matrice.</p><div class="lecture-formula" aria-label="Regole di selezione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [L_z,z]=0\Rightarrow\Delta m=0,\qquad\Pi z\Pi^\dagger=-z\Rightarrow\Delta l=\pm1\)</span></div></article><article class="lecture-card lecture-step"><h4>8. L'integrale<span class="lecture-step-boss">CALCOLA</span></h4><p>L'angolo dà 4π/3 e la parte radiale si fa con i fattoriali.</p><div class="lecture-formula" aria-label="L&#x27;integrale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle 200|z|210\rangle=\frac{1}{32\pi a^3}\cdot\frac{4\pi}{3}\int_0^\infty\!\Big(2-\frac ra\Big)\frac{r^4}{a}\,e^{-r/a}dr=-3a\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Diagonalizzazione<span class="lecture-step-boss">LINEARE</span></h4><p>Nel blocco 2s-2p con m = 0 la matrice è fuori diagonale; gli stati con m = ±1 non si spostano.</p><div class="lecture-formula" aria-label="Diagonalizzazione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle W=\begin{pmatrix}0&amp;-3e\mathcal{E}a\\-3e\mathcal{E}a&amp;0\end{pmatrix}\ \Rightarrow\ E_2^{(1)}=0,\ 0,\ \pm3e\mathcal{E}a\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Stati giusti<span class="lecture-step-boss">BASE</span></h4><p>Il campo sceglie le combinazioni di 2s e 2p: è la base da cui partire per gli ordini successivi.</p><div class="lecture-formula" aria-label="Stati giusti"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |E_\pm\rangle=\frac{|200\rangle\mp|210\rangle}{\sqrt2},\qquad E_\pm=E_2^{(0)}\pm3e\mathcal{E}a\)</span></div></article><article class="lecture-card lecture-step"><h4>11. Dipolo permanente<span class="lecture-step-boss">INTERPRETA</span></h4><p>Queste combinazioni hanno la carica spostata da un lato: l'effetto lineare è l'energia di un dipolo già presente nel campo.</p><div class="lecture-formula" aria-label="Dipolo permanente"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle d_z=-e\langle z\rangle=\mp3ea,\qquad E^{(1)}=-d_z\mathcal{E}\)</span></div></article></section><article class="lecture-card lecture-figure"><div data-i18n-skip="true"><svg viewBox="0 0 620 220" aria-hidden="true" role="img" style="width:100%;max-width:620px;display:block;margin:auto" font-family="system-ui,sans-serif" font-size="14" fill="#174f88"><g stroke="#1e77c5" stroke-width="3"><path d="M40 110H210"/><path d="M330 45H500M330 107H500M330 113H500M330 175H500"/></g><g stroke="#8fb5da" stroke-width="1.5" stroke-dasharray="5 5" fill="none"><path d="M210 110L330 45M210 110L330 110M210 110L330 175"/></g><text x="40" y="96">n = 2  (4)</text><text x="512" y="50">+3eℰa</text><text x="512" y="115">0  (m = ±1)</text><text x="512" y="180">−3eℰa</text><text x="95" y="210">ℰ = 0</text><text x="392" y="210">ℰ ≠ 0</text></svg></div><p>Il livello n = 2 dell'idrogeno senza campo e con il campo: due stati si spostano, due restano fermi.</p></article><h2>Esempio: un campo di 10⁷ V/m</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> Per l'idrogeno in n = 2 lo spostamento lineare si confronta con quello quadratico del fondamentale.</p><p data-i18n-skip="true">\(\displaystyle 3e\mathcal{E}a_0\simeq1.6\times10^{-3}\ \text{eV},\qquad|E_1^{(2)}|\simeq2.3\times10^{-8}\ \text{eV}\)</p><p><strong>Lettura.</strong> Lo spostamento di n = 2 è molto più grande della struttura fine (circa 4.5·10⁻⁵ eV): trascurarla qui è giustificato.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Campi deboli</h3><p>Se il campo è così debole che lo spostamento è minore della struttura fine, i livelli da cui partire sono quelli con j definito.</p></article><article class="lecture-card"><h3>Ionizzazione</h3><p>Lontano dal nucleo il termine del campo vince sempre: gli stati diventano quasi stazionari e l'elettrone può uscire per effetto tunnel.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Usare la formula non degenere per n = 2; dimenticare il continuo nella somma del secondo ordine; sbagliare il segno della carica; dire che si spostano anche gli stati con m = ±1.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>La somma dei quattro spostamenti è zero, come la traccia di W; lo spostamento cresce come 1/Z; il fondamentale scende sempre.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Scrivi H' con il segno giusto.</li><li>Perché il primo ordine di 1s è nullo?</li><li>Quali elementi di matrice restano per n = 2?</li><li>Calcola ⟨200|z|210⟩.</li><li>Disegna i livelli con il campo acceso.</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="perturbazioni-degenere.html">Perturbazioni stazionarie: caso degenere</a></li><li><a href="../exercises/set-11-perturbazioni-stazionarie.html">Set 11, esercizio 2: effetto Stark per l'atomo idrogenoide</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Effetto Stark":"Stark effect","Obiettivo.":"Objective.","Vedere come un campo elettrico uniforme sposta e separa i livelli di un atomo: perché lo stato 1s si sposta solo con il quadrato del campo e perché il livello n = 2 dell'idrogeno si separa già al primo ordine.":"See how a uniform electric field shifts and splits atomic levels: why the 1s state only shifts with the square of the field, and why the n = 2 level of hydrogen already splits at first order.","Quadratico o lineare":"Quadratic or linear","Se il livello non è degenere la parità annulla il primo ordine e resta un abbassamento proporzionale al quadrato del campo. Se il livello contiene stati di parità opposta, come 2s e 2p, lo spostamento è proporzionale al campo.":"If the level is non-degenerate, parity cancels the first order and what remains is a lowering proportional to the field squared. If the level contains states of opposite parity, such as 2s and 2p, the shift is proportional to the field.","I livelli eccitati sono degeneri":"Excited levels are degenerate","Per n = 2 le formule del caso non degenere danno denominatori nulli. Prima si diagonalizza la perturbazione dentro il livello, poi si leggono le correzioni.":"For n = 2 the non-degenerate formulas give vanishing denominators. First diagonalise the perturbation inside the level, then read off the corrections.","Dal campo alla perturbazione":"From the field to the perturbation","Il segno":"The sign","L'elettrone ha carica \\(-e\\), con \\(e>0\\). In un campo \\(\\mathcal{E}\\) diretto lungo z la forza è \\(-e\\mathcal{E}\\), quindi l'energia potenziale aggiunta è \\(+e\\mathcal{E}z\\).":"The electron has charge \\(-e\\), with \\(e>0\\). In a field \\(\\mathcal{E}\\) along z the force is \\(-e\\mathcal{E}\\), so the added potential energy is \\(+e\\mathcal{E}z\\).","Le lunghezze":"The length scale","Per un atomo idrogenoide si usa \\(a=a_0/Z\\): lo stesso conto vale per idrogeno, He⁺ e Li²⁺.":"For a hydrogen-like atom use \\(a=a_0/Z\\): the same calculation holds for hydrogen, He⁺ and Li²⁺.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Hamiltoniana":"1. Hamiltonian","IMPOSTA":"SET UP","Si aggiunge al problema coulombiano l'energia dell'elettrone nel campo.":"Add the energy of the electron in the field to the Coulomb problem.","Passaggio":"Step","2. Primo ordine, 1s":"2. First order, 1s","NON DEGENERE":"NON-DEGENERATE","Per un livello singolo la correzione è il valore medio della perturbazione.":"For a single level the correction is the mean value of the perturbation.","3. Parità":"3. Parity","SI ANNULLA":"VANISHES","La densità è pari, z è dispari: l'integrale è zero.":"The density is even and z is odd: the integral is zero.","4. Secondo ordine, 1s":"4. Second order, 1s","QUADRATICO":"QUADRATIC","Tutti i denominatori sono negativi, quindi il fondamentale si abbassa sempre. La somma comprende anche gli stati del continuo.":"All denominators are negative, so the ground state always moves down. The sum also includes the continuum states.","5. Valore esatto":"5. Exact value","IDROGENO":"HYDROGEN","Per l'idrogeno la somma si può fare esattamente e dà la polarizzabilità dell'atomo.":"For hydrogen the sum can be done exactly and gives the polarisability of the atom.","6. Livello n = 2":"6. The n = 2 level","DEGENERE":"DEGENERATE","Quattro stati hanno la stessa energia: serve la matrice della perturbazione tra di loro.":"Four states share the same energy: we need the matrix of the perturbation among them.","7. Regole di selezione":"7. Selection rules","QUASI TUTTI ZERI":"ALMOST ALL ZERO","z commuta con \\(L_z\\) e cambia la parità: resta un solo elemento di matrice.":"z commutes with \\(L_z\\) and flips parity: only one matrix element survives.","8. L'integrale":"8. The integral","CALCOLA":"COMPUTE","L'angolo dà 4π/3 e la parte radiale si fa con i fattoriali.":"The angle gives 4π/3 and the radial part follows from factorials.","9. Diagonalizzazione":"9. Diagonalisation","LINEARE":"LINEAR","Nel blocco 2s-2p con m = 0 la matrice è fuori diagonale; gli stati con m = ±1 non si spostano.":"In the 2s-2p block with m = 0 the matrix is off-diagonal; the m = ±1 states do not move.","10. Stati giusti":"10. The right states","BASE":"BASIS","Il campo sceglie le combinazioni di 2s e 2p: è la base da cui partire per gli ordini successivi.":"The field selects combinations of 2s and 2p: this is the basis to start from at higher orders.","11. Dipolo permanente":"11. Permanent dipole","INTERPRETA":"INTERPRET","Queste combinazioni hanno la carica spostata da un lato: l'effetto lineare è l'energia di un dipolo già presente nel campo.":"In these combinations the charge sits to one side: the linear effect is the energy of an existing dipole in the field.","Il livello n = 2 dell'idrogeno senza campo e con il campo: due stati si spostano, due restano fermi.":"The n = 2 level of hydrogen without and with the field: two states move, two stay put.","Esempio: un campo di 10⁷ V/m":"Example: a field of 10⁷ V/m","Impostazione.":"Setup.","Per l'idrogeno in n = 2 lo spostamento lineare si confronta con quello quadratico del fondamentale.":"For hydrogen with n = 2, compare the linear shift with the quadratic shift of the ground state.","Lettura.":"Reading.","Lo spostamento di n = 2 è molto più grande della struttura fine (circa 4.5·10⁻⁵ eV): trascurarla qui è giustificato.":"The n = 2 shift is much larger than the fine structure (about 4.5·10⁻⁵ eV): neglecting it here is justified.","Significato e limiti":"Meaning and limits","Campi deboli":"Weak fields","Se il campo è così debole che lo spostamento è minore della struttura fine, i livelli da cui partire sono quelli con j definito.":"If the field is so weak that the shift is smaller than the fine structure, the starting levels are those with definite j.","Ionizzazione":"Ionisation","Lontano dal nucleo il termine del campo vince sempre: gli stati diventano quasi stazionari e l'elettrone può uscire per effetto tunnel.":"Far from the nucleus the field term always wins: the states become quasi-stationary and the electron can escape by tunnelling.","Errori tipici":"Common mistakes","Usare la formula non degenere per n = 2; dimenticare il continuo nella somma del secondo ordine; sbagliare il segno della carica; dire che si spostano anche gli stati con m = ±1.":"Using the non-degenerate formula for n = 2; forgetting the continuum in the second-order sum; getting the sign of the charge wrong; claiming that the m = ±1 states move too.","Controlli rapidi":"Quick checks","La somma dei quattro spostamenti è zero, come la traccia di W; lo spostamento cresce come 1/Z; il fondamentale scende sempre.":"The four shifts add up to zero, like the trace of W; the shift scales as 1/Z; the ground state always moves down.","Controllo da orale":"Oral check","Scrivi H' con il segno giusto.":"Write H' with the correct sign.","Perché il primo ordine di 1s è nullo?":"Why does the first order of 1s vanish?","Quali elementi di matrice restano per n = 2?":"Which matrix elements survive for n = 2?","Calcola ⟨200|z|210⟩.":"Compute ⟨200|z|210⟩.","Disegna i livelli con il campo acceso.":"Draw the levels with the field on.","Per approfondire":"Read more","Perturbazioni stazionarie: caso degenere":"Stationary perturbations: degenerate case","Set 11, esercizio 2: effetto Stark per l'atomo idrogenoide":"Set 11, exercise 2: Stark effect in the hydrogen-like atom","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Argomento 12 - Perturbazioni stazionarie":"Topic 12 - Stationary perturbations"},"attrs":{"Hamiltoniana":"Hamiltonian","Primo ordine, 1s":"First order, 1s","Parità":"Parity","Secondo ordine, 1s":"Second order, 1s","Valore esatto":"Exact value","Livello n = 2":"The n = 2 level","Regole di selezione":"Selection rules","L'integrale":"The integral","Diagonalizzazione":"Diagonalisation","Stati giusti":"The right states","Dipolo permanente":"Permanent dipole"},"title":{"it":"Effetto Stark","en":"Stark effect"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>
