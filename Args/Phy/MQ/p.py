@@ -1,3 +1,4 @@
+import os
 questions = [
     "Barriera di potenziale (confronto MA-CL)",
     "Discussione termine spin-orbita nella struttura fine dell’atomo di idrogeno",
@@ -84,6 +85,8 @@ for idx, titolo in enumerate(questions, 1):
         indice=idx
     )
     filename = f"Domanda2025_{idx}.html"
+    if os.path.exists(filename):  # non sovrascrivere le domande gia' scritte
+        continue
     with open(filename, "w", encoding="utf-8") as f:
         f.write(html_content)
 
