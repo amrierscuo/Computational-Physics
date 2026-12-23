@@ -12,10 +12,10 @@
       return out;
     }
 
-    // Immagini (77 pagine): img/page_1.jpg ... img/page_77.jpg
+    // Immagini (77 pagine): img/page_1.webp ... img/page_77.webp
     const IMG_DIR = 'img';
     function imgUrlForPage(page){
-      return `${IMG_DIR}/page_${page}.jpg`;
+      return `${IMG_DIR}/page_${page}.webp`;
     }
 
     const TIMELINE = [
@@ -343,7 +343,7 @@ const TOTAL_BLOCKS = TIMELINE.length;
     // Viewer safety (images mode)
     // =========================
     // In alcune versioni sperimentali il viewer poteva essere stato modificato (es: canvas/PDF).
-    // Qui preferiamo sempre le immagini in /img/page_X.jpg. Se l'elemento <img> manca, lo ricreiamo al volo.
+    // Qui preferiamo sempre le immagini in /img/page_X.webp. Se l'elemento <img> manca, lo ricreiamo al volo.
     function ensureViewerImgEls(){
       // Main viewer image
       if(!vImg){
@@ -560,9 +560,9 @@ function humanLabel(file){
       // file puo' essere un numero pagina (PDF) oppure una stringa
       if(typeof file === 'number') return `Pag. ${file}`;
       const s = String(file);
-      const m = /^([0-9]+)\.jpg$/i.exec(s);
+      const m = /^([0-9]+)\.webp$/i.exec(s);
       if(m) return `Pag. ${m[1]}`;
-      const v = /^([0-9]+)_p([12])t0?([12])\.jpg$/i.exec(s);
+      const v = /^([0-9]+)_p([12])t0?([12])\.webp$/i.exec(s);
       if(v){
         const n = v[1];
         const t = v[3];
@@ -891,7 +891,7 @@ function humanLabel(file){
     }
 
     function buildThumbnails(block, container){
-      // Versione IMG: usa img/page_N.jpg gia' esportate.
+      // Versione IMG: usa img/page_N.webp gia' esportate.
       const pages = block.files;
       const total = pages.length;
 
