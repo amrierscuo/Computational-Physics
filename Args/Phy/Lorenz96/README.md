@@ -10,13 +10,13 @@ This folder contains the reproducible material for Project D: machine-learning e
 - models/: trained small MLP/CNN models.
 - results/: CSV/JSON/TXT metrics and diagnostic summaries.
 - figures/: selected diagnostic figures.
-- notebooks/: final project notebook.
-- starter_notebooks/: reference notebooks from the Lorenz-96 demo book.
+- notebooks/: the report notebooks and a copy of the starting tutorial.
+- starter_notebooks/: the material the project started from, with credits and license.
 - final_results/: curated final figures and reports.
 
 ## Main entry points
 
 Run scripts in numerical order from scripts/.
 
-The notebook notebooks/project_d_lorenz_ml_emulation.ipynb is the report-style interface.
+The notebook notebooks/lorenz96ReportV4.ipynb is the self-contained report: it rebuilds data, models and checks.
 
