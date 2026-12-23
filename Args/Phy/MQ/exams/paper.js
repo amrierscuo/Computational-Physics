@@ -48,7 +48,8 @@ function squares() {
   for (const p of words) p.style.marginBottom = '';
   for (const b of blocks) b.style.paddingBlock = '';
   const height = b => b.getBoundingClientRect().height, tall = words.map(height), sizes = blocks.map(height);
-  words.forEach((p, i) => { p.style.marginBottom = Math.round(tall[i] / 35) * 35 - tall[i] + 'px'; });
+  const room = words.map(p => parseFloat(getComputedStyle(p).paddingTop));
+  words.forEach((p, i) => { p.style.marginBottom = Math.max(1, Math.ceil((tall[i] - 2 * room[i] - 3) / 35)) * 35 - tall[i] + room[i] + 'px'; });
   blocks.forEach((b, i) => {
     const frame = b.className === 'r' ? 16 : 0;
     b.style.paddingBlock = (Math.ceil((sizes[i] + frame) / 35) * 35 - frame - sizes[i]) / 2 + 'px';
@@ -61,3 +62,4 @@ window.MathJax = {
 };
 document.fonts.addEventListener('loadingdone', squares);
 addEventListener('resize', () => requestAnimationFrame(squares));
+document.addEventListener('toggle', squares, true); // the hidden part of a page has no height until it opens
