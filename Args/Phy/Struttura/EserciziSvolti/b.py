@@ -91,7 +91,7 @@ def main():
     image_files = sorted(
         [
             p for p in root.iterdir()
-            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg"}
+            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".webp"}
         ],
         key=natural_key
     )

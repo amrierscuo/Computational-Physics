@@ -12,65 +12,65 @@
 
     function r(a,b){
       const out=[];
-      for(let i=a;i<=b;i++) out.push(`${i}.jpg`);
+      for(let i=a;i<=b;i++) out.push(`${i}.webp`);
       return out;
     }
 
     const TIMELINE = [
       // --- P1 ---
-      { id:'p1-01', part:'P1', key:'P1·1', title:'1) Esperimenti e intro', subtitle:'Full Exp e intro', path:'P1 › 1) Esperimenti e intro › Full Exp e intro', pages:'1-18', files:[...r(1,17),'18_p1t01.jpg'] },
-      { id:'p1-02', part:'P1', key:'P1·2', title:'2) Analogie Ottica-Meccanica', subtitle:'Exp doppia fenditura', path:'P1 › 2) Analogie Ottica-Meccanica + Exp doppia fenditura', pages:'18-26', files:['18_p1t02.jpg',...r(19,26)] },
+      { id:'p1-01', part:'P1', key:'P1·1', title:'1) Esperimenti e intro', subtitle:'Full Exp e intro', path:'P1 › 1) Esperimenti e intro › Full Exp e intro', pages:'1-18', files:[...r(1,17),'18_p1t01.webp'] },
+      { id:'p1-02', part:'P1', key:'P1·2', title:'2) Analogie Ottica-Meccanica', subtitle:'Exp doppia fenditura', path:'P1 › 2) Analogie Ottica-Meccanica + Exp doppia fenditura', pages:'18-26', files:['18_p1t02.webp',...r(19,26)] },
       { id:'p1-03', part:'P1', key:'P1·3', title:'3) Pacchetti d’onda gaussiani', subtitle:'TISE/TDSE + intro', path:'P1 › 3) Pac. onde gaussiane + tise_tdse + intro2', pages:'27-43', files:r(27,43) },
-      { id:'p1-04', part:'P1', key:'P1·4', title:'4) Continuità + conservazione prob.', subtitle:'', path:'P1 › 4) Continuita_corrente e cons prob tot', pages:'44-46', files:[...r(44,45),'46_p1t01.jpg'] },
-      { id:'p1-05', part:'P1', key:'P1·5', title:'5) Proprietà e valori medi', subtitle:'', path:'P1 › 5) Proprietà e val medi', pages:'46-53', files:['46_p1t02.jpg',...r(47,52),'53_p1t01.jpg'] },
-      { id:'p1-06', part:'P1', key:'P1·6', title:'6) Teorema di Ehrenfest', subtitle:'', path:'P1 › 6) Th. Ehrenfest', pages:'53-56', files:['53_p1t02.jpg',...r(54,56)] },
+      { id:'p1-04', part:'P1', key:'P1·4', title:'4) Continuità + conservazione prob.', subtitle:'', path:'P1 › 4) Continuita_corrente e cons prob tot', pages:'44-46', files:[...r(44,45),'46_p1t01.webp'] },
+      { id:'p1-05', part:'P1', key:'P1·5', title:'5) Proprietà e valori medi', subtitle:'', path:'P1 › 5) Proprietà e val medi', pages:'46-53', files:['46_p1t02.webp',...r(47,52),'53_p1t01.webp'] },
+      { id:'p1-06', part:'P1', key:'P1·6', title:'6) Teorema di Ehrenfest', subtitle:'', path:'P1 › 6) Th. Ehrenfest', pages:'53-56', files:['53_p1t02.webp',...r(54,56)] },
       { id:'p1-07', part:'P1', key:'P1·7', title:'7) Intro (conti + valori medi)', subtitle:'', path:'P1 › 7) Intro3_conti_val medi_ris eq S', pages:'57-66', files:r(57,66) },
-      { id:'p1-08', part:'P1', key:'P1·8', title:'8) Prob. 1D - buca', subtitle:'potenziale generico + part. libera', path:'P1 › 8) Prob1D-Buca-profgenericopotenziale-part_libera', pages:'67-83', files:[...r(67,82),'83_p1t01.jpg'] },
-      { id:'p1-09', part:'P1', key:'P1·9', title:'9) Step/Barriera', subtitle:'analogia ottica', path:'P1 › 9) Prob1D-Step_Barriera+an_ottica', pages:'83-93', files:['83_p1t02.jpg',...r(84,93)] },
-      { id:'p1-10', part:'P1', key:'P1·10', title:'10) Buca 2++', subtitle:'', path:'P1 › 10)Buca2++', pages:'94-100', files:[...r(94,99),'100_p1t01.jpg'] },
+      { id:'p1-08', part:'P1', key:'P1·8', title:'8) Prob. 1D - buca', subtitle:'potenziale generico + part. libera', path:'P1 › 8) Prob1D-Buca-profgenericopotenziale-part_libera', pages:'67-83', files:[...r(67,82),'83_p1t01.webp'] },
+      { id:'p1-09', part:'P1', key:'P1·9', title:'9) Step/Barriera', subtitle:'analogia ottica', path:'P1 › 9) Prob1D-Step_Barriera+an_ottica', pages:'83-93', files:['83_p1t02.webp',...r(84,93)] },
+      { id:'p1-10', part:'P1', key:'P1·10', title:'10) Buca 2++', subtitle:'', path:'P1 › 10)Buca2++', pages:'94-100', files:[...r(94,99),'100_p1t01.webp'] },
 
-      { id:'p1-11a', part:'P1', key:'P1·11A', title:'11) OA QM vs CL', subtitle:'qm vs cl', path:'P1 › 11) OA qm vs cl + regressioni matematiche › qm vs cl', pages:'100-108', files:['100_p1t02.jpg',...r(101,107),'108_p1t01.jpg'] },
-      { id:'p1-11b', part:'P1', key:'P1·11B', title:'11) OA QM vs CL', subtitle:'regressioni matematiche', path:'P1 › 11) OA qm vs cl + regressioni matematiche › Regressioni matematiche', pages:'108-125', files:['108_p1t02.jpg',...r(109,125)] },
+      { id:'p1-11a', part:'P1', key:'P1·11A', title:'11) OA QM vs CL', subtitle:'qm vs cl', path:'P1 › 11) OA qm vs cl + regressioni matematiche › qm vs cl', pages:'100-108', files:['100_p1t02.webp',...r(101,107),'108_p1t01.webp'] },
+      { id:'p1-11b', part:'P1', key:'P1·11B', title:'11) OA QM vs CL', subtitle:'regressioni matematiche', path:'P1 › 11) OA qm vs cl + regressioni matematiche › Regressioni matematiche', pages:'108-125', files:['108_p1t02.webp',...r(109,125)] },
 
-      { id:'p1-12', part:'P1', key:'P1·12', title:'12) OA operatoriale', subtitle:'notazione matriciale', path:'P1 › 12) OA operatoriale + not matriciale', pages:'126-132', files:[...r(126,131),'132_p1t01.jpg'] },
-      { id:'p1-13', part:'P1', key:'P1·13', title:'13) Postulati', subtitle:'', path:'P1 › 13) Postulati', pages:'132-137', files:['132_p1t02.jpg',...r(133,136),'137_p1t01.jpg'] },
+      { id:'p1-12', part:'P1', key:'P1·12', title:'12) OA operatoriale', subtitle:'notazione matriciale', path:'P1 › 12) OA operatoriale + not matriciale', pages:'126-132', files:[...r(126,131),'132_p1t01.webp'] },
+      { id:'p1-13', part:'P1', key:'P1·13', title:'13) Postulati', subtitle:'', path:'P1 › 13) Postulati', pages:'132-137', files:['132_p1t02.webp',...r(133,136),'137_p1t01.webp'] },
 
-      { id:'p1-14a', part:'P1', key:'P1·14A', title:'14) Osservabili compatibili', subtitle:'', path:'P1 › 14) Oss compatibili + an Ottica › oss compatibili', pages:'137-141', files:['137_p1t02.jpg',...r(138,140),'141_p1t02.jpg'] },
-      { id:'p1-14b', part:'P1', key:'P1·14B', title:'14) Analogia ottica', subtitle:'', path:'P1 › 14) Oss compatibili + an Ottica › an ottica', pages:'141-142', files:['141_p1t01.jpg','142_p1t01.jpg'] },
+      { id:'p1-14a', part:'P1', key:'P1·14A', title:'14) Osservabili compatibili', subtitle:'', path:'P1 › 14) Oss compatibili + an Ottica › oss compatibili', pages:'137-141', files:['137_p1t02.webp',...r(138,140),'141_p1t02.webp'] },
+      { id:'p1-14b', part:'P1', key:'P1·14B', title:'14) Analogia ottica', subtitle:'', path:'P1 › 14) Oss compatibili + an Ottica › an ottica', pages:'141-142', files:['141_p1t01.webp','142_p1t01.webp'] },
 
-      { id:'p1-15', part:'P1', key:'P1·15', title:'15) Indeterminazione', subtitle:'', path:'P1 › 15) Principio di Indeterminazione', pages:'142-145', files:['142_p1t02.jpg',...r(143,145)] },
-      { id:'p1-16', part:'P1', key:'P1·16', title:'16) Conticini / commutatori', subtitle:'', path:'P1 › 16) conticini commutatori', pages:'146-147', files:['146.jpg','147_p1t01.jpg'] },
+      { id:'p1-15', part:'P1', key:'P1·15', title:'15) Indeterminazione', subtitle:'', path:'P1 › 15) Principio di Indeterminazione', pages:'142-145', files:['142_p1t02.webp',...r(143,145)] },
+      { id:'p1-16', part:'P1', key:'P1·16', title:'16) Conticini / commutatori', subtitle:'', path:'P1 › 16) conticini commutatori', pages:'146-147', files:['146.webp','147_p1t01.webp'] },
 
-      { id:'p1-17a', part:'P1', key:'P1·17A', title:'17) Momento angolare', subtitle:'intro', path:'P1 › 17) Mom Ang + Sferiche › mom ang › intro mom ang', pages:'147-152', files:['147_p1t02.jpg',...r(148,151),'152_p1t01.jpg'] },
-      { id:'p1-17b', part:'P1', key:'P1·17B', title:'17) Armoniche sferiche', subtitle:'spazio coordinate + extra', path:'P1 › 17) Mom Ang + Sferiche › spazio coordinate e armoniche sferiche', pages:'152-165', files:['152_p1t02.jpg',...r(153,156),...r(157,164),'165_p1t01.jpg'] },
+      { id:'p1-17a', part:'P1', key:'P1·17A', title:'17) Momento angolare', subtitle:'intro', path:'P1 › 17) Mom Ang + Sferiche › mom ang › intro mom ang', pages:'147-152', files:['147_p1t02.webp',...r(148,151),'152_p1t01.webp'] },
+      { id:'p1-17b', part:'P1', key:'P1·17B', title:'17) Armoniche sferiche', subtitle:'spazio coordinate + extra', path:'P1 › 17) Mom Ang + Sferiche › spazio coordinate e armoniche sferiche', pages:'152-165', files:['152_p1t02.webp',...r(153,156),...r(157,164),'165_p1t01.webp'] },
 
-      { id:'p1-18', part:'P1', key:'P1·18', title:'18) Evoluzione temporale', subtitle:'', path:'P1 › 18)Evoluzione Temporale', pages:'165-169', files:['165_p1t02.jpg',...r(166,168),'169_p1t01.jpg'] },
-      { id:'p1-19', part:'P1', key:'P1·19', title:'19) Conservazione + simm. continue', subtitle:'prodotto diretto', path:'P1 › 19)Leggi conservazione-simm continue e prodotto diretto', pages:'169-175', files:['169_p1t02.jpg',...r(170,174),'175_p1t01.jpg'] },
+      { id:'p1-18', part:'P1', key:'P1·18', title:'18) Evoluzione temporale', subtitle:'', path:'P1 › 18)Evoluzione Temporale', pages:'165-169', files:['165_p1t02.webp',...r(166,168),'169_p1t01.webp'] },
+      { id:'p1-19', part:'P1', key:'P1·19', title:'19) Conservazione + simm. continue', subtitle:'prodotto diretto', path:'P1 › 19)Leggi conservazione-simm continue e prodotto diretto', pages:'169-175', files:['169_p1t02.webp',...r(170,174),'175_p1t01.webp'] },
 
-      { id:'p1-20a', part:'P1', key:'P1·20A', title:'20) Potenziale centrale', subtitle:'', path:'P1 › 20) Pot Centrale e Coulombiano -Exp SG e Spin › centrale', pages:'175-178', files:['175_p1t02.jpg',...r(176,177),'178_p1t01.jpg'] },
-      { id:'p1-20b', part:'P1', key:'P1·20B', title:'20) Coulombiano + Kummer', subtitle:'', path:'P1 › 20) Pot Centrale e Coulombiano -Exp SG e Spin › coulombiano + kummer', pages:'178-185', files:['178_p1t02.jpg',...r(179,185)] },
+      { id:'p1-20a', part:'P1', key:'P1·20A', title:'20) Potenziale centrale', subtitle:'', path:'P1 › 20) Pot Centrale e Coulombiano -Exp SG e Spin › centrale', pages:'175-178', files:['175_p1t02.webp',...r(176,177),'178_p1t01.webp'] },
+      { id:'p1-20b', part:'P1', key:'P1·20B', title:'20) Coulombiano + Kummer', subtitle:'', path:'P1 › 20) Pot Centrale e Coulombiano -Exp SG e Spin › coulombiano + kummer', pages:'178-185', files:['178_p1t02.webp',...r(179,185)] },
 
-      { id:'p1-21a', part:'P1', key:'P1·21A', title:'21) Zeeman', subtitle:'', path:'P1 › 21)Zeeman +expSG+ Spin e part interagenti › Zeeman', pages:'186-188', files:['186.jpg','187.jpg','188_p1t02.jpg'] },
-      { id:'p1-21b', part:'P1', key:'P1·21B', title:'21) Exp Stern-Gerlach + Spin', subtitle:'', path:'P1 › 21)Zeeman +expSG+ Spin e part interagenti › Exp SG e Spin', pages:'188-199', files:['188_p1t01.jpg',...r(189,199)] },
+      { id:'p1-21a', part:'P1', key:'P1·21A', title:'21) Zeeman', subtitle:'', path:'P1 › 21)Zeeman +expSG+ Spin e part interagenti › Zeeman', pages:'186-188', files:['186.webp','187.webp','188_p1t02.webp'] },
+      { id:'p1-21b', part:'P1', key:'P1·21B', title:'21) Exp Stern-Gerlach + Spin', subtitle:'', path:'P1 › 21)Zeeman +expSG+ Spin e part interagenti › Exp SG e Spin', pages:'188-199', files:['188_p1t01.webp',...r(189,199)] },
       { id:'p1-21c', part:'P1', key:'P1·21C', title:'21) Particelle non interagenti', subtitle:'intro', path:'P1 › 21)Zeeman +expSG+ Spin e part interagenti › Particelle non interagenti intro', pages:'200-202', files:r(200,202) },
 
       { id:'p1-22', part:'P1', key:'P1·22', title:'22) 3D EqS', subtitle:'particella libera + OA', path:'P1 › 22)3D eqS-partLibera-OA', pages:'203-207', files:r(203,207) },
 
       // --- P2 ---
-      { id:'p2-23a', part:'P2', key:'P2·23A', title:'23) Composizione J', subtitle:'composizione', path:'P2 › 23)Composizione_J › Composizione', pages:'208-214', files:[...r(208,213),'214_p2t02.jpg'] },
-      { id:'p2-23b', part:'P2', key:'P2·23B', title:'23) Composizione J', subtitle:'2 fermioni', path:'P2 › 23)Composizione_J › 2 fermioni', pages:'214-215', files:['214_p2t01.jpg','215_p2t01.jpg'] },
+      { id:'p2-23a', part:'P2', key:'P2·23A', title:'23) Composizione J', subtitle:'composizione', path:'P2 › 23)Composizione_J › Composizione', pages:'208-214', files:[...r(208,213),'214_p2t02.webp'] },
+      { id:'p2-23b', part:'P2', key:'P2·23B', title:'23) Composizione J', subtitle:'2 fermioni', path:'P2 › 23)Composizione_J › 2 fermioni', pages:'214-215', files:['214_p2t01.webp','215_p2t01.webp'] },
 
-      { id:'p2-24', part:'P2', key:'P2·24', title:'24) Particelle identiche', subtitle:'', path:'P2 › 24) Particelle identiche', pages:'215-220', files:['215_p2t02.jpg',...r(216,219),'220_p2t01.jpg'] },
+      { id:'p2-24', part:'P2', key:'P2·24', title:'24) Particelle identiche', subtitle:'', path:'P2 › 24) Particelle identiche', pages:'215-220', files:['215_p2t02.webp',...r(216,219),'220_p2t01.webp'] },
 
-      { id:'p2-25a', part:'P2', key:'P2·25A', title:'25) Perturbazioni stazionarie', subtitle:'non degeneri', path:'P2 › 25) Pert staz › non-deg', pages:'220-223', files:['220_p2t02.jpg',...r(221,223)] },
-      { id:'p2-25b', part:'P2', key:'P2·25B', title:'25) Perturbazioni stazionarie', subtitle:'degeneri', path:'P2 › 25) Pert staz › deg', pages:'224-227', files:[...r(224,226),'227_p2t01.jpg'] },
+      { id:'p2-25a', part:'P2', key:'P2·25A', title:'25) Perturbazioni stazionarie', subtitle:'non degeneri', path:'P2 › 25) Pert staz › non-deg', pages:'220-223', files:['220_p2t02.webp',...r(221,223)] },
+      { id:'p2-25b', part:'P2', key:'P2·25B', title:'25) Perturbazioni stazionarie', subtitle:'degeneri', path:'P2 › 25) Pert staz › deg', pages:'224-227', files:[...r(224,226),'227_p2t01.webp'] },
 
-      { id:'p2-26', part:'P2', key:'P2·26', title:'26) Struttura fine', subtitle:'correzioni relativistiche', path:'P2 › 26)Struttura Affine e correzioni relativistiche', pages:'227-236', files:['227_p2t02.jpg',...r(228,235),'236_p2t01.jpg'] },
+      { id:'p2-26', part:'P2', key:'P2·26', title:'26) Struttura fine', subtitle:'correzioni relativistiche', path:'P2 › 26)Struttura Affine e correzioni relativistiche', pages:'227-236', files:['227_p2t02.webp',...r(228,235),'236_p2t01.webp'] },
 
-      { id:'p2-27', part:'P2', key:'P2·27', title:'27) Hellmann-Feynman', subtitle:'', path:'P2 › 27)Th. Hellman-Feynman', pages:'236-237', files:['236_p2t02.jpg','237_p2t01.jpg'] },
+      { id:'p2-27', part:'P2', key:'P2·27', title:'27) Hellmann-Feynman', subtitle:'', path:'P2 › 27)Th. Hellman-Feynman', pages:'236-237', files:['236_p2t02.webp','237_p2t01.webp'] },
 
-      { id:'p2-28a', part:'P2', key:'P2·28A', title:'28) Pert. dip. dal tempo', subtitle:'TPDT', path:'P2 › 28)pert dip da t - puls bohr - caso continuo e fine › tpdt', pages:'237-240', files:['237_p2t02.jpg','238.jpg','239.jpg','240_p2t02.jpg'] },
-      { id:'p2-28b', part:'P2', key:'P2·28B', title:'28) Pert. dip. dal tempo', subtitle:'costante/periodico/risonanza', path:'P2 › 28)pert dip da t - puls bohr - caso continuo e fine › costante-periodico-risonanza e puls bohr', pages:'240-243', files:['240_p2t01.jpg',...r(241,243)] },
+      { id:'p2-28a', part:'P2', key:'P2·28A', title:'28) Pert. dip. dal tempo', subtitle:'TPDT', path:'P2 › 28)pert dip da t - puls bohr - caso continuo e fine › tpdt', pages:'237-240', files:['237_p2t02.webp','238.webp','239.webp','240_p2t02.webp'] },
+      { id:'p2-28b', part:'P2', key:'P2·28B', title:'28) Pert. dip. dal tempo', subtitle:'costante/periodico/risonanza', path:'P2 › 28)pert dip da t - puls bohr - caso continuo e fine › costante-periodico-risonanza e puls bohr', pages:'240-243', files:['240_p2t01.webp',...r(241,243)] },
       { id:'p2-28c', part:'P2', key:'P2·28C', title:'28) Caso continuo', subtitle:'conclusione', path:'P2 › 28)pert dip da t - puls bohr - caso continuo e fine › Caso al continuo e conclusione', pages:'244-249', files:r(244,249) },
     ];
 
@@ -607,10 +607,10 @@ function unlockPageScroll(){
   window.scrollTo(0, __scrollLockY);
 }
 function humanLabel(file){
-      // 12.jpg -> Pag. 12 / Page 12
-      const m = /^([0-9]+)\.jpg$/i.exec(file);
+      // 12.webp -> Pag. 12 / Page 12
+      const m = /^([0-9]+)\.webp$/i.exec(file);
       if(m) return `${L('Pag.', 'Page')} ${m[1]}`;
-      const v = /^([0-9]+)_p([12])t0?([12])\.jpg$/i.exec(file);
+      const v = /^([0-9]+)_p([12])t0?([12])\.webp$/i.exec(file);
       if(v){
         const n = v[1];
         const part = v[2];
@@ -876,7 +876,7 @@ function humanLabel(file){
     function makeBlockCard(block){
       const done = isBlockDone(block.id);
       const reward = blockReward(block);
-      const hasSplit = block.files.some(f=>/_p[12]t0?[12]\.jpg$/i.test(f));
+      const hasSplit = block.files.some(f=>/_p[12]t0?[12]\.webp$/i.test(f));
 
       const el = document.createElement('details');
       el.className = 'block';
