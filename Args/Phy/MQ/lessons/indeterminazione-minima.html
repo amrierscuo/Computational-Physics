@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stato con indeterminazione minima</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-indeterminazione-minima"><div class="lecture-kicker">Argomento 6 - Relazioni di indeterminazione</div><h1>Stato con indeterminazione minima</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Trovare lo stato per cui il prodotto delle incertezze di x e p vale esattamente ħ/2: è una gaussiana, e la si ottiene risolvendo un'equazione del primo ordine.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>La gaussiana</h3><p>Solo i pacchetti gaussiani, con centro e impulso medio qualsiasi, raggiungono il minimo.</p></article><article class="lecture-card lecture-warning"><h3>Non serve che le due incertezze siano "uguali"</h3><p>Conta solo il prodotto: una gaussiana stretta in x è larga in p, ed è comunque di minima indeterminazione.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Scarti<span class="lecture-step-boss">CENTRA</span></h4><p>Si tolgono i valori medi x₀ e p₀; il commutatore non cambia.</p><div class="lecture-formula" aria-label="Scarti"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \delta x=x-x_0,\quad\delta p=p-p_0,\qquad[\delta x,\delta p]=i\hbar\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Una norma non negativa<span class="lecture-step-boss">PER OGNI λ</span></h4><p>Per ogni λ reale si considera la norma di un vettore costruito con i due scarti.</p><div class="lecture-formula" aria-label="Una norma non negativa"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle I(\lambda)=\|(\delta x+i\lambda\,\delta p)\psi\|^2\ge0\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Sviluppo<span class="lecture-step-boss">PARABOLA</span></h4><p>Il commutatore dà il termine lineare in λ.</p><div class="lecture-formula" aria-label="Sviluppo"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle I(\lambda)=(\Delta x)^2-\hbar\lambda+\lambda^2(\Delta p)^2\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Discriminante<span class="lecture-step-boss">HEISENBERG</span></h4><p>Una parabola che non scende sotto zero ha discriminante non positivo.</p><div class="lecture-formula" aria-label="Discriminante"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \hbar^2-4(\Delta x)^2(\Delta p)^2\le0\ \Rightarrow\ \Delta x\,\Delta p\ge\frac\hbar2\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Quando vale l'uguaglianza<span class="lecture-step-boss">VETTORE NULLO</span></h4><p>La parabola deve toccare lo zero: per quel λ il vettore è nullo.</p><div class="lecture-formula" aria-label="Quando vale l&#x27;uguaglianza"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle (\delta x+i\lambda_0\,\delta p)\psi=0,\qquad\lambda_0=\frac{\hbar}{2(\Delta p)^2}=\frac{2(\Delta x)^2}{\hbar}\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Equazione differenziale<span class="lecture-step-boss">PRIMO ORDINE</span></h4><p>Nella rappresentazione delle coordinate si ottiene un'equazione che si risolve subito.</p><div class="lecture-formula" aria-label="Equazione differenziale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \psi'(x)=\Big[\frac{ip_0}{\hbar}-\frac{x-x_0}{2(\Delta x)^2}\Big]\psi(x)\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Soluzione<span class="lecture-step-boss">GAUSSIANA</span></h4><p>L'esponenziale quadratico è l'unica soluzione; la costante si fissa con la normalizzazione.</p><div class="lecture-formula" aria-label="Soluzione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \psi(x)=\frac{1}{[2\pi(\Delta x)^2]^{1/4}}\exp\Big[-\frac{(x-x_0)^2}{4(\Delta x)^2}+\frac{ip_0x}{\hbar}\Big]\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Nello spazio degli impulsi<span class="lecture-step-boss">ANCORA GAUSSIANA</span></h4><p>La trasformata di Fourier è una gaussiana centrata in p₀.</p><div class="lecture-formula" aria-label="Nello spazio degli impulsi"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |\varphi(p)|^2=\frac{1}{\sqrt{2\pi}\,\Delta p}\,e^{-(p-p_0)^2/2(\Delta p)^2},\qquad\Delta p=\frac{\hbar}{2\Delta x}\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Oscillatore armonico<span class="lecture-step-boss">STATI COERENTI</span></h4><p>Il fondamentale è una gaussiana di questo tipo; gli stati coerenti sono la stessa gaussiana spostata.</p><div class="lecture-formula" aria-label="Oscillatore armonico"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle a|\alpha\rangle=\alpha|\alpha\rangle:\quad\Delta x=\sqrt{\frac{\hbar}{2m\omega}},\quad\Delta p=\sqrt{\frac{m\hbar\omega}{2}}\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Particella libera<span class="lecture-step-boss">SI ALLARGA</span></h4><p>Senza forze il pacchetto si allarga: dopo l'istante iniziale il prodotto supera ħ/2.</p><div class="lecture-formula" aria-label="Particella libera"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \Delta x(t)=\Delta x_0\sqrt{1+\Big(\frac{\hbar t}{2m\,\Delta x_0^2}\Big)^2},\qquad\Delta p(t)=\Delta p_0\)</span></div></article></section><h2>Esempio: un elettrone in un ångström</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> Si parte da una gaussiana con Δx = 10⁻¹⁰ m.</p><p data-i18n-skip="true">\(\displaystyle \Delta p=\frac{\hbar}{2\Delta x}\simeq5.3\times10^{-25}\ \text{kg m/s},\qquad\Delta v\simeq5.8\times10^{5}\ \text{m/s}\)</p><p><strong>Lettura.</strong> Da libero, in circa 1.7·10⁻¹⁶ s l'elettrone allarga il pacchetto di un fattore √2.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Il più classico possibile</h3><p>Uno stato coerente oscilla nel potenziale armonico senza cambiare forma: il suo centro segue il moto classico.</p></article><article class="lecture-card"><h3>Altre coppie</h3><p>Per due osservabili generiche la condizione di uguaglianza ha la stessa forma, ma il limite dipende dallo stato attraverso ⟨[A,B]⟩.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Dire che la gaussiana resta minima durante il moto libero; prendere λ negativo, che dà una funzione non normalizzabile; scrivere 2(Δx)² invece di 4(Δx)² nell'esponente di ψ.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>|ψ|² ha varianza (Δx)²; il fattore di fase con p₀ non cambia Δx; il primo stato eccitato dell'oscillatore ha prodotto 3ħ/2.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Dimostra Δx Δp ≥ ħ/2 con la parabola in λ.</li><li>Quale condizione dà l'uguaglianza?</li><li>Risolvi l'equazione differenziale.</li><li>Che cosa succede al pacchetto libero?</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="relazioni-indeterminazione.html">Relazioni di indeterminazione di Robertson e Schrödinger</a></li><li><a href="pacchetto-gaussiano.html">Pacchetto gaussiano</a></li><li><a href="oscillatore-operatoriale.html">Oscillatore armonico: struttura operatoriale</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Stato con indeterminazione minima":"Minimum-uncertainty state","Obiettivo.":"Objective.","Trovare lo stato per cui il prodotto delle incertezze di x e p vale esattamente ħ/2: è una gaussiana, e la si ottiene risolvendo un'equazione del primo ordine.":"Find the state for which the product of the uncertainties in x and p is exactly ħ/2: it is a Gaussian, and it follows from a first-order equation.","La gaussiana":"The Gaussian","Solo i pacchetti gaussiani, con centro e impulso medio qualsiasi, raggiungono il minimo.":"Only Gaussian packets, with any centre and any mean momentum, reach the minimum.","Non serve che le due incertezze siano \"uguali\"":"The two uncertainties need not be \"equal\"","Conta solo il prodotto: una gaussiana stretta in x è larga in p, ed è comunque di minima indeterminazione.":"Only the product matters: a Gaussian narrow in x is wide in p, and it still has minimum uncertainty.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Scarti":"1. Deviations","CENTRA":"CENTRE","Si tolgono i valori medi x₀ e p₀; il commutatore non cambia.":"Subtract the mean values x₀ and p₀; the commutator does not change.","Passaggio":"Step","2. Una norma non negativa":"2. A non-negative norm","PER OGNI λ":"FOR ANY λ","Per ogni λ reale si considera la norma di un vettore costruito con i due scarti.":"For every real λ take the norm of a vector built from the two deviations.","3. Sviluppo":"3. Expansion","Il commutatore dà il termine lineare in λ.":"The commutator gives the term linear in λ.","4. Discriminante":"4. Discriminant","Una parabola che non scende sotto zero ha discriminante non positivo.":"A parabola that never goes below zero has a non-positive discriminant.","5. Quando vale l'uguaglianza":"5. When equality holds","VETTORE NULLO":"NULL VECTOR","La parabola deve toccare lo zero: per quel λ il vettore è nullo.":"The parabola must touch zero: for that λ the vector vanishes.","6. Equazione differenziale":"6. Differential equation","PRIMO ORDINE":"FIRST ORDER","Nella rappresentazione delle coordinate si ottiene un'equazione che si risolve subito.":"In the coordinate representation this is an equation that can be solved at once.","7. Soluzione":"7. Solution","GAUSSIANA":"GAUSSIAN","L'esponenziale quadratico è l'unica soluzione; la costante si fissa con la normalizzazione.":"The quadratic exponential is the only solution; the constant is fixed by normalisation.","8. Nello spazio degli impulsi":"8. In momentum space","ANCORA GAUSSIANA":"STILL GAUSSIAN","La trasformata di Fourier è una gaussiana centrata in p₀.":"The Fourier transform is a Gaussian centred at p₀.","9. Oscillatore armonico":"9. Harmonic oscillator","STATI COERENTI":"COHERENT STATES","Il fondamentale è una gaussiana di questo tipo; gli stati coerenti sono la stessa gaussiana spostata.":"The ground state is a Gaussian of this kind; coherent states are the same Gaussian displaced.","10. Particella libera":"10. Free particle","SI ALLARGA":"IT SPREADS","Senza forze il pacchetto si allarga: dopo l'istante iniziale il prodotto supera ħ/2.":"Without forces the packet spreads: after the initial instant the product exceeds ħ/2.","Esempio: un elettrone in un ångström":"Example: an electron within one ångström","Impostazione.":"Setup.","Si parte da una gaussiana con Δx = 10⁻¹⁰ m.":"Start from a Gaussian with Δx = 10⁻¹⁰ m.","Lettura.":"Reading.","Da libero, in circa 1.7·10⁻¹⁶ s l'elettrone allarga il pacchetto di un fattore √2.":"If free, in about 1.7·10⁻¹⁶ s the electron widens its packet by a factor √2.","Significato e limiti":"Meaning and limits","Il più classico possibile":"As classical as possible","Uno stato coerente oscilla nel potenziale armonico senza cambiare forma: il suo centro segue il moto classico.":"A coherent state swings in the harmonic potential without changing shape: its centre follows the classical motion.","Altre coppie":"Other pairs","Per due osservabili generiche la condizione di uguaglianza ha la stessa forma, ma il limite dipende dallo stato attraverso ⟨[A,B]⟩.":"For two generic observables the equality condition has the same form, but the bound depends on the state through ⟨[A,B]⟩.","Errori tipici":"Common mistakes","Dire che la gaussiana resta minima durante il moto libero; prendere λ negativo, che dà una funzione non normalizzabile; scrivere 2(Δx)² invece di 4(Δx)² nell'esponente di ψ.":"Saying that the Gaussian stays minimal during free motion; taking λ negative, which gives a non-normalisable function; writing 2(Δx)² instead of 4(Δx)² in the exponent of ψ.","Controlli rapidi":"Quick checks","|ψ|² ha varianza (Δx)²; il fattore di fase con p₀ non cambia Δx; il primo stato eccitato dell'oscillatore ha prodotto 3ħ/2.":"|ψ|² has variance (Δx)²; the phase factor with p₀ does not change Δx; the first excited oscillator state has product 3ħ/2.","Controllo da orale":"Oral check","Dimostra Δx Δp ≥ ħ/2 con la parabola in λ.":"Prove Δx Δp ≥ ħ/2 with the parabola in λ.","Quale condizione dà l'uguaglianza?":"Which condition gives equality?","Risolvi l'equazione differenziale.":"Solve the differential equation.","Che cosa succede al pacchetto libero?":"What happens to the free packet?","Per approfondire":"Read more","Relazioni di indeterminazione di Robertson e Schrödinger":"Robertson and Schrödinger uncertainty relations","Pacchetto gaussiano":"Gaussian packet","Oscillatore armonico: struttura operatoriale":"Harmonic oscillator: operator structure","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Argomento 6 - Relazioni di indeterminazione":"Topic 6 - Uncertainty relations"},"attrs":{"Scarti":"Deviations","Una norma non negativa":"A non-negative norm","Sviluppo":"Expansion","Discriminante":"Discriminant","Quando vale l'uguaglianza":"When equality holds","Equazione differenziale":"Differential equation","Soluzione":"Solution","Nello spazio degli impulsi":"In momentum space","Oscillatore armonico":"Harmonic oscillator","Particella libera":"Free particle"},"title":{"it":"Stato con indeterminazione minima","en":"Minimum-uncertainty state"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

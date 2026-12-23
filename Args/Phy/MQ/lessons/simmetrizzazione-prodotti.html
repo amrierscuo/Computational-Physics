@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simmetrizzazione dei prodotti</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-simmetrizzazione-prodotti"><div class="lecture-kicker">Domande orali - Equazione di Schrödinger</div><h1>Simmetrizzazione dei prodotti</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Capire perché alla variabile classica xp non corrisponde l'operatore "x per p", e come la media dei due ordini dà un'osservabile vera.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>La regola</h3><p>Quando un prodotto contiene due variabili canonicamente coniugate, si prende la semisomma dei due ordini.</p></article><article class="lecture-card lecture-warning"><h3>Non è la simmetrizzazione delle particelle</h3><p>Qui si ordinano operatori. Il postulato di simmetrizzazione delle particelle identiche è un'altra cosa.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Regola di partenza<span class="lecture-step-boss">SOSTITUISCI</span></h4><p>A una variabile classica si associa un operatore; se coordinate e impulsi compaiono in termini separati non ci sono dubbi.</p><div class="lecture-formula" aria-label="Regola di partenza"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \frac{p^2}{2m}+V(x)\ \longrightarrow\ -\frac{\hbar^2}{2m}\frac{d^2}{dx^2}+V(x)\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Che cosa si pretende<span class="lecture-step-boss">VALORI REALI</span></h4><p>Il valore medio di una grandezza misurabile deve essere reale in ogni stato: l'operatore deve essere hermitiano.</p><div class="lecture-formula" aria-label="Che cosa si pretende"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle A\rangle=\langle A\rangle^*\ \ \forall\psi\quad\Longleftrightarrow\quad A=A^\dagger\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Proviamo con xp<span class="lecture-step-boss">PROVA</span></h4><p>Si calcola il valore medio con la funzione d'onda normalizzata.</p><div class="lecture-formula" aria-label="Proviamo con xp"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle xp\rangle=\int\psi^*\,x\Big(-i\hbar\frac{d\psi}{dx}\Big)dx\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Integrazione per parti<span class="lecture-step-boss">AL BORDO ZERO</span></h4><p>La derivata passa su xψ*; il termine al bordo si annulla.</p><div class="lecture-formula" aria-label="Integrazione per parti"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle xp\rangle=i\hbar\int\frac{d(x\psi^*)}{dx}\,\psi\,dx=i\hbar\int|\psi|^2dx+\int x\Big(i\hbar\frac{d\psi^*}{dx}\Big)\psi\,dx\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Il risultato non è reale<span class="lecture-step-boss">NON VA BENE</span></h4><p>Il secondo integrale è il complesso coniugato di quello di partenza: avanza un termine immaginario.</p><div class="lecture-formula" aria-label="Il risultato non è reale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle xp\rangle=\langle xp\rangle^*+i\hbar\)</span></div></article><article class="lecture-card lecture-step"><h4>6. L'altro ordine<span class="lecture-step-boss">SEGNO OPPOSTO</span></h4><p>Con px succede la stessa cosa con il segno cambiato.</p><div class="lecture-formula" aria-label="L&#x27;altro ordine"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle px\rangle=\langle px\rangle^*-i\hbar\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Semisomma<span class="lecture-step-boss">SIMMETRIZZA</span></h4><p>Classicamente xp e px sono la stessa cosa. Nella media quantistica i due termini immaginari si cancellano.</p><div class="lecture-formula" aria-label="Semisomma"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle A=\frac{xp+px}{2},\qquad A^\dagger=A,\qquad\langle A\rangle=\langle A\rangle^*\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Il motivo<span class="lecture-step-boss">COMMUTATORE</span></h4><p>Il problema nasce perché x e p non commutano.</p><div class="lecture-formula" aria-label="Il motivo"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [x,p]=i\hbar\ \Rightarrow\ A=xp-\frac{i\hbar}{2}=-i\hbar\Big(x\frac{d}{dx}+\frac12\Big)\)</span></div></article><article class="lecture-card lecture-step"><h4>9. In tre dimensioni<span class="lecture-step-boss">r · p</span></h4><p>Ogni coppia coniugata porta il suo contributo.</p><div class="lecture-formula" aria-label="In tre dimensioni"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \frac{\mathbf r\cdot\mathbf p+\mathbf p\cdot\mathbf r}{2}=-i\hbar\Big(\mathbf r\cdot\nabla+\frac32\Big)\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Dove non serve<span class="lecture-step-boss">L = r × p</span></h4><p>Nel momento angolare compaiono solo coppie che commutano, come y e \(p_z.\)</p><div class="lecture-formula" aria-label="Dove non serve"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle L_x=yp_z-zp_y,\qquad[y,p_z]=[z,p_y]=0\)</span></div></article><article class="lecture-card lecture-step"><h4>11. Dove serve davvero<span class="lecture-step-boss">CAMPO MAGNETICO</span></h4><p>Nell'Hamiltoniana di una carica in un campo il termine misto è già simmetrizzato.</p><div class="lecture-formula" aria-label="Dove serve davvero"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \frac{(\mathbf p-q\mathbf A)^2}{2m}=\frac{p^2}{2m}-\frac{q}{2m}(\mathbf p\cdot\mathbf A+\mathbf A\cdot\mathbf p)+\frac{q^2A^2}{2m}\)</span></div></article></section><h2>Esempio: una funzione d'onda reale</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> Se ψ è reale, il valore medio di xp è puramente immaginario, quindi non può essere una misura.</p><p data-i18n-skip="true">\(\displaystyle \langle xp\rangle=-i\hbar\int\psi\,x\,\psi'\,dx=\frac{i\hbar}{2},\qquad\langle A\rangle=0\)</p><p><strong>Lettura.</strong> A ha un significato fisico: per una particella libera o in un potenziale V(x), la derivata di ⟨x²⟩ nel tempo vale 2⟨A⟩/m.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Prodotti più lunghi</h3><p>Per x²p tutte le medie simmetriche coincidono e danno xpx. L'ordinamento di Weyl generalizza la regola: media su tutti gli ordini possibili.</p></article><article class="lecture-card"><h3>La regola non è unica</h3><p>Per x²p² due scelte hermitiane differiscono di ħ²: (x²p² + p²x²)/2 = xp²x - ħ². L'hermiticità da sola non basta: decide l'esperimento.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Dire che xp è hermitiano perché lo sono x e p; dimenticare il termine al bordo; simmetrizzare prodotti che commutano già; confondere questa regola con quella delle particelle identiche.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>L'aggiunto di xp è px; la differenza xp - px vale iħ; nel limite ħ → 0 i due ordini coincidono.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Perché l'operatore deve essere hermitiano?</li><li>Calcola ⟨xp⟩ integrando per parti.</li><li>Mostra che la semisomma è hermitiana.</li><li>Perché L non va simmetrizzato?</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="postulati-meccanica-quantistica.html">Postulati della meccanica quantistica</a></li><li><a href="valore-aspettazione.html">Valore di aspettazione</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Simmetrizzazione dei prodotti":"Symmetrisation of products","Obiettivo.":"Objective.","Capire perché alla variabile classica xp non corrisponde l'operatore \"x per p\", e come la media dei due ordini dà un'osservabile vera.":"Understand why the classical variable xp does not correspond to the operator \"x times p\", and how averaging the two orders gives a true observable.","La regola":"The rule","Quando un prodotto contiene due variabili canonicamente coniugate, si prende la semisomma dei due ordini.":"When a product contains two canonically conjugate variables, take half the sum of the two orders.","Non è la simmetrizzazione delle particelle":"Not particle symmetrisation","Qui si ordinano operatori. Il postulato di simmetrizzazione delle particelle identiche è un'altra cosa.":"Here we are ordering operators. The symmetrisation postulate for identical particles is a different matter.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Regola di partenza":"1. Starting rule","SOSTITUISCI":"SUBSTITUTE","A una variabile classica si associa un operatore; se coordinate e impulsi compaiono in termini separati non ci sono dubbi.":"A classical variable is mapped to an operator; if coordinates and momenta appear in separate terms there is no ambiguity.","Passaggio":"Step","2. Che cosa si pretende":"2. What we demand","VALORI REALI":"REAL VALUES","Il valore medio di una grandezza misurabile deve essere reale in ogni stato: l'operatore deve essere hermitiano.":"The mean value of a measurable quantity must be real in every state: the operator must be Hermitian.","3. Proviamo con xp":"3. Try xp","PROVA":"TRY","Si calcola il valore medio con la funzione d'onda normalizzata.":"Compute the mean value with a normalised wave function.","4. Integrazione per parti":"4. Integration by parts","AL BORDO ZERO":"ZERO AT THE BOUNDARY","La derivata passa su xψ*; il termine al bordo si annulla.":"The derivative moves onto xψ*; the boundary term vanishes.","5. Il risultato non è reale":"5. The result is not real","NON VA BENE":"NO GOOD","Il secondo integrale è il complesso coniugato di quello di partenza: avanza un termine immaginario.":"The second integral is the complex conjugate of the original one: an imaginary term is left over.","6. L'altro ordine":"6. The other order","SEGNO OPPOSTO":"OPPOSITE SIGN","Con px succede la stessa cosa con il segno cambiato.":"With px the same thing happens with the sign reversed.","7. Semisomma":"7. Half-sum","SIMMETRIZZA":"SYMMETRISE","Classicamente xp e px sono la stessa cosa. Nella media quantistica i due termini immaginari si cancellano.":"Classically xp and px are the same thing. In the quantum average the two imaginary terms cancel.","8. Il motivo":"8. The reason","COMMUTATORE":"COMMUTATOR","Il problema nasce perché x e p non commutano.":"The problem arises because x and p do not commute.","9. In tre dimensioni":"9. In three dimensions","Ogni coppia coniugata porta il suo contributo.":"Each conjugate pair brings its own contribution.","10. Dove non serve":"10. Where it is not needed","Nel momento angolare compaiono solo coppie che commutano, come y e \\(p_z.\\)":"Angular momentum contains only commuting pairs, such as y and \\(p_z.\\)","11. Dove serve davvero":"11. Where it is really needed","CAMPO MAGNETICO":"MAGNETIC FIELD","Nell'Hamiltoniana di una carica in un campo il termine misto è già simmetrizzato.":"In the Hamiltonian of a charge in a field the mixed term is already symmetrised.","Esempio: una funzione d'onda reale":"Example: a real wave function","Impostazione.":"Setup.","Se ψ è reale, il valore medio di xp è puramente immaginario, quindi non può essere una misura.":"If ψ is real, the mean value of xp is purely imaginary, so it cannot be a measurement.","Lettura.":"Reading.","A ha un significato fisico: per una particella libera o in un potenziale V(x), la derivata di ⟨x²⟩ nel tempo vale 2⟨A⟩/m.":"A has a physical meaning: for a particle that is free or in a potential V(x), the time derivative of ⟨x²⟩ equals 2⟨A⟩/m.","Significato e limiti":"Meaning and limits","Prodotti più lunghi":"Longer products","Per x²p tutte le medie simmetriche coincidono e danno xpx. L'ordinamento di Weyl generalizza la regola: media su tutti gli ordini possibili.":"For x²p all symmetric averages coincide and give xpx. Weyl ordering generalises the rule: average over all possible orders.","La regola non è unica":"The rule is not unique","Per x²p² due scelte hermitiane differiscono di ħ²: (x²p² + p²x²)/2 = xp²x - ħ². L'hermiticità da sola non basta: decide l'esperimento.":"For x²p² two Hermitian choices differ by ħ²: (x²p² + p²x²)/2 = xp²x - ħ². Hermiticity alone is not enough: experiment decides.","Errori tipici":"Common mistakes","Dire che xp è hermitiano perché lo sono x e p; dimenticare il termine al bordo; simmetrizzare prodotti che commutano già; confondere questa regola con quella delle particelle identiche.":"Saying that xp is Hermitian because x and p are; forgetting the boundary term; symmetrising products that already commute; confusing this rule with the one for identical particles.","Controlli rapidi":"Quick checks","L'aggiunto di xp è px; la differenza xp - px vale iħ; nel limite ħ → 0 i due ordini coincidono.":"The adjoint of xp is px; the difference xp - px equals iħ; in the limit ħ → 0 the two orders coincide.","Controllo da orale":"Oral check","Perché l'operatore deve essere hermitiano?":"Why must the operator be Hermitian?","Calcola ⟨xp⟩ integrando per parti.":"Compute ⟨xp⟩ by parts.","Mostra che la semisomma è hermitiana.":"Show that the half-sum is Hermitian.","Perché L non va simmetrizzato?":"Why does L not need symmetrising?","Per approfondire":"Read more","Postulati della meccanica quantistica":"Postulates of quantum mechanics","Valore di aspettazione":"Expectation value","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Domande orali - Equazione di Schrödinger":"Oral questions - Schrödinger equation"},"attrs":{"Regola di partenza":"Starting rule","Che cosa si pretende":"What we demand","Proviamo con xp":"Try xp","Integrazione per parti":"Integration by parts","Il risultato non è reale":"The result is not real","L'altro ordine":"The other order","Semisomma":"Half-sum","Il motivo":"The reason","In tre dimensioni":"In three dimensions","Dove non serve":"Where it is not needed","Dove serve davvero":"Where it is really needed"},"title":{"it":"Simmetrizzazione dei prodotti","en":"Symmetrisation of products"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

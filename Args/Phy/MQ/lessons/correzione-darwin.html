@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Correzione di Darwin</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-correzione-darwin"><div class="lecture-kicker">Argomento 13 - Struttura fine</div><h1>Correzione di Darwin</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Capire perché nell'atomo di idrogeno c'è una correzione che riguarda solo gli stati s, e calcolarla usando la delta di Dirac.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>Il risultato</h3><p>Gli stati s si alzano; tutti gli altri non cambiano, perché la loro funzione d'onda è zero sul nucleo.</p></article><article class="lecture-card lecture-warning"><h3>È una delta, non il suo Laplaciano</h3><p>Si fa il Laplaciano del potenziale. Il risultato è già una delta: non va derivato ancora.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. L'idea<span class="lecture-step-boss">POSIZIONE SFUMATA</span></h4><p>Nella teoria relativistica l'elettrone non è localizzabile meglio della lunghezza Compton ridotta: sente un potenziale mediato su quella distanza.</p><div class="lecture-formula" aria-label="L&#x27;idea"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |\boldsymbol\xi|\sim\frac{\hbar}{mc}\simeq3.9\times10^{-13}\ \text{m}\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Media del potenziale<span class="lecture-step-boss">SVILUPPA</span></h4><p>Il termine lineare si annulla per simmetria; resta quello con il Laplaciano.</p><div class="lecture-formula" aria-label="Media del potenziale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \overline{V(\mathbf r+\boldsymbol\xi)}\simeq V(\mathbf r)+\frac16\,\overline{\xi^2}\,\nabla^2V(\mathbf r)\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Il coefficiente<span class="lecture-step-boss">DA DIRAC</span></h4><p>La stima dà 1/6; lo sviluppo dell'equazione di Dirac fissa il valore esatto 1/8.</p><div class="lecture-formula" aria-label="Il coefficiente"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle H_{\rm D}=\frac{\hbar^2}{8m^2c^2}\,\nabla^2V(\mathbf r)\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Laplaciano di 1/r<span class="lecture-step-boss">DELTA</span></h4><p>Fuori dall'origine è zero; tutto il contributo sta sul nucleo.</p><div class="lecture-formula" aria-label="Laplaciano di 1/r"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \nabla^2\frac1r=-4\pi\,\delta^3(\mathbf r)\ \Rightarrow\ \nabla^2V=\frac{Ze^2}{\varepsilon_0}\,\delta^3(\mathbf r)\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Per l'atomo idrogenoide<span class="lecture-step-boss">TERMINE DI CONTATTO</span></h4><p>È un potenziale repulsivo concentrato in un punto.</p><div class="lecture-formula" aria-label="Per l&#x27;atomo idrogenoide"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle H_{\rm D}=\frac{\hbar^2Ze^2}{8\varepsilon_0m^2c^2}\,\delta^3(\mathbf r)\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Primo ordine<span class="lecture-step-boss">SOLO NELL'ORIGINE</span></h4><p>La delta seleziona il valore della funzione d'onda sul nucleo.</p><div class="lecture-formula" aria-label="Primo ordine"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle E^{(1)}_{\rm D}=\frac{\hbar^2Ze^2}{8\varepsilon_0m^2c^2}\,|\psi_{nlm}(0)|^2\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Valore sul nucleo<span class="lecture-step-boss">SOLO l = 0</span></h4><p>Vicino all'origine la funzione d'onda va come r elevato a l.</p><div class="lecture-formula" aria-label="Valore sul nucleo"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |\psi_{nlm}(0)|^2=\frac{Z^3}{\pi a_0^3n^3}\,\delta_{l0}\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Risultato<span class="lecture-step-boss">SEMPRE POSITIVO</span></h4><p>Si usa la costante di struttura fine per semplificare.</p><div class="lecture-formula" aria-label="Risultato"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle E^{(1)}_{\rm D}=\frac{(Z\alpha)^4mc^2}{2n^3}\,\delta_{l0}\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Somma con p⁴<span class="lecture-step-boss">TORNA LA FORMULA IN j</span></h4><p>Per gli stati s i due termini danno proprio la formula generale con j = 1/2.</p><div class="lecture-formula" aria-label="Somma con p⁴"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle -\frac{(Z\alpha)^4mc^2}{2n^4}\Big[2n-\frac34\Big]+\frac{(Z\alpha)^4mc^2}{2n^3}=-\frac{(Z\alpha)^4mc^2}{2n^4}\Big[n-\frac34\Big]\)</span></div></article></section><h2>Esempio: lo stato 1s dell'idrogeno</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> Con α⁴mc² ≈ 1.45·10⁻³ eV.</p><p data-i18n-skip="true">\(\displaystyle E_{\rm D}\simeq+7.2\times10^{-4}\ \text{eV},\quad E_{\rm rel}\simeq-9.1\times10^{-4}\ \text{eV},\quad E_{\rm tot}\simeq-1.8\times10^{-4}\ \text{eV}\)</p><p><strong>Lettura.</strong> I due contributi quasi si compensano: calcolarne uno solo porterebbe fuori strada.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Il "tremolio" dell'elettrone</h3><p>Il movimento rapidissimo chiamato Zitterbewegung è un'immagine utile; la derivazione vera è lo sviluppo dell'equazione di Dirac.</p></article><article class="lecture-card"><h3>Non dipende dallo spin</h3><p>È un termine scalare: non separa livelli con j diverso, sposta soltanto gli stati s.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Applicarla a stati con l &gt; 0; scrivere il Laplaciano della delta; pensare che abbassi l'energia; attribuirla allo spin.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>Ha lo stesso ordine del termine p⁴; decresce come 1/n³; 2s₁⸝₂ e 2p₁⸝₂ tornano alla stessa energia.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Scrivi \(H_{\rm D}\) e calcola il Laplaciano di V.</li><li>Perché conta solo per l = 0?</li><li>Che segno ha e perché?</li><li>Mostra che con p⁴ si ritrova la formula in j.</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="effetti-relativistici.html">Effetti relativistici nell'atomo idrogenoide</a></li><li><a href="hamiltoniana-relativistica.html">Hamiltoniana relativistica</a></li><li><a href="interazione-spin-orbita.html">Interazione spin-orbita</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Correzione di Darwin":"Darwin correction","Obiettivo.":"Objective.","Capire perché nell'atomo di idrogeno c'è una correzione che riguarda solo gli stati s, e calcolarla usando la delta di Dirac.":"Understand why the hydrogen atom has a correction that concerns only s states, and compute it with the Dirac delta.","Il risultato":"The result","Gli stati s si alzano; tutti gli altri non cambiano, perché la loro funzione d'onda è zero sul nucleo.":"The s states move up; all others are unchanged, because their wave function is zero at the nucleus.","È una delta, non il suo Laplaciano":"It is a delta, not its Laplacian","Si fa il Laplaciano del potenziale. Il risultato è già una delta: non va derivato ancora.":"Take the Laplacian of the potential. The result is already a delta: do not differentiate it again.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. L'idea":"1. The idea","POSIZIONE SFUMATA":"BLURRED POSITION","Nella teoria relativistica l'elettrone non è localizzabile meglio della lunghezza Compton ridotta: sente un potenziale mediato su quella distanza.":"In relativistic theory the electron cannot be localised better than the reduced Compton length: it feels a potential averaged over that distance.","Passaggio":"Step","2. Media del potenziale":"2. Averaging the potential","SVILUPPA":"EXPAND","Il termine lineare si annulla per simmetria; resta quello con il Laplaciano.":"The linear term vanishes by symmetry; the Laplacian term remains.","3. Il coefficiente":"3. The coefficient","DA DIRAC":"FROM DIRAC","La stima dà 1/6; lo sviluppo dell'equazione di Dirac fissa il valore esatto 1/8.":"The estimate gives 1/6; expanding the Dirac equation fixes the exact value 1/8.","4. Laplaciano di 1/r":"4. Laplacian of 1/r","Fuori dall'origine è zero; tutto il contributo sta sul nucleo.":"Away from the origin it is zero; the whole contribution sits at the nucleus.","5. Per l'atomo idrogenoide":"5. For the hydrogen-like atom","TERMINE DI CONTATTO":"CONTACT TERM","È un potenziale repulsivo concentrato in un punto.":"It is a repulsive potential concentrated at a point.","6. Primo ordine":"6. First order","SOLO NELL'ORIGINE":"ONLY AT THE ORIGIN","La delta seleziona il valore della funzione d'onda sul nucleo.":"The delta picks the value of the wave function at the nucleus.","7. Valore sul nucleo":"7. Value at the nucleus","SOLO l = 0":"ONLY l = 0","Vicino all'origine la funzione d'onda va come r elevato a l.":"Near the origin the wave function goes as r to the power l.","8. Risultato":"8. Result","SEMPRE POSITIVO":"ALWAYS POSITIVE","Si usa la costante di struttura fine per semplificare.":"Use the fine-structure constant to simplify.","9. Somma con p⁴":"9. Adding p⁴","TORNA LA FORMULA IN j":"THE j FORMULA RETURNS","Per gli stati s i due termini danno proprio la formula generale con j = 1/2.":"For s states the two terms give exactly the general formula with j = 1/2.","Esempio: lo stato 1s dell'idrogeno":"Example: the 1s state of hydrogen","Impostazione.":"Setup.","Con α⁴mc² ≈ 1.45·10⁻³ eV.":"With α⁴mc² ≈ 1.45·10⁻³ eV.","Lettura.":"Reading.","I due contributi quasi si compensano: calcolarne uno solo porterebbe fuori strada.":"The two contributions almost cancel: computing only one would be misleading.","Significato e limiti":"Meaning and limits","Il \"tremolio\" dell'elettrone":"The electron \"trembling\"","Il movimento rapidissimo chiamato Zitterbewegung è un'immagine utile; la derivazione vera è lo sviluppo dell'equazione di Dirac.":"The very fast motion called Zitterbewegung is a useful picture; the real derivation is the expansion of the Dirac equation.","Non dipende dallo spin":"It does not depend on spin","È un termine scalare: non separa livelli con j diverso, sposta soltanto gli stati s.":"It is a scalar term: it does not split levels with different j, it only shifts s states.","Errori tipici":"Common mistakes","Applicarla a stati con l > 0; scrivere il Laplaciano della delta; pensare che abbassi l'energia; attribuirla allo spin.":"Applying it to states with l > 0; writing the Laplacian of the delta; thinking that it lowers the energy; attributing it to spin.","Controlli rapidi":"Quick checks","Ha lo stesso ordine del termine p⁴; decresce come 1/n³; 2s₁⸝₂ e 2p₁⸝₂ tornano alla stessa energia.":"It has the same order as the p⁴ term; it falls as 1/n³; 2s₁⸝₂ and 2p₁⸝₂ return to the same energy.","Controllo da orale":"Oral check","Scrivi \\(H_{\\rm D}\\) e calcola il Laplaciano di V.":"Write \\(H_{\\rm D}\\) and compute the Laplacian of V.","Perché conta solo per l = 0?":"Why does it matter only for l = 0?","Che segno ha e perché?":"What is its sign and why?","Mostra che con p⁴ si ritrova la formula in j.":"Show that with p⁴ the j formula is recovered.","Per approfondire":"Read more","Effetti relativistici nell'atomo idrogenoide":"Relativistic effects in the hydrogen-like atom","Hamiltoniana relativistica":"Relativistic Hamiltonian","Interazione spin-orbita":"Spin-orbit interaction","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Argomento 13 - Struttura fine":"Topic 13 - Fine structure"},"attrs":{"L'idea":"The idea","Media del potenziale":"Averaging the potential","Il coefficiente":"The coefficient","Laplaciano di 1/r":"Laplacian of 1/r","Per l'atomo idrogenoide":"For the hydrogen-like atom","Primo ordine":"First order","Valore sul nucleo":"Value at the nucleus","Risultato":"Result","Somma con p⁴":"Adding p⁴"},"title":{"it":"Correzione di Darwin","en":"Darwin correction"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

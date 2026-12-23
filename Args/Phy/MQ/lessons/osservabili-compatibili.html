@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Osservabili compatibili: caso non degenere e caso degenere</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-osservabili-compatibili"><div class="lecture-kicker">Argomento 6 - Domande orali 2025 n. 10 e 11</div><h1>Osservabili compatibili: caso non degenere e caso degenere</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Dimostrare che due osservabili sono compatibili se e solo se commutano, prima quando ogni autovalore ha un solo autostato e poi quando ne ha più di uno.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>Enunciato</h3><p>A e B commutano se e solo se esiste una base ortonormale di autostati comuni. In quegli stati le due grandezze hanno insieme un valore definito.</p></article><article class="lecture-card lecture-warning"><h3>Una base comune, non tutte</h3><p>Nel caso degenere un autostato di A preso a caso non è autostato di B: bisogna scegliere le combinazioni giuste.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Definizione<span class="lecture-step-boss">COMPATIBILI</span></h4><p>Esiste una base completa in cui A e B sono entrambe definite.</p><div class="lecture-formula" aria-label="Definizione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle A|a,b\rangle=a|a,b\rangle,\qquad B|a,b\rangle=b|a,b\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Base comune, quindi commutano<span class="lecture-step-boss">PRIMO VERSO</span></h4><p>Il commutatore è zero su ogni vettore della base, quindi su tutti gli stati.</p><div class="lecture-formula" aria-label="Base comune, quindi commutano"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [A,B]|a,b\rangle=(ab-ba)|a,b\rangle=0\ \Rightarrow\ [A,B]=0\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Se commutano<span class="lecture-step-boss">SECONDO VERSO</span></h4><p>Applicare B a un autostato di A dà ancora un autostato di A con lo stesso autovalore.</p><div class="lecture-formula" aria-label="Se commutano"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle A\big(B|a\rangle\big)=BA|a\rangle=a\,\big(B|a\rangle\big)\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Caso non degenere<span class="lecture-step-boss">UN SOLO STATO</span></h4><p>Se per a c'è un solo autostato, B può solo moltiplicarlo per un numero.</p><div class="lecture-formula" aria-label="Caso non degenere"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle g_a=1\ \Rightarrow\ B|a\rangle=b\,|a\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Caso degenere<span class="lecture-step-boss">SOTTOSPAZIO</span></h4><p>Se gli autostati sono g, B li mescola tra loro ma non esce dal sottospazio.</p><div class="lecture-formula" aria-label="Caso degenere"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle B|a,i\rangle=\sum_{j=1}^{g_a}|a,j\rangle\,B_{ji},\qquad B_{ji}=\langle a,j|B|a,i\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>6. Blocchi separati<span class="lecture-step-boss">MATRICE A BLOCCHI</span></h4><p>Tra autovalori diversi di A gli elementi di matrice di B sono nulli.</p><div class="lecture-formula" aria-label="Blocchi separati"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle 0=\langle a'|[A,B]|a\rangle=(a'-a)\langle a'|B|a\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>7. Diagonalizza il blocco<span class="lecture-step-boss">g × g</span></h4><p>Il blocco è hermitiano, quindi ha g autovettori ortonormali: sono gli stati comuni.</p><div class="lecture-formula" aria-label="Diagonalizza il blocco"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \det(B-b\,I)=0,\qquad|a,b_k\rangle=\sum_i c_i^{(k)}|a,i\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Se resta degenerazione<span class="lecture-step-boss">INSIEME COMPLETO</span></h4><p>Si aggiunge una terza osservabile che commuta con le prime due, finché ogni gruppo di autovalori indica un solo stato.</p><div class="lecture-formula" aria-label="Se resta degenerazione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \{A,B,C,\dots\}:\qquad(a,b,c,\dots)\ \leftrightarrow\ |a,b,c,\dots\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Misure in successione<span class="lecture-step-boss">L'ORDINE NON CONTA</span></h4><p>Misurare prima A e poi B dà le stesse probabilità dell'ordine inverso.</p><div class="lecture-formula" aria-label="Misure in successione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle [P_a,P_b]=0\ \Rightarrow\ \mathcal P(a,b)=\|P_bP_a\psi\|^2=\|P_aP_b\psi\|^2\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Indeterminazione<span class="lecture-step-boss">NESSUN LIMITE</span></h4><p>Il limite inferiore è zero, e negli stati comuni viene raggiunto.</p><div class="lecture-formula" aria-label="Indeterminazione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \Delta A\,\Delta B\ge\tfrac12|\langle[A,B]\rangle|=0\)</span></div></article></section><h2>Esempio: la particella libera</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> L'energia p²/2m ha due autostati per ogni E: onde verso destra e verso sinistra. Commuta sia con p sia con la parità Π, ma p e Π non commutano tra loro.</p><p data-i18n-skip="true">\(\displaystyle \{H,p\}:\ e^{ikx},\ e^{-ikx}\qquad\{H,\Pi\}:\ \cos kx,\ \sin kx\)</p><p><strong>Lettura.</strong> La seconda osservabile decide quale base usare dentro lo stesso livello: è il cuore del caso degenere.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Coppie compatibili</h3><p>x e y; L² e \(L_z;\) H e p per la particella libera; H, L² e \(L_z\) in un potenziale centrale (con lo spin si aggiunge \(S_z\)).</p></article><article class="lecture-card"><h3>Coppie incompatibili</h3><p>x e \(p_x;\) due componenti diverse di L o dello spin. Possono comunque avere qualche stato comune: per l = 0 tutte le componenti di L valgono zero.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Dire che ogni autostato di A è autostato di B anche se c'è degenerazione; dimostrare un solo verso; credere che osservabili non compatibili non abbiano mai stati comuni.</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>La matrice di B è a blocchi nella base di A; ogni blocco è hermitiano; con un insieme completo la base è unica a meno di fasi.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Enuncia il teorema nei due versi.</li><li>Dimostra il caso non degenere.</li><li>Che cosa cambia con la degenerazione?</li><li>Perché B non collega autovalori diversi di A?</li><li>Dai un insieme completo per l'atomo di idrogeno.</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="degenerazione-osservabili.html">Degenerazione delle osservabili e misure compatibili (con i proiettori)</a></li><li><a href="relazioni-indeterminazione.html">Relazioni di indeterminazione</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Osservabili compatibili: caso non degenere e caso degenere":"Compatible observables: non-degenerate and degenerate case","Obiettivo.":"Objective.","Dimostrare che due osservabili sono compatibili se e solo se commutano, prima quando ogni autovalore ha un solo autostato e poi quando ne ha più di uno.":"Prove that two observables are compatible if and only if they commute, first when each eigenvalue has a single eigenstate and then when it has more than one.","Enunciato":"Statement","A e B commutano se e solo se esiste una base ortonormale di autostati comuni. In quegli stati le due grandezze hanno insieme un valore definito.":"A and B commute if and only if there is an orthonormal basis of common eigenstates. In those states both quantities have a definite value at once.","Una base comune, non tutte":"A common basis, not every basis","Nel caso degenere un autostato di A preso a caso non è autostato di B: bisogna scegliere le combinazioni giuste.":"In the degenerate case an arbitrary eigenstate of A is not an eigenstate of B: the right combinations must be chosen.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Definizione":"1. Definition","COMPATIBILI":"COMPATIBLE","Esiste una base completa in cui A e B sono entrambe definite.":"There is a complete basis in which both A and B are definite.","Passaggio":"Step","2. Base comune, quindi commutano":"2. Common basis, hence they commute","PRIMO VERSO":"FIRST DIRECTION","Il commutatore è zero su ogni vettore della base, quindi su tutti gli stati.":"The commutator is zero on every basis vector, hence on all states.","3. Se commutano":"3. If they commute","SECONDO VERSO":"SECOND DIRECTION","Applicare B a un autostato di A dà ancora un autostato di A con lo stesso autovalore.":"Applying B to an eigenstate of A gives again an eigenstate of A with the same eigenvalue.","4. Caso non degenere":"4. Non-degenerate case","UN SOLO STATO":"A SINGLE STATE","Se per a c'è un solo autostato, B può solo moltiplicarlo per un numero.":"If a has a single eigenstate, B can only multiply it by a number.","5. Caso degenere":"5. Degenerate case","SOTTOSPAZIO":"SUBSPACE","Se gli autostati sono g, B li mescola tra loro ma non esce dal sottospazio.":"If there are g eigenstates, B mixes them but never leaves the subspace.","6. Blocchi separati":"6. Separate blocks","MATRICE A BLOCCHI":"BLOCK MATRIX","Tra autovalori diversi di A gli elementi di matrice di B sono nulli.":"Between different eigenvalues of A the matrix elements of B vanish.","7. Diagonalizza il blocco":"7. Diagonalise the block","Il blocco è hermitiano, quindi ha g autovettori ortonormali: sono gli stati comuni.":"The block is Hermitian, so it has g orthonormal eigenvectors: these are the common states.","8. Se resta degenerazione":"8. If degeneracy remains","INSIEME COMPLETO":"COMPLETE SET","Si aggiunge una terza osservabile che commuta con le prime due, finché ogni gruppo di autovalori indica un solo stato.":"Add a third observable commuting with the first two, until each set of eigenvalues singles out one state.","9. Misure in successione":"9. Successive measurements","L'ORDINE NON CONTA":"ORDER DOES NOT MATTER","Misurare prima A e poi B dà le stesse probabilità dell'ordine inverso.":"Measuring A first and then B gives the same probabilities as the reverse order.","10. Indeterminazione":"10. Uncertainty","NESSUN LIMITE":"NO LIMIT","Il limite inferiore è zero, e negli stati comuni viene raggiunto.":"The lower bound is zero, and it is reached in the common states.","Esempio: la particella libera":"Example: the free particle","Impostazione.":"Setup.","L'energia p²/2m ha due autostati per ogni E: onde verso destra e verso sinistra. Commuta sia con p sia con la parità Π, ma p e Π non commutano tra loro.":"The energy p²/2m has two eigenstates for each E: waves to the right and to the left. It commutes both with p and with parity Π, but p and Π do not commute with each other.","Lettura.":"Reading.","La seconda osservabile decide quale base usare dentro lo stesso livello: è il cuore del caso degenere.":"The second observable decides which basis to use inside the same level: this is the heart of the degenerate case.","Significato e limiti":"Meaning and limits","Coppie compatibili":"Compatible pairs","x e y; L² e \\(L_z;\\) H e p per la particella libera; H, L² e \\(L_z\\) in un potenziale centrale (con lo spin si aggiunge \\(S_z\\)).":"x and y; L² and \\(L_z;\\) H and p for the free particle; H, L² and \\(L_z\\) in a central potential (with spin, add \\(S_z\\)).","Coppie incompatibili":"Incompatible pairs","x e \\(p_x;\\) due componenti diverse di L o dello spin. Possono comunque avere qualche stato comune: per l = 0 tutte le componenti di L valgono zero.":"x and \\(p_x;\\) two different components of L or of spin. They may still share some states: for l = 0 all components of L are zero.","Errori tipici":"Common mistakes","Dire che ogni autostato di A è autostato di B anche se c'è degenerazione; dimostrare un solo verso; credere che osservabili non compatibili non abbiano mai stati comuni.":"Saying that every eigenstate of A is an eigenstate of B even with degeneracy; proving only one direction; believing that incompatible observables never share any state.","Controlli rapidi":"Quick checks","La matrice di B è a blocchi nella base di A; ogni blocco è hermitiano; con un insieme completo la base è unica a meno di fasi.":"The matrix of B is block-diagonal in the basis of A; each block is Hermitian; with a complete set the basis is unique up to phases.","Controllo da orale":"Oral check","Enuncia il teorema nei due versi.":"State the theorem in both directions.","Dimostra il caso non degenere.":"Prove the non-degenerate case.","Che cosa cambia con la degenerazione?":"What changes with degeneracy?","Perché B non collega autovalori diversi di A?":"Why does B not connect different eigenvalues of A?","Dai un insieme completo per l'atomo di idrogeno.":"Give a complete set for the hydrogen atom.","Per approfondire":"Read more","Degenerazione delle osservabili e misure compatibili (con i proiettori)":"Observable degeneracy and compatible measurements (with projectors)","Relazioni di indeterminazione":"Uncertainty relations","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Argomento 6 - Domande orali 2025 n. 10 e 11":"Topic 6 - 2025 oral questions no. 10 and 11"},"attrs":{"Definizione":"Definition","Base comune, quindi commutano":"Common basis, hence they commute","Se commutano":"If they commute","Caso non degenere":"Non-degenerate case","Caso degenere":"Degenerate case","Blocchi separati":"Separate blocks","Diagonalizza il blocco":"Diagonalise the block","Se resta degenerazione":"If degeneracy remains","Misure in successione":"Successive measurements","Indeterminazione":"Uncertainty"},"title":{"it":"Osservabili compatibili: caso non degenere e caso degenere","en":"Compatible observables: non-degenerate and degenerate case"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

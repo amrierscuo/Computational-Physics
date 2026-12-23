@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valore di aspettazione</title>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: #172033;
+      background: #f5f7fb;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+    .lecture-depth {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 28px auto;
+      padding: clamp(22px, 4vw, 42px);
+      background:
+        radial-gradient(circle at top right, rgba(30, 144, 255, .13), transparent 34%),
+        linear-gradient(145deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid rgba(30, 99, 170, .22);
+      border-radius: 22px;
+      box-shadow: 0 22px 55px rgba(20, 47, 83, .13);
+    }
+    .lecture-kicker {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 12px;
+      color: #0a4f92;
+      background: #e8f3ff;
+      border: 1px solid #b9d9f8;
+      border-radius: 999px;
+      font: 700 .78rem/1.2 system-ui, sans-serif;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 8px 0 10px; color: #103d70; font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.12; }
+    h2 { margin: 30px 0 12px; color: #123e70; font-size: clamp(1.45rem, 2.7vw, 2.05rem); }
+    h3 { margin: 0 0 8px; color: #123e70; font-size: 1.08rem; }
+    p, ul { margin: 0; padding: 0; color: #26364a; }
+    p + p { margin-top: 10px; }
+    li { margin: 7px 0; line-height: 1.52; }
+    .lecture-lead { font-size: 1.06rem; line-height: 1.78; }
+    .lecture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+    .lecture-card { padding: 18px; background: rgba(255,255,255,.9); border: 1px solid #d6e3f1; border-radius: 14px; }
+    .lecture-card ul { padding-left: 20px; }
+    .observation-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0 !important; list-style: none; }
+    .observation-list li { margin: 0; padding: 11px 13px; background: #f7fbff; border: 1px solid #d6e3f1; border-radius: 10px; }
+    .lecture-note { color: #52657b; font-size: .91rem; }
+    .lecture-warning { border-left: 5px solid #d48a16; }
+    .lecture-result { border-left: 5px solid #18835f; }
+    .lecture-oral { margin-top: 18px; border-left: 5px solid #6c55c6; }
+    .lecture-steps { display: grid; gap: 8px; }
+    .lecture-step { display: grid; grid-template-columns: minmax(140px,.38fr) minmax(190px,.72fr) minmax(0,1.7fr); gap: 12px; align-items: center; padding: 10px 12px; }
+    .lecture-step h4 { margin: 0; color: #174f88; font: 700 .93rem/1.3 system-ui, sans-serif; }
+    .lecture-step p { font-size: .94rem; line-height: 1.42; }
+    .lecture-step-boss { display: inline-flex; margin-left: 5px; padding: 2px 6px; color: #5a429f; background: #eee9ff; border: 1px solid #d4c9fb; border-radius: 999px; font: 700 .66rem/1.15 system-ui, sans-serif; vertical-align: 1px; white-space: nowrap; }
+    .lecture-formula { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 7px 10px; overflow-x: auto; overflow-y: hidden; color: #102f54; background: #edf6ff; border: 1px solid #bfdcf7; border-left: 5px solid #1e77c5; border-radius: 12px; white-space: nowrap; contain: inline-size; }
+    .lecture-proof-tag { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; padding: 3px 6px; color: #0a5d48; background: #e8f7f1; border: 1px solid #b9dfd1; border-radius: 6px; font: 800 .66rem/1.15 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+    .lecture-proof-math { flex: 0 0 auto; min-width: max-content; font-size: .93em; }
+    .lecture-formula mjx-container { margin: 0 !important; }
+    .lecture-example { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .lecture-example p { font-size: .93rem; line-height: 1.48; }
+    .lecture-checks { columns: 2 28ch; column-gap: 28px; }
+    .lecture-checks li { break-inside: avoid; }
+    details { margin-top: 20px; padding: 13px 15px; background: #f8fbff; border: 1px solid #d3e2f2; border-radius: 12px; }
+    summary { cursor: pointer; color: #174f88; font: 700 .94rem/1.4 system-ui, sans-serif; }
+    details ul { margin-top: 10px; padding-left: 20px; }
+    details a { color: #0a5ba7; text-underline-offset: 2px; }
+    .lecture-figure { margin: 18px 0; padding: 18px; }
+    .lecture-figure p { margin-top: 10px; text-align: center; font-size: .93rem; }
+    .lecture-table { width: 100%; border-collapse: collapse; font-size: .98rem; }
+    .lecture-table th, .lecture-table td { padding: 8px 10px; border-bottom: 1px solid #d6e3f1; text-align: left; }
+    @media (max-width: 800px) { .lecture-depth { padding-top: 64px !important; } }
+    .lecture-table th { color: #123e70; }
+    .lecture-return { margin-top: 20px; text-align: center; }
+    .lecture-return a { display: inline-flex; padding: 9px 14px; color: #0a4f92; background: #e8f3ff; border: 1px solid #b9d9f8; border-radius: 999px; font: 700 .9rem/1.3 system-ui, sans-serif; text-decoration: none; }
+    .lecture-return a:hover { background: #d9ecff; }
+    @media (max-width: 800px) {
+      .lecture-depth { width: calc(100vw - 20px); margin: 10px auto; padding: 20px; border-radius: 16px; }
+      .lecture-grid, .observation-list, .lecture-step, .lecture-example { grid-template-columns: 1fr; }
+      .lecture-checks { columns: 1; }
+    }
+  
+.language-switch{
+  position:fixed;
+  top:14px;
+  right:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+<body>
+<div class="language-switch" aria-label="Lingua / Language" data-i18n-skip="true" role="group"><button type="button" aria-pressed="false" data-language="it">ITA</button><button type="button" aria-pressed="false" data-language="en">ENG</button></div>
+<main class="lecture-depth" id="lezione-valore-aspettazione"><div class="lecture-kicker">Domande orali - Equazione di Schrödinger</div><h1>Valore di aspettazione</h1><p class="lecture-lead"><strong>Obiettivo.</strong> Passare dalla probabilità di trovare la particella in un punto alla media dei risultati di una misura qualunque, e capire perché in mezzo compare un operatore.</p><div class="lecture-grid"><article class="lecture-card lecture-result"><h3>Una media su molte misure</h3><p>Il valore di aspettazione è la media dei risultati ottenuti su molti sistemi preparati nello stesso stato.</p></article><article class="lecture-card lecture-warning"><h3>Non è il risultato più probabile</h3><p>Può essere un valore che nessuna misura darà mai, come la media di un dado.</p></article></div><h2>Alla lavagna, passaggio per passaggio</h2><section class="lecture-steps"><article class="lecture-card lecture-step"><h4>1. Densità di probabilità<span class="lecture-step-boss">PARTI DA QUI</span></h4><p>Il modulo quadro della funzione d'onda normalizzata è una distribuzione di probabilità.</p><div class="lecture-formula" aria-label="Densità di probabilità"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \rho(x,t)=|\psi(x,t)|^2,\qquad\int|\psi|^2dx=1\)</span></div></article><article class="lecture-card lecture-step"><h4>2. Posizione<span class="lecture-step-boss">MEDIA PESATA</span></h4><p>È la media di x con quel peso, come in statistica.</p><div class="lecture-formula" aria-label="Posizione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle x\rangle=\int x\,|\psi(x,t)|^2dx=\int\psi^*x\,\psi\,dx\)</span></div></article><article class="lecture-card lecture-step"><h4>3. Impulso<span class="lecture-step-boss">FOURIER</span></h4><p>La distribuzione degli impulsi è il modulo quadro della trasformata di Fourier.</p><div class="lecture-formula" aria-label="Impulso"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \varphi(p)=\frac{1}{\sqrt{2\pi\hbar}}\int e^{-ipx/\hbar}\psi(x)dx,\qquad\langle p\rangle=\int p\,|\varphi(p)|^2dp\)</span></div></article><article class="lecture-card lecture-step"><h4>4. Nasce l'operatore<span class="lecture-step-boss">DERIVATA</span></h4><p>Tornando alle coordinate, moltiplicare per p diventa derivare rispetto a x.</p><div class="lecture-formula" aria-label="Nasce l&#x27;operatore"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle p\rangle=\int\psi^*\Big(-i\hbar\frac{\partial}{\partial x}\Big)\psi\,dx\)</span></div></article><article class="lecture-card lecture-step"><h4>5. Caso generale<span class="lecture-step-boss">DEFINISCI</span></h4><p>L'operatore sta in mezzo: agisce su ψ, poi si fa il prodotto scalare con ψ.</p><div class="lecture-formula" aria-label="Caso generale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle A\rangle=\langle\psi|A|\psi\rangle=\int\psi^*(\mathbf r,t)\,A\,\psi(\mathbf r,t)\,d^3r\)</span></div></article><article class="lecture-card lecture-step"><h4>6. È un numero reale<span class="lecture-step-boss">HERMITIANO</span></h4><p>Se A è hermitiano la media è reale in ogni stato.</p><div class="lecture-formula" aria-label="È un numero reale"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle A\rangle^*=\langle\psi|A^\dagger|\psi\rangle=\langle A\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>7. In termini di risultati<span class="lecture-step-boss">PROBABILITÀ</span></h4><p>Sviluppando sugli autostati di A si ritrova la media dei valori possibili, pesati con le loro probabilità.</p><div class="lecture-formula" aria-label="In termini di risultati"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle |\psi\rangle=\sum_a c_a|a\rangle\ \Rightarrow\ \langle A\rangle=\sum_a a\,|c_a|^2\)</span></div></article><article class="lecture-card lecture-step"><h4>8. Dispersione<span class="lecture-step-boss">QUANTO VARIANO</span></h4><p>Lo scarto quadratico medio dice quanto i risultati si allontanano dalla media.</p><div class="lecture-formula" aria-label="Dispersione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle (\Delta A)^2=\langle A^2\rangle-\langle A\rangle^2=\|(A-\langle A\rangle)\psi\|^2\)</span></div></article><article class="lecture-card lecture-step"><h4>9. Risultato certo<span class="lecture-step-boss">AUTOSTATO</span></h4><p>La dispersione è zero solo se lo stato è un autostato di A.</p><div class="lecture-formula" aria-label="Risultato certo"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \Delta A=0\ \Longleftrightarrow\ A|\psi\rangle=a|\psi\rangle\)</span></div></article><article class="lecture-card lecture-step"><h4>10. Sovrapposizione<span class="lecture-step-boss">INTERFERENZA</span></h4><p>La media in una somma di stati non è la somma delle medie: c'è un termine misto.</p><div class="lecture-formula" aria-label="Sovrapposizione"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle \langle A\rangle=|c_1|^2A_{11}+|c_2|^2A_{22}+2\,\mathrm{Re}\big(c_1^*c_2A_{12}\big)\)</span></div></article><article class="lecture-card lecture-step"><h4>11. Nel tempo<span class="lecture-step-boss">BOHR</span></h4><p>In uno stato stazionario la media non cambia; il termine misto oscilla con la frequenza di Bohr.</p><div class="lecture-formula" aria-label="Nel tempo"><span class="lecture-proof-tag">Passaggio</span><span class="lecture-proof-math" data-i18n-skip="true">\(\displaystyle c_1^*c_2A_{12}\ \to\ c_1^*c_2A_{12}\,e^{-i(E_2-E_1)t/\hbar}\)</span></div></article></section><h2>Esempio: due stati in una buca infinita</h2><article class="lecture-card lecture-result lecture-example"><p><strong>Impostazione.</strong> Buca larga a, stato formato in parti uguali dai primi due livelli.</p><p data-i18n-skip="true">\(\displaystyle \langle H\rangle=\frac{E_1+4E_1}{2}=\frac52E_1,\qquad\langle x\rangle=\frac a2-\frac{16a}{9\pi^2}\cos\frac{3E_1t}{\hbar}\)</p><p><strong>Lettura.</strong> Ogni misura di energia dà E₁ oppure 4E₁, mai 5E₁/2. La posizione media oscilla avanti e indietro nella buca.</p></article><h2>Significato e limiti</h2><div class="lecture-grid"><article class="lecture-card"><h3>Stati non normalizzati</h3><p>Se la norma non è 1 bisogna dividere per ⟨ψ|ψ⟩.</p></article><article class="lecture-card"><h3>Legame con la fisica classica</h3><p>Sono i valori medi, non i singoli risultati, a seguire equazioni simili a quelle di Newton: è il teorema di Ehrenfest.</p></article></div><div class="lecture-grid"><article class="lecture-card lecture-warning"><h3>Errori tipici</h3><p>Mettere l'operatore fuori da ψ*ψ; sommare le medie dimenticando l'interferenza; confondere media e valore più probabile; calcolare ⟨p⟩ con p|ψ|².</p></article><article class="lecture-card lecture-warning"><h3>Controlli rapidi</h3><p>Una ψ reale ha ⟨p⟩ = 0; la media sta sempre tra il minimo e il massimo autovalore; la media dell'identità è 1.</p></article></div><article class="lecture-card lecture-oral"><h3>Controllo da orale</h3><ul><li>Definisci il valore di aspettazione.</li><li>Perché l'impulso diventa una derivata?</li><li>Perché la media è reale?</li><li>Quando la dispersione è nulla?</li><li>Perché ⟨x⟩ oscilla in una sovrapposizione?</li></ul></article><details class="boss-ref"><summary>Per approfondire</summary><ul><li><a href="postulati-meccanica-quantistica.html">Postulati della meccanica quantistica</a></li><li><a href="teorema-ehrenfest.html">Teorema di Ehrenfest</a></li><li><a href="simmetrizzazione-prodotti.html">Simmetrizzazione dei prodotti</a></li></ul><p class="lecture-note">Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.</p></details><div class="lecture-return"><a href="../index.html">Ritorna all'indice MQ</a></div></main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Valore di aspettazione":"Expectation value","Obiettivo.":"Objective.","Passare dalla probabilità di trovare la particella in un punto alla media dei risultati di una misura qualunque, e capire perché in mezzo compare un operatore.":"Go from the probability of finding the particle at a point to the mean result of any measurement, and understand why an operator appears in between.","Una media su molte misure":"A mean over many measurements","Il valore di aspettazione è la media dei risultati ottenuti su molti sistemi preparati nello stesso stato.":"The expectation value is the mean of the results obtained on many systems prepared in the same state.","Non è il risultato più probabile":"Not the most likely result","Può essere un valore che nessuna misura darà mai, come la media di un dado.":"It can be a value no measurement will ever give, like the mean of a die.","Alla lavagna, passaggio per passaggio":"On the blackboard, step by step","1. Densità di probabilità":"1. Probability density","PARTI DA QUI":"START HERE","Il modulo quadro della funzione d'onda normalizzata è una distribuzione di probabilità.":"The squared modulus of the normalised wave function is a probability distribution.","Passaggio":"Step","2. Posizione":"2. Position","MEDIA PESATA":"WEIGHTED MEAN","È la media di x con quel peso, come in statistica.":"It is the mean of x with that weight, as in statistics.","3. Impulso":"3. Momentum","La distribuzione degli impulsi è il modulo quadro della trasformata di Fourier.":"The momentum distribution is the squared modulus of the Fourier transform.","4. Nasce l'operatore":"4. The operator appears","DERIVATA":"DERIVATIVE","Tornando alle coordinate, moltiplicare per p diventa derivare rispetto a x.":"Going back to coordinates, multiplying by p becomes differentiating with respect to x.","5. Caso generale":"5. General case","DEFINISCI":"DEFINE","L'operatore sta in mezzo: agisce su ψ, poi si fa il prodotto scalare con ψ.":"The operator sits in the middle: it acts on ψ, then one takes the inner product with ψ.","6. È un numero reale":"6. It is a real number","HERMITIANO":"HERMITIAN","Se A è hermitiano la media è reale in ogni stato.":"If A is Hermitian the mean is real in every state.","7. In termini di risultati":"7. In terms of outcomes","PROBABILITÀ":"PROBABILITIES","Sviluppando sugli autostati di A si ritrova la media dei valori possibili, pesati con le loro probabilità.":"Expanding on the eigenstates of A one recovers the mean of the possible values weighted by their probabilities.","8. Dispersione":"8. Spread","QUANTO VARIANO":"HOW MUCH THEY VARY","Lo scarto quadratico medio dice quanto i risultati si allontanano dalla media.":"The standard deviation tells how far results stray from the mean.","9. Risultato certo":"9. Certain result","AUTOSTATO":"EIGENSTATE","La dispersione è zero solo se lo stato è un autostato di A.":"The spread is zero only if the state is an eigenstate of A.","10. Sovrapposizione":"10. Superposition","INTERFERENZA":"INTERFERENCE","La media in una somma di stati non è la somma delle medie: c'è un termine misto.":"The mean in a sum of states is not the sum of the means: there is a mixed term.","11. Nel tempo":"11. In time","In uno stato stazionario la media non cambia; il termine misto oscilla con la frequenza di Bohr.":"In a stationary state the mean does not change; the mixed term oscillates at the Bohr frequency.","Esempio: due stati in una buca infinita":"Example: two states in an infinite well","Impostazione.":"Setup.","Buca larga a, stato formato in parti uguali dai primi due livelli.":"Well of width a, state made of equal parts of the first two levels.","Lettura.":"Reading.","Ogni misura di energia dà E₁ oppure 4E₁, mai 5E₁/2. La posizione media oscilla avanti e indietro nella buca.":"Every energy measurement gives E₁ or 4E₁, never 5E₁/2. The mean position swings back and forth in the well.","Significato e limiti":"Meaning and limits","Stati non normalizzati":"Unnormalised states","Se la norma non è 1 bisogna dividere per ⟨ψ|ψ⟩.":"If the norm is not 1, divide by ⟨ψ|ψ⟩.","Legame con la fisica classica":"Link with classical physics","Sono i valori medi, non i singoli risultati, a seguire equazioni simili a quelle di Newton: è il teorema di Ehrenfest.":"It is the mean values, not single results, that follow Newton-like equations: this is Ehrenfest's theorem.","Errori tipici":"Common mistakes","Mettere l'operatore fuori da ψ*ψ; sommare le medie dimenticando l'interferenza; confondere media e valore più probabile; calcolare ⟨p⟩ con p|ψ|².":"Putting the operator outside ψ*ψ; adding the means while forgetting interference; confusing mean and most likely value; computing ⟨p⟩ with p|ψ|².","Controlli rapidi":"Quick checks","Una ψ reale ha ⟨p⟩ = 0; la media sta sempre tra il minimo e il massimo autovalore; la media dell'identità è 1.":"A real ψ has ⟨p⟩ = 0; the mean always lies between the smallest and largest eigenvalue; the mean of the identity is 1.","Controllo da orale":"Oral check","Definisci il valore di aspettazione.":"Define the expectation value.","Perché l'impulso diventa una derivata?":"Why does momentum become a derivative?","Perché la media è reale?":"Why is the mean real?","Quando la dispersione è nulla?":"When is the spread zero?","Perché ⟨x⟩ oscilla in una sovrapposizione?":"Why does ⟨x⟩ oscillate in a superposition?","Per approfondire":"Read more","Postulati della meccanica quantistica":"Postulates of quantum mechanics","Teorema di Ehrenfest":"Ehrenfest theorem","Simmetrizzazione dei prodotti":"Symmetrisation of products","Lezione scritta nel dicembre 2024, rivista e corretta nel dicembre 2026.":"Lesson written in December 2024, revised and corrected in December 2026.","Ritorna all'indice MQ":"Back to the QM index","Domande orali - Equazione di Schrödinger":"Oral questions - Schrödinger equation"},"attrs":{"Densità di probabilità":"Probability density","Posizione":"Position","Impulso":"Momentum","Nasce l'operatore":"The operator appears","Caso generale":"General case","È un numero reale":"It is a real number","In termini di risultati":"In terms of outcomes","Dispersione":"Spread","Risultato certo":"Certain result","Sovrapposizione":"Superposition","Nel tempo":"In time"},"title":{"it":"Valore di aspettazione","en":"Expectation value"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent); const storageKey = 'cp-language-v1'; let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source; document.documentElement.lang = lang; const targetActive = lang === data.target;
+  const trimParts = value => { const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/); return match ? match.slice(1) : ['', String(value), '']; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => { const parent = node.parentElement; if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return; const [prefix, core, suffix] = trimParts(node.nodeValue); const translated = data.texts[core]; if(targetActive && translated) node.nodeValue = prefix + translated + suffix; });
+  document.querySelectorAll('*').forEach(element => { if(element.closest('[data-i18n-skip]')) return; ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => { if(!element.hasAttribute(attr)) return; const original = element.getAttribute(attr); const translated = data.attrs[original]; if(targetActive && translated) element.setAttribute(attr, translated); }); });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => { const active = button.dataset.language === lang; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); button.addEventListener('click', () => { const next = button.dataset.language; if(next === lang) return; try { localStorage.setItem(storageKey, next); } catch(error) {} location.reload(); }); }); window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>
