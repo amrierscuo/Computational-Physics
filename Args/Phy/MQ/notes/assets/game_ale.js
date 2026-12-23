@@ -1910,7 +1910,7 @@ function stopAudio(){
     function confirmLeaveIndex(){
       const ok = confirm('Vuoi tornare all’indice principale?');
       if(ok){
-        window.location.href = 'https://amrierscuo.github.io/Computational-Physics/Args/Phy/Phy.html';
+        window.location.href = '../../../../index.html';
       }
     }
 
