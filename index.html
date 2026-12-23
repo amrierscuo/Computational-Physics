@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lessons, exercises and notes from a physics degree, with simulations that run in the browser.">
+<title>Computational Physics</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c1f23;--mu:#5d6670;--li:#e2e5e9;--ac:#1a5fb4;--sf:#f6f7f9}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e8eaed;--mu:#9aa4ae;--li:#2c3238;--ac:#8ab4f8;--sf:#1c2024}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+.top{display:flex;justify-content:flex-end;font-size:14px}
+a{color:var(--ac);text-underline-offset:3px}
+h1{font-size:34px;line-height:1.2;margin:12px 0 8px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:19px;margin:36px 0 8px;font-weight:650}
+.lead{color:var(--mu);margin:0;max-width:62ch}
+.lang button{border:0;background:none;color:var(--mu);font:inherit;padding:8px;min-width:40px;cursor:pointer}
+.lang button[aria-pressed=true]{color:var(--fg);font-weight:650}
+figure{margin:20px 0 0}
+canvas{display:block;width:100%;height:140px}
+figcaption{display:flex;flex-wrap:wrap;gap:0 18px;color:var(--mu);font-size:14px;margin-top:10px}
+figcaption>span:first-child{flex:1 1 100%}
+.odds{font-variant-numeric:tabular-nums;white-space:nowrap}
+.odds b{color:var(--fg);font-weight:600}
+#again{margin-left:auto;border:0;background:none;padding:0;color:var(--ac);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.after{visibility:hidden}
+.find{display:block;margin-top:32px}
+.find span{display:block;font-weight:600;margin-bottom:6px}
+.find input{width:100%;padding:11px 14px;border:1px solid var(--li);border-radius:8px;background:var(--sf);color:var(--fg);font:inherit}
+.find input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+ul.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--li)}
+ul.list li{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--li)}
+ul.list small{display:block;color:var(--mu);font-size:14px;max-width:58ch}
+.name{font-weight:550}
+.n{color:var(--mu);font-size:14px;line-height:26px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:4px;font-size:14px}
+#none{color:var(--mu);margin:16px 0}
+footer{margin-top:40px;font-size:14px}
+[hidden]{display:none}
+@media (max-width:520px){main{padding-top:20px}h1{font-size:29px}canvas{height:110px}ul.list li{gap:14px}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="it" aria-pressed="false">IT</button></div></div>
+<h1>Computational Physics</h1>
+<p class="lead">Lessons, exercises and notes from a physics degree, with simulations that run in the browser.</p>
+<figure>
+<canvas id="wave" role="img" aria-label="A wave packet that hits a barrier and splits in two: one part goes through, one comes back"></canvas>
+<figcaption><span><span>A quantum wave meets a barrier, computed live by your browser.</span> <a href="Args/Phy/MQ/lessons/barriera-potenziale.html">How it works</a></span><span class="odds after"><b id="through">0%</b> <span>through</span></span><span class="odds after"><b id="back">0%</b> <span>back</span></span><button type="button" id="again" class="after">Play again</button></figcaption>
+</figure>
+<label class="find"><span>Find a topic</span><input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="For example: tunneling"></label>
+<div id="found" data-i18n-skip="true" aria-live="polite" hidden><p id="none"></p><ul class="list" id="hits"></ul></div>
+<div id="subjects">
+<h2>Physics</h2>
+<ul class="list">
+<li><div><a class="name" href="Args/Phy/PhI/index.html">Physics I</a><small>Mechanics, waves and thermodynamics, solved one by one.</small></div><span class="n">163 exercises</span></li>
+<li><div><a class="name" href="Args/Phy/PhII/index.html">Physics II</a><small>Electricity, magnetism and optics. Handwritten notes with a summary for every page, and questions for the oral exam.</small></div><span class="n">176 pages</span></li>
+<li><div><a class="name" href="Args/Phy/Relativity/index.html">Special relativity</a><small>Exercise sheets with full solutions.</small></div><span class="n">3 sheets</span></li>
+<li><div><a class="name" href="Args/Phy/MQ/index.html">Quantum mechanics</a><small>From black-body radiation to Fermi's golden rule.</small><nav class="sub"><a href="Args/Phy/MQ/index.html#argomenti-mq">Lessons</a><a href="Args/Phy/MQ/index.html#esercizi-set">Exercises</a><a href="Args/Phy/MQ/index.html#esami-scritti">12 solved exams</a><a href="Args/Phy/MQ/index.html#domande-orali">Oral exam</a><a href="Args/Phy/MQ/notes/index.html">Study as a game</a></nav></div><span class="n">90 lessons</span></li>
+<li><div><a class="name" href="Args/Phy/Struttura/index.html">Structure of matter</a><small>Atoms, molecules and solids. Handwritten notes, in Italian.</small><nav class="sub"><a href="Args/Phy/Struttura/formulary/Formulario1_V7.1.html">Formulas: theory</a><a href="Args/Phy/Struttura/formulary/Formulario2_V7.1.html">Formulas: exercises</a></nav></div><span class="n">36 lessons</span></li>
+</ul>
+<h2>Computing</h2>
+<ul class="list">
+<li><div><a class="name" href="Args/Phy/FC/index.html">Computational physics</a><small>Planets, three bodies and heat, step by step in Python.</small></div><span class="n">3 exercises</span></li>
+<li><div><a class="name" href="Args/Phy/Lorenz96/index.html">Lorenz-96 and neural networks</a><small>Can a small neural network imitate a chaotic system?</small></div><span class="n">1 project</span></li>
+</ul>
+<h2>Mathematics</h2>
+<ul class="list">
+<li><div><a class="name" href="Args/Math/Fractals/index.html">Fractal Atlas</a><small>The Mandelbrot set and cells on a sphere, drawn live.</small></div><span class="n">3 labs</span></li>
+<li><div><a class="name" href="Args/Math/Prime-Root-Lab/index.html">Prime Root Lab</a><small>Square roots of prime numbers, worked out one digit at a time.</small></div><span class="n">39,467 roots</span></li>
+</ul>
+</div>
+<footer><a href="https://github.com/amrierscuo/Computational-Physics">Source on GitHub</a></footer>
+</main>
+<script id="cp-i18n-data" type="application/json">{"source": "en", "target": "it", "texts": {"Lessons, exercises and notes from a physics degree, with simulations that run in the browser.": "Lezioni, esercizi e appunti di un corso di laurea in fisica, con simulazioni che girano nel browser.", "A quantum wave meets a barrier, computed live by your browser.": "Un'onda quantistica incontra una barriera, calcolata dal vivo dal tuo browser.", "How it works": "Come funziona", "Play again": "Rivedi", "through": "passa", "back": "torna", "Find a topic": "Cerca un argomento", "Source on GitHub": "Codice su GitHub", "Physics": "Fisica", "Physics I": "Fisica I", "163 exercises": "163 esercizi", "Mechanics, waves and thermodynamics, solved one by one.": "Meccanica, onde e termodinamica, risolti uno per uno.", "Physics II": "Fisica II", "176 pages": "176 pagine", "Electricity, magnetism and optics. Handwritten notes with a summary for every page, and questions for the oral exam.": "Elettricità, magnetismo e ottica. Appunti a mano con un riassunto per ogni pagina e domande per l'orale.", "Special relativity": "Relatività ristretta", "3 sheets": "3 fogli", "Exercise sheets with full solutions.": "Fogli di esercizi con le soluzioni complete.", "Quantum mechanics": "Meccanica quantistica", "90 lessons": "90 lezioni", "From black-body radiation to Fermi's golden rule.": "Dalla radiazione di corpo nero alla regola d'oro di Fermi.", "Lessons": "Lezioni", "Exercises": "Esercizi", "12 solved exams": "12 esami risolti", "Oral exam": "Orale", "Study as a game": "Studia giocando", "Structure of matter": "Struttura della materia", "36 lessons": "36 lezioni", "Atoms, molecules and solids. Handwritten notes, in Italian.": "Atomi, molecole e solidi. Appunti a mano.", "Formulas: theory": "Formulario: teoria", "Formulas: exercises": "Formulario: esercizi", "Computing": "Calcolo", "Computational physics": "Fisica computazionale", "3 exercises": "3 esercizi", "Planets, three bodies and heat, step by step in Python.": "Pianeti, tre corpi e calore, passo dopo passo in Python.", "Lorenz-96 and neural networks": "Lorenz-96 e reti neurali", "1 project": "1 progetto", "Can a small neural network imitate a chaotic system?": "Una piccola rete neurale sa imitare un sistema caotico?", "Mathematics": "Matematica", "Fractal Atlas": "Atlante dei frattali", "3 labs": "3 laboratori", "The Mandelbrot set and cells on a sphere, drawn live.": "L'insieme di Mandelbrot e le celle su una sfera, disegnati dal vivo.", "Prime Root Lab": "Laboratorio delle radici dei primi", "39,467 roots": "39.467 radici", "Square roots of prime numbers, worked out one digit at a time.": "Radici quadrate dei numeri primi, calcolate una cifra alla volta."}, "attrs": {"For example: tunneling": "Per esempio: effetto tunnel", "A wave packet that hits a barrier and splits in two: one part goes through, one comes back": "Un pacchetto d'onda urta una barriera e si divide in due: una parte passa, una torna indietro"}, "title": {"en": "Computational Physics", "it": "Computational Physics"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
+  const storageKey = 'cp-language-v1';
+  let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || 'en'; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source;
+  document.documentElement.lang = lang;
+  const targetActive = lang === data.target;
+  const trimParts = value => {
+    const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return match ? match.slice(1) : ['', String(value), ''];
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const parent = node.parentElement;
+    if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return;
+    const [prefix, core, suffix] = trimParts(node.nodeValue);
+    const translated = data.texts[core];
+    if(targetActive && translated) node.nodeValue = prefix + translated + suffix;
+  });
+  document.querySelectorAll('*').forEach(element => {
+    if(element.closest('[data-i18n-skip]')) return;
+    ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => {
+      if(!element.hasAttribute(attr)) return;
+      const original = element.getAttribute(attr);
+      const translated = data.attrs[original];
+      if(targetActive && translated) element.setAttribute(attr, translated);
+    });
+  });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => {
+    const active = button.dataset.language === lang;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.addEventListener('click', () => {
+      const next = button.dataset.language;
+      if(next === lang) return;
+      try { localStorage.setItem(storageKey, next); } catch(error) {}
+      location.reload();
+    });
+  });
+  window.CP_LANGUAGE = lang;
+})();
+</script>
+<script id="topics" type="application/json">[
+["qm","Optics-mechanics analogy","Analogia ottica-meccanica","Args/Phy/MQ/lessons/analogia-ottica-meccanica.html"],
+["qm","Spherical harmonics and associated Legendre polynomials","Armoniche sferiche e polinomi associati di Legendre","Args/Phy/MQ/lessons/armoniche-sferiche.html"],
+["qm","Bohr atomic model","Modello atomico di Bohr","Args/Phy/MQ/lessons/atomo-bohr.html"],
+["qm","Hydrogen atom: complete radial solution","Atomo di idrogeno: soluzione radiale completa","Args/Phy/MQ/lessons/atomo-idrogeno.html"],
+["qm","Eigenfunctions, eigenvalues, and the spectral theorem","Autofunzioni, autovalori e teorema spettrale","Args/Phy/MQ/lessons/autofunzioni-autovalori.html"],
+["qm","Rectangular barrier and tunneling","Barriera rettangolare ed effetto tunnel","Args/Phy/MQ/lessons/barriera-potenziale.html"],
+["qm","Finite well: quantization in arcsine form","Buca finita: quantizzazione in forma arcoseno","Args/Phy/MQ/lessons/buca-arcoseno.html"],
+["qm","Infinite and finite potential wells","Buche di potenziale infinite e finite","Args/Phy/MQ/lessons/buca-potenziale.html"],
+["qm","Operator calculus","Calcolo operatoriale","Args/Phy/MQ/lessons/calcolo-operatoriale.html"],
+["qm","Particle in a uniform magnetic field","Particella in un campo magnetico uniforme","Args/Phy/MQ/lessons/campo-b-uniforme.html"],
+["qm","Clebsch-Gordan coefficients","Coefficienti di Clebsch-Gordan","Args/Phy/MQ/lessons/coefficienti-clebsch-gordan.html"],
+["qm","Probability conservation","Conservazione della probabilità","Args/Phy/MQ/lessons/conservazione-probabilita.html"],
+["qm","Coordinate and momentum representations","Rappresentazioni delle coordinate e degli impulsi","Args/Phy/MQ/lessons/coordinate-impulsi.html"],
+["qm","Angular momentum in spherical coordinates","Momento angolare in coordinate sferiche","Args/Phy/MQ/lessons/coordinate-sferiche.html"],
+["qm","Darwin correction","Correzione di Darwin","Args/Phy/MQ/lessons/correzione-darwin.html"],
+["qm","First- and second-order energy corrections","Correzioni al primo e secondo ordine per l'energia","Args/Phy/MQ/lessons/correzioni-autovalori.html"],
+["qm","First-order fine-structure corrections","Correzioni al primo ordine della struttura fine","Args/Phy/MQ/lessons/correzioni-primo-ordine.html"],
+["qm","First-order corrections to states","Correzioni al primo ordine per gli stati","Args/Phy/MQ/lessons/correzioni-stati.html"],
+["qm","Observable degeneracy and compatible measurements","Degenerazione delle osservabili e misure compatibili","Args/Phy/MQ/lessons/degenerazione-osservabili.html"],
+["qm","Probability density and current","Densità e corrente di probabilità","Args/Phy/MQ/lessons/densita-corrente.html"],
+["qm","Slater determinant","Determinante di Slater","Args/Phy/MQ/lessons/determinante-slater.html"],
+["qm","Total angular momentum of two bound fermions","Momento angolare totale di due fermioni legati","Args/Phy/MQ/lessons/due-fermioni.html"],
+["qm","Relativistic effects in a hydrogen-like atom","Effetti relativistici nell'atomo idrogenoide","Args/Phy/MQ/lessons/effetti-relativistici.html"],
+["qm","Compton effect","Effetto Compton","Args/Phy/MQ/lessons/effetto-compton.html"],
+["qm","Photoelectric effect","Effetto fotoelettrico","Args/Phy/MQ/lessons/effetto-fotoelettrico.html"],
+["qm","Stark effect","Effetto Stark","Args/Phy/MQ/lessons/effetto-stark.html"],
+["qm","Normal Zeeman effect","Effetto Zeeman normale","Args/Phy/MQ/lessons/effetto-zeeman-normale.html"],
+["qm","Resonant emission and absorption","Emissione e assorbimento risonante","Args/Phy/MQ/lessons/emissione-assorbimento-risonante.html"],
+["qm","Quantum continuity equation","Equazione di continuità quantistica","Args/Phy/MQ/lessons/equazione-continuita.html"],
+["qm","Schrödinger equation","Equazione di Schrödinger","Args/Phy/MQ/lessons/equazione-di-schrodinger.html"],
+["qm","From Helmholtz to Schrödinger","Da Helmholtz a Schrödinger","Args/Phy/MQ/lessons/equazione-schrodinger-ottica.html"],
+["qm","The double-slit experiment","Esperimento della doppia fenditura","Args/Phy/MQ/lessons/esperimenti-doppia-fenditura.html"],
+["qm","Stern-Gerlach experiment","Esperimento di Stern-Gerlach","Args/Phy/MQ/lessons/esperimento-stern-gerlach.html"],
+["qm","Time evolution of states and operators","Evoluzione temporale di stati e operatori","Args/Phy/MQ/lessons/evoluzione-operatori.html"],
+["qm","Translation generators and momentum operator","Generatori delle traslazioni e operatore impulso","Args/Phy/MQ/lessons/generatori-traslazioni.html"],
+["qm","Potential step: matching, fluxes, and penetration","Gradino di potenziale: raccordo, flussi e penetrazione","Args/Phy/MQ/lessons/gradino-potenziale.html"],
+["qm","Relativistic Hamiltonian: the p⁴ term","Hamiltoniana relativistica: il termine p⁴","Args/Phy/MQ/lessons/hamiltoniana-relativistica.html"],
+["qm","Minimum-uncertainty state","Stato con indeterminazione minima","Args/Phy/MQ/lessons/indeterminazione-minima.html"],
+["qm","Identical particles and indistinguishability","Particelle identiche e indistinguibilità","Args/Phy/MQ/lessons/indistinguibilita.html"],
+["qm","Spin-orbit interaction in the hydrogen atom","Interazione spin-orbita nell'atomo di idrogeno","Args/Phy/MQ/lessons/interazione-spin-orbita.html"],
+["qm","Energy measurements and spectral projectors","Misure di energia e proiettori spettrali","Args/Phy/MQ/lessons/misure-energia.html"],
+["qm","Vector model of angular momentum","Modello vettoriale del momento angolare","Args/Phy/MQ/lessons/modello-vettoriale.html"],
+["qm","Addition of orbital angular momentum and spin 1/2","Somma di momento angolare orbitale e spin 1/2","Args/Phy/MQ/lessons/momento-angolare-orbitale-spin.html"],
+["qm","Angular momentum: Lx, Ly, L₊, L₋","Momento angolare: Lx, Ly, L₊, L₋","Args/Phy/MQ/lessons/momento-lx-ly-lplus-lminus.html"],
+["qm","Dirac notation and state algebra","Notazione di Dirac e algebra degli stati","Args/Phy/MQ/lessons/notazione-dirac.html"],
+["qm","Spectroscopic notation and term symbols","Notazione spettroscopica e simboli di termine","Args/Phy/MQ/lessons/notazione-spettroscopica.html"],
+["qm","Plane waves and wave packets","Onde piane e pacchetti d'onda","Args/Phy/MQ/lessons/onde-piane-pacchetti.html"],
+["qm","One-dimensional harmonic oscillator","Oscillatore armonico unidimensionale","Args/Phy/MQ/lessons/oscillatore-armonico.html"],
+["qm","Three-dimensional isotropic harmonic oscillator","Oscillatore armonico tridimensionale isotropo","Args/Phy/MQ/lessons/oscillatore-armonico-3d.html"],
+["qm","Harmonic oscillator: operator structure","Oscillatore armonico: struttura operatoriale","Args/Phy/MQ/lessons/oscillatore-operatoriale.html"],
+["qm","Compatible observables: non-degenerate and degenerate case","Osservabili compatibili: caso non degenere e caso degenere","Args/Phy/MQ/lessons/osservabili-compatibili.html"],
+["qm","Gaussian wave packet","Pacchetto gaussiano","Args/Phy/MQ/lessons/pacchetto-gaussiano.html"],
+["qm","Parity: symmetry, eigenstates, and selection rules","Parità: simmetria, autostati e regole di selezione","Args/Phy/MQ/lessons/parita.html"],
+["qm","Free particle: spectrum, wave packets, and current","Particella libera: spettro, pacchetti e corrente","Args/Phy/MQ/lessons/particella-libera.html"],
+["qm","Constant and periodic perturbations","Perturbazione costante e periodica","Args/Phy/MQ/lessons/perturbazione-costante-periodica.html"],
+["qm","Stationary perturbations: degenerate case","Perturbazioni stazionarie: caso degenere","Args/Phy/MQ/lessons/perturbazioni-degenere.html"],
+["qm","Time-dependent perturbation theory: visual summary","Teoria delle perturbazioni dipendente dal tempo: sintesi visuale","Args/Phy/MQ/lessons/perturbazioni-dipendenti-tempo.html"],
+["qm","Stationary perturbations: nondegenerate case","Perturbazioni stazionarie: caso non degenere","Args/Phy/MQ/lessons/perturbazioni-non-degenere.html"],
+["qm","Postulates of quantum mechanics","Postulati della meccanica quantistica","Args/Phy/MQ/lessons/postulati-meccanica-quantistica.html"],
+["qm","Symmetrization postulate","Postulato di simmetrizzazione","Args/Phy/MQ/lessons/postulato-simmetrizzazione.html"],
+["qm","Central potentials and the radial problem","Potenziali centrali e problema radiale","Args/Phy/MQ/lessons/potenziali-centrali.html"],
+["qm","Pauli exclusion principle","Principio di esclusione di Pauli","Args/Phy/MQ/lessons/principio-esclusione-pauli.html"],
+["qm","Superposition principle","Principio di sovrapposizione","Args/Phy/MQ/lessons/principio-sovrapposizione.html"],
+["qm","Transition probability and variation of constants","Probabilità di transizione e variazione delle costanti","Args/Phy/MQ/lessons/probabilita-transizione.html"],
+["qm","Black-body radiation","Radiazione di corpo nero","Args/Phy/MQ/lessons/radiazione-corpo-nero.html"],
+["qm","Matrix representations of angular momentum","Rappresentazioni matriciali del momento angolare","Args/Phy/MQ/lessons/rappresentazioni-matriciali.html"],
+["qm","Fermi's golden rule","Regola d'oro di Fermi","Args/Phy/MQ/lessons/regola-oro-fermi.html"],
+["qm","de Broglie relation","Relazione di de Broglie","Args/Phy/MQ/lessons/relazione-de-broglie.html"],
+["qm","Quantum uncertainty relation","Relazione di indeterminazione","Args/Phy/MQ/lessons/relazione-indeterminazione.html"],
+["qm","Angular-momentum commutation relations","Relazioni di commutazione del momento angolare","Args/Phy/MQ/lessons/relazioni-commutazione.html"],
+["qm","Robertson and Schrödinger uncertainty relations","Relazioni di indeterminazione di Robertson e Schrödinger","Args/Phy/MQ/lessons/relazioni-indeterminazione.html"],
+["qm","Lifting degeneracy","Rimozione della degenerazione","Args/Phy/MQ/lessons/rimozione-degenerazione.html"],
+["qm","Separation of variables in three dimensions","Separazione delle variabili in tre dimensioni","Args/Phy/MQ/lessons/separazione-variabili.html"],
+["qm","Symmetries and conservation laws","Simmetrie e leggi di conservazione","Args/Phy/MQ/lessons/simmetrie-leggi-conservazione.html"],
+["qm","Symmetrisation of products","Simmetrizzazione dei prodotti","Args/Phy/MQ/lessons/simmetrizzazione-prodotti.html"],
+["qm","Addition of two particle spins","Somma di spin di due particelle","Args/Phy/MQ/lessons/somma-spin-due-particelle.html"],
+["qm","Composite systems and tensor products","Sistemi composti e prodotto tensoriale","Args/Phy/MQ/lessons/spazi-prodotto.html"],
+["qm","Atomic spectra","Spettri atomici","Args/Phy/MQ/lessons/spettri-atomici.html"],
+["qm","Spin one-half: spinors and Pauli matrices","Spin un mezzo: spinori e matrici di Pauli","Args/Phy/MQ/lessons/spinori-pauli.html"],
+["qm","Bound and scattering states in one dimension","Stati legati e stati di diffusione in una dimensione","Args/Phy/MQ/lessons/stati-legati-diffusione.html"],
+["qm","Stationary states and phase evolution","Stati stazionari ed evoluzione delle fasi","Args/Phy/MQ/lessons/stati-stazionari.html"],
+["qm","Expansion in an eigenfunction series","Sviluppo in serie di autofunzioni","Args/Phy/MQ/lessons/sviluppo-serie-autofunzioni.html"],
+["qm","Ehrenfest's theorem","Teorema di Ehrenfest","Args/Phy/MQ/lessons/teorema-ehrenfest.html"],
+["qm","Hellmann-Feynman theorem","Teorema di Hellmann-Feynman","Args/Phy/MQ/lessons/teorema-feynman-hellmann.html"],
+["qm","Perturbation theories: stationary and dynamical map","Teorie perturbative: mappa stazionaria e dinamica","Args/Phy/MQ/lessons/teorie-perturbative.html"],
+["qm","Transitions into a continuous spectrum","Transizioni verso uno spettro continuo","Args/Phy/MQ/lessons/transizioni-al-continuo.html"],
+["qm","Basis changes and unitary transformations","Cambiamenti di base e trasformazioni unitarie","Args/Phy/MQ/lessons/trasformazioni-unitarie.html"],
+["qm","Operator treatment of the angular spectrum","Trattazione operatoriale dello spettro angolare","Args/Phy/MQ/lessons/trattazione-operatoriale.html"],
+["qm","Expectation value","Valore di aspettazione","Args/Phy/MQ/lessons/valore-aspettazione.html"],
+["qm","Lifetime and linewidth of a state","Vita media e larghezza di uno stato","Args/Phy/MQ/lessons/vita-media-larghezza.html"],
+["qx","Comprehensive Quantum Mechanics Self-Test","Autoverifica completa di Meccanica Quantistica","Args/Phy/MQ/exercises/1qtest.html"],
+["qx","Set 4 - Radiation, photoelectric effect, Compton, …","Set 4 - Radiazione, effetto fotoelettrico, Compton, …","Args/Phy/MQ/exercises/set-4-radiazione-fotoelettrico.html"],
+["qx","Set 5 - Uncertainty principle, wave packets, normalization","Set 5 - Principio di indeterminazione, pacchetti d’onda, normalizzazione","Args/Phy/MQ/exercises/set-5-indeterminazione-normalizzazione.html"],
+["qx","Set 6 - Operators, expectation values, eigenfunctions","Set 6 - Operatori, valori medi, autofunzioni","Args/Phy/MQ/exercises/set-6-operatori-autofunzioni.html"],
+["qx","Set 7, new version - Infinite well: probability in an interval, superposition of three states","Set 7, versione nuova - Buca infinita: probabilità in un intervallo, sovrapposizione di tre stati","Args/Phy/MQ/exercises/set-7-new-multivista.html"],
+["qx","Set 7 - Parity, expectation values and commutators","Set 7 - Parità, valori medi e commutatori","Args/Phy/MQ/exercises/set-7-parita-oscillatore.html"],
+["qx","Set 8 - Angular momentum operators in spherical coordinates","Set 8 - Operatori angolari in coordinate sferiche","Args/Phy/MQ/exercises/set-8-operatori-angolari.html"],
+["qx","Set 9 - Radial functions (hydrogen), probability, Stern-Gerlach","Set 9 - Funzioni radiali (idrogeno), probabilità, Stern-Gerlach","Args/Phy/MQ/exercises/set-9-funzioni-radiali.html"],
+["qx","Set 10 - Total angular momentum, commutators, combined spins","Set 10 - Momento angolare totale, commutatori, spin combinati","Args/Phy/MQ/exercises/set-10-momento-totale.html"],
+["qx","Set 11 - Stationary perturbations: x³, Stark effect, constant electric field, infinite well","Set 11 - Perturbazioni stazionarie: x³, effetto Stark, campo elettrico costante, buca infinita","Args/Phy/MQ/exercises/set-11-perturbazioni-stazionarie.html"],
+["qx","Set 12 - Transition probability, time-dependent perturbations","Set 12 - Probabilità di transizione, perturbazioni dipendenti dal tempo","Args/Phy/MQ/exercises/set-12-probabilita-transizione.html"],
+["qe","Exam 1 (05-02-2019) - Harmonic oscillator, combined spins, perturbation","Esame 1 (05-02-2019) - Oscillatore armonico, spin combinati, perturbazione","Args/Phy/MQ/exams/esame-1-oscillatore-armonico.html"],
+["qe","Exam 2 (20-02-2019) - Combined harmonic oscillator, angular momentum, spin-orbit, perturbation","Esame 2 (20-02-2019) - Oscillatore armonico combinato, momento angolare, spin-orbita, perturbazione","Args/Phy/MQ/exams/esame-2-oscillatore-combinato.html"],
+["qe","Exam 3 (17-07-2019) - Addition of angular momenta, degeneracy + perturbation, induced transitions","Esame 3 (17-07-2019) - Momento angolare composto, degenerazione + perturbazione, transizioni indotte","Args/Phy/MQ/exams/esame-3-particelle-degenerazione.html"],
+["qe","Exam 4 (16-09-2019) - Harmonic oscillator (⟨x⟩ over time), three spins 1/2 → quartet, infinite well + linear perturbation","Esame 4 (16-09-2019) - Oscillatore armonico (⟨x⟩ nel tempo), tre spin 1/2 → quartetto, buca infinita + perturbazione lineare","Args/Phy/MQ/exams/esame-4-buca-perturbazione-lineare.html"],
+["qe","Exam 5 (27-01-2021) - Harmonic oscillator (⟨H⟩, ΔH, state), addition of spins, Gaussian perturbation in time","Esame 5 (27-01-2021) - Oscillatore armonico (⟨H⟩, ΔH, stato), composizione di spin, perturbazione gaussiana nel tempo","Args/Phy/MQ/exams/esame-5-perturbazione-gaussiana.html"],
+["qe","Exam 6 (10-02-2021) - Harmonic oscillator (⟨x⟩, Δx), spin 1 (measurements of Sx, ⟨Sy⟩), perturbation with degeneracy","Esame 6 (10-02-2021) - Oscillatore armonico (⟨x⟩, Δx), spin 1 (misure di Sx, ⟨Sy⟩), perturbazione con degenerazione","Args/Phy/MQ/exams/esame-6-sistema-tre-livelli.html"],
+["qe","Exam 7 (24-02-2021) - Harmonic oscillator (⟨E⟩, ΔE, ⟨p⟩(t)), atom (angular momentum coupling), levels with perturbation ia","Esame 7 (24-02-2021) - Oscillatore armonico (⟨E⟩, ΔE, ⟨p⟩(t)), atomo (accoppiamenti angolari), livelli con perturbazione ia","Args/Phy/MQ/exams/esame-7-perturbazioni-complesse.html"],
+["qe","Exam 8 (19-01-2022) - Coupling of l=1 and s=1/2, oscillator with two levels, Gaussian perturbation","Esame 8 (19-01-2022) - Accoppiamento l=1 e s=1/2, oscillatore con due livelli, perturbazione gaussiana","Args/Phy/MQ/exams/esame-8-particella-perturbazione.html"],
+["qe","Exam 9 (04-02-2022) - Spin 1 in the Sx basis, reconstruction of the oscillator state, two particles l=1","Esame 9 (04-02-2022) - Spin 1 in base Sx, ricostruzione stato dell’oscillatore, due particelle l=1","Args/Phy/MQ/exams/esame-9-spin-degenerazione.html"],
+["qe","Exam 10 (09-01-2025) - Harmonic oscillator (⟨H⟩, ΔH), coupling of l=1 with s=1/2, electric field (perturbations)","Esame 10 (09-01-2025) - Oscillatore armonico (⟨H⟩, ΔH), accoppiamento l=1 con s=1/2, campo elettrico (perturbazioni)","Args/Phy/MQ/exams/esame-10-09012025.html"],
+["qe","Exam 11 (16-04-2024) - Angular momentum · Infinite well with V(x)=α x · Harmonic oscillator (36%/64%)","Esame 11 (16-04-2024) - Momento angolare · Buca infinita con V(x)=α x · Oscillatore armonico (36%/64%)","Args/Phy/MQ/exams/esame-11-16042024.html"],
+["qe","Exam 12 (10-01-2022) - L², Lz from a wave function · Two coupled particles · Harmonic oscillator with +α x","Esame 12 (10-01-2022) - L², Lz da una funzione d’onda · Due particelle accoppiate · Oscillatore armonico con +α x","Args/Phy/MQ/exams/esame-12-10012022.html"],
+["ph2","Electric charge and charging by friction","Carica elettrica ed elettrizzazione per strofinio","Args/Phy/PhII/index.html#p002"],
+["ph2","Insulators and conductors","Materiali isolanti e conduttori","Args/Phy/PhII/index.html#p003"],
+["ph2","Torsion balance and Coulomb's law","Bilancia di torsione e legge di Coulomb","Args/Phy/PhII/index.html#p004"],
+["ph2","Superposition principle for forces and fields","Principio di sovrapposizione delle forze e dei campi","Args/Phy/PhII/index.html#p005"],
+["ph2","Field of N point charges and continuous charge distributions","Campo di N cariche e distribuzioni continue","Args/Phy/PhII/index.html#p006"],
+["ph2","Linear and surface charge densities; electric field lines","Densità lineare e superficiale; linee di campo","Args/Phy/PhII/index.html#p007"],
+["ph2","Field lines and Faraday's criterion","Linee di campo e criterio di Faraday","Args/Phy/PhII/index.html#p008"],
+["ph2","Field of a uniformly charged line","Campo di una linea uniformemente carica","Args/Phy/PhII/index.html#p009"],
+["ph2","Infinite charged line and introduction to the field of a ring","Linea infinita e avvio del campo di un anello","Args/Phy/PhII/index.html#p010"],
+["ph2","Electric field on the axis of a charged ring","Campo elettrico sull'asse di un anello carico","Args/Phy/PhII/index.html#p011"],
+["ph2","Field of an infinite plane by direct integration","Campo di un piano infinito per integrazione","Args/Phy/PhII/index.html#p012"],
+["ph2","Field on the axis of a uniformly charged disk","Campo sull'asse di un disco uniformemente carico","Args/Phy/PhII/index.html#p013"],
+["ph2","Uniformly charged solid sphere and spherical shell","Sfera uniformemente carica e guscio sferico","Args/Phy/PhII/index.html#p014"],
+["ph2","Internal and external field of a charged sphere","Campo interno ed esterno di una sfera carica","Args/Phy/PhII/index.html#p015"],
+["ph2","Electric flux","Flusso del campo elettrico","Args/Phy/PhII/index.html#p016"],
+["ph2","Electric flux through closed surfaces","Flusso attraverso superfici chiuse","Args/Phy/PhII/index.html#p017"],
+["ph2","Solid angle and independence from the enclosing surface","Angolo solido e indipendenza dalla superficie","Args/Phy/PhII/index.html#p018"],
+["ph2","Internal and external charges; general form of Gauss's law","Cariche interne, esterne e legge di Gauss generale","Args/Phy/PhII/index.html#p019"],
+["ph2","From local variations to the divergence theorem","Dalla variazione locale al teorema della divergenza","Args/Phy/PhII/index.html#p020"],
+["ph2","Nabla operator, divergence, and solenoidal fields","Operatore nabla, divergenza e campi solenoidali","Args/Phy/PhII/index.html#p021"],
+["ph2","Flux conservation in solenoidal fields","Conservazione del flusso nei campi solenoidali","Args/Phy/PhII/index.html#p022"],
+["ph2","Earnshaw's theorem and applications of Gauss's law","Teorema di Earnshaw e applicazioni di Gauss","Args/Phy/PhII/index.html#p023"],
+["ph2","Two charged planes and a uniformly charged sphere","Due piani carichi e sfera uniformemente carica","Args/Phy/PhII/index.html#p024"],
+["ph2","Radial dependence, charge invariance, and transition to potential","Dipendenza radiale, invarianza della carica e transizione al potenziale","Args/Phy/PhII/index.html#p025"],
+["ph2","Work and the conservative nature of the electrostatic field","Lavoro e natura conservativa del campo elettrostatico","Args/Phy/PhII/index.html#p026"],
+["ph2","Potential of a point charge and of multiple sources","Potenziale di una carica puntiforme e di più sorgenti","Args/Phy/PhII/index.html#p027"],
+["ph2","Local relation between electric field and potential","Relazione locale fra campo e potenziale","Args/Phy/PhII/index.html#p028"],
+["ph2","Gradient and equipotential surfaces","Gradiente e superfici equipotenziali","Args/Phy/PhII/index.html#p029"],
+["ph2","Directional derivative and the vector nature of the gradient","Derivata direzionale e natura vettoriale del gradiente","Args/Phy/PhII/index.html#p030"],
+["ph2","Conservative fields and scalar potential","Campi conservativi e potenziale scalare","Args/Phy/PhII/index.html#p031"],
+["ph2","Laplacian operator; Poisson's and Laplace's equations","Laplaciano, equazioni di Poisson e Laplace","Args/Phy/PhII/index.html#p032"],
+["ph2","Curl and introduction to Stokes' theorem","Rotore e introduzione al teorema di Stokes","Args/Phy/PhII/index.html#p033"],
+["ph2","Local proof of Stokes' theorem","Dimostrazione locale del teorema di Stokes","Args/Phy/PhII/index.html#p034"],
+["ph2","Fundamental identities involving gradient and curl","Identità fondamentali di gradiente e rotore","Args/Phy/PhII/index.html#p035"],
+["ph2","Exact potential of an electric dipole","Potenziale esatto di un dipolo elettrico","Args/Phy/PhII/index.html#p036"],
+["ph2","Dipole field and an arbitrary charge distribution","Campo di dipolo e distribuzione arbitraria di cariche","Args/Phy/PhII/index.html#p037"],
+["ph2","Multipole expansion and electric dipole moment","Sviluppo multipolare e momento di dipolo","Args/Phy/PhII/index.html#p038"],
+["ph2","Quadrupole moment and energy of a discrete system","Quadrupolo ed energia di un sistema discreto","Args/Phy/PhII/index.html#p039"],
+["ph2","Energy of continuous distributions and of a charged sphere","Energia di distribuzioni continue e della sfera carica","Args/Phy/PhII/index.html#p040"],
+["ph2","Localization of electrostatic energy","Localizzazione dell'energia elettrostatica","Args/Phy/PhII/index.html#p041"],
+["ph2","Derivation of the electric-field energy density","Derivazione della densità di energia del campo","Args/Phy/PhII/index.html#p042"],
+["ph2","Point-charge self-energy and a dipole in an external field","Autenergia puntiforme e dipolo in campo esterno","Args/Phy/PhII/index.html#p043"],
+["ph2","Dipole torque and introduction to conductors","Momento torcente del dipolo e avvio dei conduttori","Args/Phy/PhII/index.html#p044"],
+["ph2","Electrostatic equilibrium in conductors","Equilibrio elettrostatico nei conduttori","Args/Phy/PhII/index.html#p045"],
+["ph2","Electrostatic induction and grounding","Induzione elettrostatica e messa a terra","Args/Phy/PhII/index.html#p046"],
+["ph2","Surface charge and the electric field at a conductor surface","Carica superficiale e campo al bordo","Args/Phy/PhII/index.html#p047"],
+["ph2","Boundary conditions and conducting cavities","Condizioni al contorno e cavità conduttrici","Args/Phy/PhII/index.html#p048"],
+["ph2","Conductor with a cavity and the Faraday cage","Conduttore in cavità e gabbia di Faraday","Args/Phy/PhII/index.html#p049"],
+["ph2","Shielding with a grounded conductor","Schermatura con conduttore collegato a terra","Args/Phy/PhII/index.html#p050"],
+["ph2","General boundary-value problem in electrostatics","Problema generale dell'elettrostatica","Args/Phy/PhII/index.html#p051"],
+["ph2","Uniqueness theorem and the method of images","Unicità della soluzione e metodo delle immagini","Args/Phy/PhII/index.html#p052"],
+["ph2","Point charge in front of a conducting plane","Carica puntiforme davanti a un piano conduttore","Args/Phy/PhII/index.html#p053"],
+["ph2","Curvature and surface charge density","Curvatura e densità di carica superficiale","Args/Phy/PhII/index.html#p054"],
+["ph2","Field enhancement at sharp points and corona discharge","Effetto delle punte e scarica a corona","Args/Phy/PhII/index.html#p055"],
+["ph2","Capacitance coefficients and a spherical capacitor","Coefficienti di capacità e condensatore sferico","Args/Phy/PhII/index.html#p056"],
+["ph2","Capacitance of a parallel-plate capacitor","Capacità del condensatore piano","Args/Phy/PhII/index.html#p057"],
+["ph2","Capacitance of an isolated conductor","Capacità di un conduttore isolato","Args/Phy/PhII/index.html#p058"],
+["ph2","Force between capacitor plates","Forza tra le armature di un condensatore","Args/Phy/PhII/index.html#p059"],
+["ph2","Energy balance and introduction to dielectrics","Bilancio energetico e introduzione ai dielettrici","Args/Phy/PhII/index.html#p060"],
+["ph2","Capacitor filled with a dielectric","Condensatore riempito di dielettrico","Args/Phy/PhII/index.html#p061"],
+["ph2","Microscopic field and macroscopic average","Campo microscopico e media macroscopica","Args/Phy/PhII/index.html#p062"],
+["ph2","Mean potential and macroscopic equations","Potenziale medio ed equazioni macroscopiche","Args/Phy/PhII/index.html#p063"],
+["ph2","Molecular dipoles and polarization","Dipoli molecolari e polarizzazione","Args/Phy/PhII/index.html#p064"],
+["ph2","Bound surface and volume charges","Cariche legate di superficie e di volume","Args/Phy/PhII/index.html#p065"],
+["ph2","Free charges, bound charges, and the electric displacement D","Cariche libere, cariche legate e vettore D","Args/Phy/PhII/index.html#p066"],
+["ph2","Gauss's law in dielectrics","Legge di Gauss nei dielettrici","Args/Phy/PhII/index.html#p067"],
+["ph2","Atomic model and the Bohr scale","Modello atomico e scala di Bohr","Args/Phy/PhII/index.html#p068"],
+["ph2","Ground state and ionization energy","Stato fondamentale ed energia di ionizzazione","Args/Phy/PhII/index.html#p069"],
+["ph2","Induced dipole and atomic polarizability","Dipolo indotto e polarizzabilità atomica","Args/Phy/PhII/index.html#p070"],
+["ph2","Susceptibility, ionization, and the electric displacement D","Suscettività, ionizzazione e vettore D","Args/Phy/PhII/index.html#p071"],
+["ph2","Anisotropic permittivity and a charge in a dielectric","Permittività anisotropa e carica in un dielettrico","Args/Phy/PhII/index.html#p072"],
+["ph2","Electric field in matter and introduction to currents","Campo nella materia e avvio delle correnti","Args/Phy/PhII/index.html#p073"],
+["ph2","Microscopic definition of electric current","Definizione microscopica della corrente","Args/Phy/PhII/index.html#p074"],
+["ph2","Current density and multiple charge carriers","Densità di corrente e portatori multipli","Args/Phy/PhII/index.html#p075"],
+["ph2","Charge continuity equation","Equazione di continuità della carica","Args/Phy/PhII/index.html#p076"],
+["ph2","Steady currents and current tubes","Correnti stazionarie e tubi di flusso","Args/Phy/PhII/index.html#p077"],
+["ph2","Ohm's law, resistivity, and temperature","Legge di Ohm, resistività e temperatura","Args/Phy/PhII/index.html#p078"],
+["ph2","Drude model of metals","Modello di Drude dei metalli","Args/Phy/PhII/index.html#p079"],
+["ph2","Collisions, relaxation time, and drift velocity","Urti, tempo di rilassamento e velocità di deriva","Args/Phy/PhII/index.html#p080"],
+["ph2","Microscopic estimates for sodium","Stime microscopiche per il sodio","Args/Phy/PhII/index.html#p081"],
+["ph2","Electric power and the Joule effect","Potenza elettrica ed effetto Joule","Args/Phy/PhII/index.html#p082"],
+["ph2","Electromotive force and internal resistance","Forza elettromotrice e resistenza interna","Args/Phy/PhII/index.html#p083"],
+["ph2","Energy bands in semiconductors","Bande energetiche nei semiconduttori","Args/Phy/PhII/index.html#p084"],
+["ph2","Intrinsic carriers: electrons and holes","Portatori intrinseci, elettroni e lacune","Args/Phy/PhII/index.html#p085"],
+["ph2","N-type and p-type doping","Drogaggio di tipo n e di tipo p","Args/Phy/PhII/index.html#p086"],
+["ph2","Oersted's experiment and forces between currents","Esperienza di Oersted e forze tra correnti","Args/Phy/PhII/index.html#p087"],
+["ph2","Amperian currents and the Lorentz force","Corrente amperiana e forza di Lorentz","Args/Phy/PhII/index.html#p088"],
+["ph2","Relativity of the Lorentz force and the velocity selector","Relatività della forza di Lorentz e selettore di velocità","Args/Phy/PhII/index.html#p089"],
+["ph2","Measurement of e/m and motion in a magnetic field","Misura di e/m e moto in campo magnetico","Args/Phy/PhII/index.html#p090"],
+["ph2","Cyclotron frequency and accelerators","Frequenza di ciclotrone e acceleratori","Args/Phy/PhII/index.html#p091"],
+["ph2","Classical Hall effect","Effetto Hall classico","Args/Phy/PhII/index.html#p092"],
+["ph2","Magnetic force on a current-carrying wire and loop","Forza magnetica su un filo e su una spira","Args/Phy/PhII/index.html#p093"],
+["ph2","Magnetic dipole moment and energy","Momento di dipolo magnetico ed energia","Args/Phy/PhII/index.html#p094"],
+["ph2","Magnetic work and the first Laplace formula","Lavoro magnetico e prima formula di Laplace","Args/Phy/PhII/index.html#p095"],
+["ph2","Biot-Savart law for currents and moving charges","Biot-Savart per correnti e cariche in moto","Args/Phy/PhII/index.html#p096"],
+["ph2","Magnetic field on the axis of a circular loop","Campo magnetico sull'asse di una spira","Args/Phy/PhII/index.html#p097"],
+["ph2","Solenoid field and force between circuits","Campo del solenoide e forza fra circuiti","Args/Phy/PhII/index.html#p098"],
+["ph2","Force between wires and magnetic flux","Forza tra fili e flusso del campo magnetico","Args/Phy/PhII/index.html#p099"],
+["ph2","Proof that ∇·B=0 and tensor notation","Dimostrazione di ∇·B=0 e notazione tensoriale","Args/Phy/PhII/index.html#p100"],
+["ph2","Completion of the proof and flux in a solenoid","Chiusura della prova e flusso nel solenoide","Args/Phy/PhII/index.html#p101"],
+["ph2","Magnetic field lines and Ampere's circuital law","Linee di campo e legge circuitale di Ampère","Args/Phy/PhII/index.html#p102"],
+["ph2","Ampere's law for arbitrary circuits and currents","Legge di Ampère per circuiti e correnti arbitrarie","Args/Phy/PhII/index.html#p103"],
+["ph2","Differential form of Ampere's law and the solenoid field","Forma locale di Ampère e campo del solenoide","Args/Phy/PhII/index.html#p104"],
+["ph2","Principles of special relativity","Principi della relatività speciale","Args/Phy/PhII/index.html#p105"],
+["ph2","Spacetime interval and Lorentz transformations","Intervallo spazio-temporale e trasformazioni di Lorentz","Args/Phy/PhII/index.html#p106"],
+["ph2","Length contraction, time dilation, and velocity addition","Contrazione, dilatazione e composizione delle velocità","Args/Phy/PhII/index.html#p107"],
+["ph2","Relativistic energy, momentum, and force","Energia, quantità di moto e forza relativistiche","Args/Phy/PhII/index.html#p108"],
+["ph2","Transformation of the electric field","Trasformazione del campo elettrico","Args/Phy/PhII/index.html#p109"],
+["ph2","Relativistic origin of magnetism","Origine relativistica del magnetismo","Args/Phy/PhII/index.html#p110"],
+["ph2","Relativistic transformations of E and B","Trasformazioni relativistiche di E e B","Args/Phy/PhII/index.html#p111"],
+["ph2","Title page of the revised section","Frontespizio della sezione di rielaborazione","Args/Phy/PhII/index.html#p112"],
+["ph2","Vector potential - inserted missing lecture","Potenziale vettore - lezione mancante (inserita)","Args/Phy/PhII/index.html#p113"],
+["ph2","Review: magnetic force and relativity","Riepilogo: forza magnetica e relatività","Args/Phy/PhII/index.html#p114"],
+["ph2","Relativistic charge densities and the field of a wire","Densità relativistiche e campo del filo","Args/Phy/PhII/index.html#p115"],
+["ph2","Field transformations and introduction to induction","Trasformazione dei campi e avvio dell'induzione","Args/Phy/PhII/index.html#p116"],
+["ph2","Motional EMF in a nonuniform magnetic field","Fem di movimento in un campo non uniforme","Args/Phy/PhII/index.html#p117"],
+["ph2","Faraday-Lenz law and energy balance","Legge di Faraday-Lenz e bilancio energetico","Args/Phy/PhII/index.html#p118"],
+["ph2","Moving rod and the integral form of Faraday's law","Sbarra mobile e forma integrale di Faraday","Args/Phy/PhII/index.html#p119"],
+["ph2","Relativistic invariance of Faraday's law","Invarianza relativistica della legge di Faraday","Args/Phy/PhII/index.html#p120"],
+["ph2","Differential form of Faraday's law and eddy currents","Forma locale di Faraday e correnti di Foucault","Args/Phy/PhII/index.html#p121"],
+["ph2","Applications of induction: telephone and betatron","Applicazioni dell'induzione: telefono e betatrone","Args/Phy/PhII/index.html#p122"],
+["ph2","Betatron condition and alternator","Condizione del betatrone e alternatore","Args/Phy/PhII/index.html#p123"],
+["ph2","Mutual induction and reciprocity theorem","Mutua induzione e teorema di reciprocità","Args/Phy/PhII/index.html#p124"],
+["ph2","Reciprocity, self-induction, and the toroid","Reciprocità, autoinduzione e toroide","Args/Phy/PhII/index.html#p125"],
+["ph2","Toroid inductance and the RL transient","Induttanza del toroide e transitorio RL","Args/Phy/PhII/index.html#p126"],
+["ph2","Magnetic energy and the limitation of Ampere's law","Energia magnetica e limite della legge di Ampère","Args/Phy/PhII/index.html#p127"],
+["ph2","Maxwell's displacement current","Corrente di spostamento di Maxwell","Args/Phy/PhII/index.html#p128"],
+["ph2","Ampere-Maxwell law in a capacitor","Ampère-Maxwell nel condensatore","Args/Phy/PhII/index.html#p129"],
+["ph2","Diamagnetism, paramagnetism, and ferromagnetism","Diamagnetismo, paramagnetismo e ferromagnetismo","Args/Phy/PhII/index.html#p130"],
+["ph2","Force on a dipole and the atomic orbital model","Forza sul dipolo e modello orbitale atomico","Args/Phy/PhII/index.html#p131"],
+["ph2","Field-induced diamagnetism","Diamagnetismo indotto dal campo","Args/Phy/PhII/index.html#p132"],
+["ph2","Diamagnetic magnetization and spin","Magnetizzazione diamagnetica e spin","Args/Phy/PhII/index.html#p133"],
+["ph2","Total angular momentum, Lande factor, and quantization","Momento totale, fattore di Landé e quantizzazione","Args/Phy/PhII/index.html#p134"],
+["ph2","Zeeman effect, Bohr magneton, and paramagnetism","Effetto Zeeman, magnetone di Bohr e paramagnetismo","Args/Phy/PhII/index.html#p135"],
+["ph2","Statistical model of paramagnetism","Modello statistico del paramagnetismo","Args/Phy/PhII/index.html#p136"],
+["ph2","Curie limit and mean magnetic field","Limite di Curie e campo magnetico medio","Args/Phy/PhII/index.html#p137"],
+["ph2","Magnetization current and the H field","Corrente di magnetizzazione e campo H","Args/Phy/PhII/index.html#p138"],
+["ph2","Equations in matter and ferromagnetic response","Equazioni nei materiali e risposta ferromagnetica","Args/Phy/PhII/index.html#p139"],
+["ph2","Saturation and the hysteresis loop","Saturazione e ciclo di isteresi","Args/Phy/PhII/index.html#p140"],
+["ph2","Hysteresis energy, inductance, and magnetic domains","Energia d'isteresi, induttanza e domini","Args/Phy/PhII/index.html#p141"],
+["ph2","Magnetic domains and wave equations","Domini magnetici ed equazioni d'onda","Args/Phy/PhII/index.html#p142"],
+["ph2","Coupled waves and electromagnetic potentials","Onde accoppiate e potenziali elettromagnetici","Args/Phy/PhII/index.html#p143"],
+["ph2","Gauge invariance and the Lorenz gauge","Invarianza di gauge e gauge di Lorenz","Args/Phy/PhII/index.html#p144"],
+["ph2","Wave equations and plane electromagnetic waves in vacuum","Equazioni d'onda e onde elettromagnetiche piane (in vuoto)","Args/Phy/PhII/index.html#p145"],
+["ph2","Transverse EM waves: general 1D solution and component relations","Onde EM trasverse: soluzione generale 1D e legami tra componenti","Args/Phy/PhII/index.html#p146"],
+["ph2","Harmonic electromagnetic wave and linear polarization","Onda elettromagnetica armonica e polarizzazione lineare","Args/Phy/PhII/index.html#p147"],
+["ph2","Dispersion relation and orthogonality E ⊥ B ⊥ k","Relazione di dispersione e ortogonalità E ⊥ B ⊥ k","Args/Phy/PhII/index.html#p148"],
+["ph2","Spherical waves: radial solution and 1/r decay","Onde sferiche: soluzione radiale e decadimento 1/r","Args/Phy/PhII/index.html#p149"],
+["ph2","Electromagnetic-field energy and Poynting's theorem in integral form","Energia del campo EM e teorema di Poynting (forma integrale)","Args/Phy/PhII/index.html#p150"],
+["ph2","Poynting's theorem in differential form and energy density","Teorema di Poynting (forma locale) e densità di energia","Args/Phy/PhII/index.html#p151"],
+["ph2","Electromagnetic-field momentum and radiation pressure","Quantità di moto del campo EM e pressione di radiazione","Args/Phy/PhII/index.html#p152"],
+["ph2","Examples of energy flux and momentum flux","Esempi: flusso di energia e flusso di quantità di moto (particelle e fotoni)","Args/Phy/PhII/index.html#p153"],
+["ph2","Polarization of EM waves: linear, circular, and elliptical","Polarizzazione delle onde EM: lineare, circolare, ellittica","Args/Phy/PhII/index.html#p154"],
+["ph2","Polarization ellipse and Maxwell's equations in matter","Ellisse di polarizzazione e Maxwell nei mezzi materiali","Args/Phy/PhII/index.html#p155"],
+["ph2","EM waves in a dielectric: refractive index, attenuation, and dispersion","Onde EM in dielettrico: indice di rifrazione, attenuazione e dispersione","Args/Phy/PhII/index.html#p156"],
+["ph2","Refractive index and polarizability: bound-electron model","Indice di rifrazione e polarizzabilità: modello dell'elettrone legato","Args/Phy/PhII/index.html#p157"],
+["ph2","Damped oscillator: complex polarizability and absorption","Oscillatore smorzato: polarizzabilità complessa e assorbimento","Args/Phy/PhII/index.html#p158"],
+["ph2","Normal and anomalous dispersion; resonance linewidth","Dispersione (normale/anomala) e larghezza di risonanza","Args/Phy/PhII/index.html#p159"],
+["ph2","Wave packets: frequency bandwidth and spatiotemporal localization","Pacchetti d'onda: banda di frequenze e localizzazione spazio-temporale","Args/Phy/PhII/index.html#p160"],
+["ph2","Fourier analysis of a wave packet: spectrum and bandwidth","Analisi di Fourier del pacchetto: spettro e larghezza della banda","Args/Phy/PhII/index.html#p161"],
+["ph2","Phase and group velocity; dispersion and wave-packet distortion","Velocità di fase e di gruppo; dispersione e distorsione del pacchetto","Args/Phy/PhII/index.html#p162"],
+["ph2","Reflection and refraction: phase matching and Snell's law","Riflessione e rifrazione: condizioni di fase e legge di Snell","Args/Phy/PhII/index.html#p163"],
+["ph2","Interface between media: wave vectors, angles, and ray geometry","Interfaccia tra mezzi: vettori d'onda, angoli e geometria dei raggi","Args/Phy/PhII/index.html#p164"],
+["ph2","Fresnel coefficients, Brewster angle, and total internal reflection","Coefficienti di Fresnel, angolo di Brewster e riflessione totale","Args/Phy/PhII/index.html#p165"],
+["ph2","Two-source interference and the double slit: maxima, minima, and intensity","Interferenza a due sorgenti (doppia fenditura): massimi, minimi e intensità","Args/Phy/PhII/index.html#p166"],
+["ph2","Interference pattern: fringes and geometric interpretation","Figura di interferenza: frange e interpretazione geometrica","Args/Phy/PhII/index.html#p167"],
+["ph2","Coherence: coherent and incoherent sources; time-averaged intensity","Coerenza: sorgenti coerenti/incoerenti e media temporale dell'intensità","Args/Phy/PhII/index.html#p168"],
+["ph2","Multiple-source interference and diffraction-grating geometry","Interferenza tra più sorgenti: geometria del reticolo di diffrazione","Args/Phy/PhII/index.html#p169"],
+["ph2","Sum of contributions: complex representation and interference factor","Somma dei contributi: rappresentazione complessa e fattore di interferenza","Args/Phy/PhII/index.html#p170"],
+["ph2","Geometric series and its form with sines","Serie geometrica e forma in seni","Args/Phy/PhII/index.html#p171"],
+["ph2","Observed field and resultant amplitude of many slits","Campo osservato e ampiezza risultante di molte fenditure","Args/Phy/PhII/index.html#p172"],
+["ph2","Special case N=2 and the general formula for I(θ)","Caso particolare N=2 e formula generale per I(θ)","Args/Phy/PhII/index.html#p173"],
+["ph2","Principal maxima, secondary maxima, and minima of a grating","Massimi principali, massimi secondari e minimi del reticolo","Args/Phy/PhII/index.html#p174"],
+["ph2","Example with N=6: peak structure and number of secondary maxima","Esempio N=6: struttura dei picchi e numero di massimi secondari","Args/Phy/PhII/index.html#p175"],
+["ph2","Diffraction: Huygens-Fresnel principle, single slit, and Rayleigh criterion","Diffrazione: Huygens-Fresnel, fenditura singola e criterio di Rayleigh","Args/Phy/PhII/index.html#p176"],
+["ph1","Vectors, kinematics, dynamics","Vettori, cinematica, dinamica","Args/Phy/PhI/index.html#p001"],
+["ph1","Work and energy","Lavoro ed energia","Args/Phy/PhI/index.html#p057"],
+["ph1","Momentum, collisions and rotations","Quantità di moto, urti e rotazioni","Args/Phy/PhI/index.html#p076"],
+["ph1","Angular momentum of rigid bodies","Momento angolare dei corpi rigidi","Args/Phy/PhI/index.html#p097"],
+["ph1","Statics","Statica","Args/Phy/PhI/index.html#p117"],
+["ph1","Oscillations and waves","Oscillazioni e onde","Args/Phy/PhI/index.html#p119"],
+["ph1","Thermodynamics","Termodinamica","Args/Phy/PhI/index.html#p148"],
+["sm","Hydrogen-like atoms: Schrödinger equation, quantum numbers, orbital angular momentum","Atomi idrogenoidi: equazione di Schrödinger, numeri quantici, momento angolare orbitale","Args/Phy/Struttura/index.html#page-2"],
+["sm","Hydrogen-like atoms: orbitals, radial distributions, Rydberg spectrum","Atomi idrogenoidi: orbitali, distribuzioni radiali, spettro di Rydberg","Args/Phy/Struttura/index.html#page-4"],
+["sm","Spectroscopic notation, reduced mass, orbital magnetic moment","Notazione spettroscopica, massa ridotta, momento magnetico orbitale","Args/Phy/Struttura/index.html#page-7"],
+["sm","Zeeman effect, electron spin, spin-orbit interaction","Effetto Zeeman, spin elettronico, interazione spin-orbita","Args/Phy/Struttura/index.html#page-10"],
+["sm","Anomalous Zeeman effect, fine and hyperfine structure, Stark effect, Landé factor","Zeeman anomalo, struttura fine e iperfine, effetto Stark, fattore di Landé","Args/Phy/Struttura/index.html#page-13"],
+["sm","Radiation and matter: Einstein coefficients, black body, electric dipole","Radiazione e materia: coefficienti di Einstein, corpo nero, dipolo elettrico","Args/Phy/Struttura/index.html#page-16"],
+["sm","Microscopic theory of radiation and matter","Teoria microscopica dell'interazione radiazione-materia","Args/Phy/Struttura/index.html#page-21"],
+["sm","Selection rules, linewidth and laser","Regole di selezione, larghezza di riga e laser","Args/Phy/Struttura/index.html#page-24"],
+["sm","Helium atom: antisymmetry, singlet and triplet","Atomo di elio: antisimmetria, singoletto e tripletto","Args/Phy/Struttura/index.html#page-28"],
+["sm","Excited helium, exchange integral, alkali atoms","Elio eccitato, integrale di scambio, atomi alcalini","Args/Phy/Struttura/index.html#page-31"],
+["sm","Many-electron atoms: central field and self-consistent method","Atomi a molti elettroni: campo centrale e metodo autoconsistente","Args/Phy/Struttura/index.html#page-34"],
+["sm","Slater determinant, Pauli principle, electron configurations","Determinante di Slater, principio di Pauli, configurazioni elettroniche","Args/Phy/Struttura/index.html#page-39"],
+["sm","Hartree-Fock, LS and jj coupling, spectroscopic terms","Hartree-Fock, accoppiamento LS e jj, termini spettroscopici","Args/Phy/Struttura/index.html#page-42"],
+["sm","Molecules: Born-Oppenheimer approximation, ionic and covalent bonds","Molecole: approssimazione di Born-Oppenheimer, legame ionico e covalente","Args/Phy/Struttura/index.html#page-45"],
+["sm","Diatomic molecules: rigid rotor and rotational spectrum","Molecole biatomiche: rotore rigido e spettro rotazionale","Args/Phy/Struttura/index.html#page-53"],
+["sm","Molecular vibrations, Rayleigh and Raman scattering","Vibrazioni molecolari, scattering Rayleigh e Raman","Args/Phy/Struttura/index.html#page-57"],
+["sm","Electronic structure of molecules: LCAO method for H2+","Struttura elettronica delle molecole: metodo LCAO per H2+","Args/Phy/Struttura/index.html#page-57"],
+["sm","Molecular orbitals: symmetries, sigma, pi and delta states","Orbitali molecolari: simmetrie, stati sigma, pi e delta","Args/Phy/Struttura/index.html#page-62"],
+["sm","General LCAO method: secular equations","Metodo LCAO generale: equazioni secolari","Args/Phy/Struttura/index.html#page-66"],
+["sm","Hybrid orbitals, hydrocarbons, benzene","Ibridazione degli orbitali, idrocarburi, benzene","Args/Phy/Struttura/index.html#page-71"],
+["sm","Introduction to solids: order and periodic conditions","Introduzione ai solidi: ordine e condizioni periodiche","Args/Phy/Struttura/index.html#page-75"],
+["sm","Crystallography: lattice, basis, unit cell, Bravais lattices","Cristallografia: reticolo, base, cella unitaria, reticoli di Bravais","Args/Phy/Struttura/index.html#page-78"],
+["sm","Real crystal structures, start of lattice dynamics","Strutture cristalline reali, inizio della dinamica reticolare","Args/Phy/Struttura/index.html#page-83"],
+["sm","Lattice vibrations: monatomic and diatomic chain","Vibrazioni del reticolo: catena monoatomica e biatomica","Args/Phy/Struttura/index.html#page-87"],
+["sm","Lattice vibrations in 3D: acoustic and optical branches, reciprocal lattice","Vibrazioni del reticolo in 3D: rami acustici e ottici, reticolo reciproco","Args/Phy/Struttura/index.html#page-91"],
+["sm","Crystalline solids in the harmonic approximation","Solidi cristallini in approssimazione armonica","Args/Phy/Struttura/index.html#page-93"],
+["sm","Phonons and lattice specific heat","Fononi e calore specifico del reticolo","Args/Phy/Struttura/index.html#page-96"],
+["sm","Einstein and Debye models, heat transport in crystals","Modelli di Einstein e Debye, trasporto termico nei cristalli","Args/Phy/Struttura/index.html#page-99"],
+["sm","Electrons in solids: Bloch theorem, Kronig-Penney, bands","Elettroni nei solidi: teorema di Bloch, Kronig-Penney, bande","Args/Phy/Struttura/index.html#page-101"],
+["sm","Metals: Drude model, conductivity, free electrons","Metalli: modello di Drude, conducibilità, elettroni liberi","Args/Phy/Struttura/index.html#page-104"],
+["sm","Electrons in metals: Fermi-Dirac statistics, Fermi energy","Elettroni nei metalli: statistica di Fermi-Dirac, energia di Fermi","Args/Phy/Struttura/index.html#page-106"],
+["sm","Electron motion in bands, effective mass, optical response of metals","Moto degli elettroni nelle bande, massa efficace, risposta ottica dei metalli","Args/Phy/Struttura/index.html#page-108"],
+["sm","Sommerfeld model: density of states, electronic specific heat, Wiedemann-Franz","Modello di Sommerfeld: densità degli stati, calore specifico elettronico, Wiedemann-Franz","Args/Phy/Struttura/index.html#page-111"],
+["sm","Tight-binding model, valence and conduction bands, gap","Modello tight-binding, bande di valenza e conduzione, gap","Args/Phy/Struttura/index.html#page-113"],
+["sm","Semiconductors: electrons, holes, direct and indirect gap","Semiconduttori: elettroni, buche, gap diretto e indiretto","Args/Phy/Struttura/index.html#page-115"],
+["sm","Doped semiconductors: donors, acceptors, optical absorption","Semiconduttori drogati: donatori, accettori, assorbimento ottico","Args/Phy/Struttura/index.html#page-117"],
+["fc","Two bodies: orbits, Euler, Euler-Cromer and Verlet methods","Due corpi: orbite, metodi di Eulero, Eulero-Cromer e Verlet","Args/Phy/FC/index.html"],
+["fc","Three bodies: an animated gravitational system","Tre corpi: un sistema gravitazionale animato","Args/Phy/FC/index.html"],
+["fc","Heat equation with finite differences","Equazione del calore con differenze finite","Args/Phy/FC/index.html"],
+["l96","Lorenz-96 and neural networks: chaos and machine learning","Lorenz-96 e reti neurali: caos e apprendimento automatico","Args/Phy/Lorenz96/index.html"],
+["l96","3D showroom","Vetrina 3D","Args/Phy/Lorenz96/showroom/index.html"],
+["rel","Lorentz transformations, Michelson-Morley, relativistic dynamics","Trasformazioni di Lorentz, Michelson-Morley, dinamica relativistica","Args/Phy/Relativity/index.html"],
+["sm","Formula sheet 1: theory","Formulario 1: teoria","Args/Phy/Struttura/formulary/Formulario1_V7.1.html"],
+["sm","Formula sheet 2: exercises, constants and units","Formulario 2: esercizi, costanti e unità","Args/Phy/Struttura/formulary/Formulario2_V7.1.html"],
+["math","Mandelbrot set","Insieme di Mandelbrot","Args/Math/Fractals/mandelbrot.html"],
+["math","Sphere divided into cells","Sfera divisa in celle","Args/Math/Fractals/S2cells/globe_levels.html"],
+["math","S2 cells on the map","Celle S2 sulla mappa","Args/Math/Fractals/S2cells/map.html"],
+["math","Square roots of prime numbers","Radici quadrate dei numeri primi","Args/Math/Prime-Root-Lab/index.html"],
+["math","Prime roots: charts and geometry","Radici dei primi: grafici e geometria","Args/Math/Prime-Root-Lab/geometry.html"],
+["math","Gravitational waves: a 2D analogy","Onde gravitazionali: un'analogia in 2D","Args/Math/Prime-Root-Lab/gw.html"],
+["math","Finding a gravitational-wave signal in noise","Trovare un segnale di onde gravitazionali nel rumore","Args/Math/Prime-Root-Lab/search.html"]
+]</script>
+<script>
+// Search: every word typed must appear in the title of the page, in either language.
+(function () {
+  const it = window.CP_LANGUAGE === 'it';
+  const names = {
+    qm: ['Quantum mechanics, lesson', 'Meccanica quantistica, lezione'], qx: ['Quantum mechanics, exercises', 'Meccanica quantistica, esercizi'],
+    qe: ['Quantum mechanics, exam', 'Meccanica quantistica, esame'], ph1: ['Physics I', 'Fisica I'], ph2: ['Physics II', 'Fisica II'],
+    rel: ['Special relativity', 'Relatività ristretta'], sm: ['Structure of matter, in Italian', 'Struttura della materia'],
+    fc: ['Computational physics', 'Fisica computazionale'], l96: ['Lorenz-96', 'Lorenz-96'], math: ['Mathematics', 'Matematica']
+  };
+  const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-–'’.,:]/g, ' ').replace(/\s+/g, ' ').trim();
+  const topics = JSON.parse(document.getElementById('topics').textContent).map(([kind, en, ita, url]) => {
+    const title = it ? ita : en;
+    return { title, url, kind: names[kind][it ? 1 : 0], start: ' ' + plain(title), all: ' ' + plain([en, ita, ...names[kind]].join(' ')) };
+  });
+  const box = document.getElementById('find'), found = document.getElementById('found'), none = document.getElementById('none');
+  const hits = document.getElementById('hits'), subjects = document.getElementById('subjects'), most = 25;
+  function search() {
+    const words = plain(box.value).split(' ').filter(Boolean);
+    const open = words.join('').length > 1;
+    found.hidden = !open; subjects.hidden = open;
+    if (!open) return;
+    const score = t => words.filter(w => t.start.includes(' ' + w)).length * 2 + words.filter(w => t.all.includes(' ' + w)).length;
+    const list = topics.filter(t => words.every(w => t.all.includes(w))).map(t => [score(t), t]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+    hits.replaceChildren(...list.slice(0, most).map(t => {
+      const row = document.createElement('li'), cell = document.createElement('div'), link = document.createElement('a'), kind = document.createElement('small');
+      link.className = 'name'; link.href = t.url; link.textContent = t.title; kind.textContent = t.kind;
+      cell.append(link, kind); row.append(cell); return row;
+    }));
+    hits.hidden = !list.length;
+    none.textContent = !list.length ? (it ? 'Nessun argomento con queste parole. Prova con una parola sola.' : 'No topic with these words. Try a single word.')
+      : list.length === 1 ? (it ? '1 argomento' : '1 topic')
+      : list.length <= most ? list.length + (it ? ' argomenti' : ' topics')
+      : it ? list.length + ' argomenti, ecco i primi ' + most + '. Aggiungi una parola per restringere.' : list.length + ' topics, here are the first ' + most + '. Add a word to narrow it down.';
+  }
+  box.addEventListener('input', search);
+  search(); // the browser may bring the text back after the Back button
+  window.addEventListener('pageshow', search);
+})();
+</script>
+<script>
+// Schrödinger equation in one dimension (hbar = m = 1), Crank-Nicolson method: total probability stays 1.
+(function () {
+  const N = 1200, dx = 0.2, dt = 0.1, end = 128, wall = 120, thick = 2, V0 = 0.6, k0 = 1, x0 = 52, width = 9, speed = 17;
+  const a = -dt / (4 * dx * dx);                 // off-diagonal term is i*a
+  const re = new Float64Array(N), im = new Float64Array(N), d = new Float64Array(N);
+  const cr = new Float64Array(N), ci = new Float64Array(N), mr = new Float64Array(N), mi = new Float64Array(N);
+  const yr = new Float64Array(N), yi = new Float64Array(N);
+  const inWall = i => i * dx >= wall && i * dx < wall + thick;
+  for (let i = 0; i < N; i++) d[i] = dt / 2 * (1 / (dx * dx) + (inWall(i) ? V0 : 0));
+  for (let i = 0, pr = 0, pi = 0; i < N; i++) {  // forward sweep of the tridiagonal matrix, done once
+    const br = 1 + a * pi, bi = d[i] - a * pr, q = br * br + bi * bi;
+    mr[i] = br / q; mi[i] = -bi / q;
+    pr = cr[i] = -a * mi[i]; pi = ci[i] = a * mr[i];
+  }
+  let time = 0;
+  function reset() {
+    let sum = 0; time = 0;
+    for (let i = 0; i < N; i++) {
+      const x = i * dx - x0, g = Math.exp(-x * x / (4 * width * width));
+      re[i] = g * Math.cos(k0 * x); im[i] = g * Math.sin(k0 * x); sum += g * g * dx;
+    }
+    for (let i = 0; i < N; i++) { re[i] /= Math.sqrt(sum); im[i] /= Math.sqrt(sum); }
+  }
+  function step() {
+    for (let i = 0, pr = 0, pi = 0; i < N; i++) {
+      const lr = i ? re[i - 1] : 0, li = i ? im[i - 1] : 0, rr = i < N - 1 ? re[i + 1] : 0, ri = i < N - 1 ? im[i + 1] : 0;
+      const r = re[i] + d[i] * im[i] + a * (li + ri) + a * pi, s = im[i] - d[i] * re[i] - a * (lr + rr) - a * pr;
+      pr = yr[i] = r * mr[i] - s * mi[i]; pi = yi[i] = r * mi[i] + s * mr[i];
+    }
+    for (let i = N - 1, pr = 0, pi = 0; i >= 0; i--) {
+      re[i] = yr[i] - (cr[i] * pr - ci[i] * pi); im[i] = yi[i] - (cr[i] * pi + ci[i] * pr);
+      pr = re[i]; pi = im[i];
+    }
+    time += dt;
+  }
+  function odds() {
+    let left = 0, right = 0;                     // probability of finding the particle before and after the barrier
+    for (let i = 0; i < N; i++) { const p = (re[i] * re[i] + im[i] * im[i]) * dx; if (i * dx < wall) left += p; else if (!inWall(i)) right += p; }
+    return [right, left];
+  }
+  const canvas = document.getElementById('wave'), pen = canvas.getContext('2d'), again = document.getElementById('again');
+  const through = document.getElementById('through'), back = document.getElementById('back');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight, zoom = Math.min(devicePixelRatio || 1, 3), css = getComputedStyle(document.documentElement);
+    if (!w) return;
+    if (canvas.width !== Math.round(w * zoom) || canvas.height !== Math.round(h * zoom)) { canvas.width = Math.round(w * zoom); canvas.height = Math.round(h * zoom); }
+    pen.setTransform(zoom, 0, 0, zoom, 0, 0); pen.clearRect(0, 0, w, h);
+    const sx = w / (N * dx), mid = h / 2, tall = (h / 2 - 2) / 0.365, colour = css.getPropertyValue('--ac').trim();
+    pen.fillStyle = css.getPropertyValue('--li').trim(); pen.fillRect(wall * sx, 0, thick * sx, h);
+    pen.beginPath();                             // light band: size of the wave; line: its real part
+    for (let i = 0; i < N; i++) pen.lineTo(i * dx * sx, mid - Math.hypot(re[i], im[i]) * tall);
+    for (let i = N - 1; i >= 0; i--) pen.lineTo(i * dx * sx, mid + Math.hypot(re[i], im[i]) * tall);
+    pen.fillStyle = colour; pen.globalAlpha = 0.13; pen.fill(); pen.globalAlpha = 1;
+    pen.beginPath();
+    for (let i = 0; i < N; i++) pen.lineTo(i * dx * sx, mid - re[i] * tall);
+    pen.strokeStyle = colour; pen.lineWidth = 1.5; pen.lineJoin = 'round'; pen.stroke();
+  }
+  function finish() {
+    const p = Math.round(100 * odds()[0]);
+    through.textContent = p + '%'; back.textContent = 100 - p + '%'; show(true);
+  }
+  function show(yes) { for (const e of document.querySelectorAll('.after')) e.style.visibility = yes ? 'visible' : 'hidden'; }
+  let last = 0;
+  function frame(now) {
+    const until = Math.min(end, time + Math.min(0.05, (now - last) / 1000) * speed); last = now;
+    while (time < until - 1e-9) step();
+    draw();
+    if (time < end - 1e-9) requestAnimationFrame(frame); else finish();
+  }
+  function play() {
+    reset(); show(false);
+    if (still.matches) { while (time < end - 1e-9) step(); draw(); finish(); return; }
+    last = performance.now(); requestAnimationFrame(frame);
+  }
+  again.addEventListener('click', play);
+  window.addEventListener('resize', draw);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  play();
+})();
+</script>
+</body>
+</html>

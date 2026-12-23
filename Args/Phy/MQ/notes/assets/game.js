@@ -1987,7 +1987,7 @@ function stopAudio(){
     function confirmLeaveIndex(){
       const ok = confirm(L('Vuoi tornare all’indice principale?', 'Return to the main index?'));
       if(ok){
-        window.location.href = 'https://amrierscuo.github.io/Computational-Physics/Args/Phy/Phy.html';
+        window.location.href = '../../../../index.html';
       }
     }
 
