@@ -8,7 +8,7 @@
 <style>
 /* The page is one sheet of chart paper, printed every 7, 35 and 70px.
    Every line of text is 35px tall and starts on a printed line, so no strong line runs through the words. */
-:root{color-scheme:light;--paper:#fbfaf3;--ink:#1c2450;--soft:#333a50;--link:#153c94;--g:52,128,98;--rule:rgba(var(--g),.8)}
+:root{color-scheme:light;--paper:#fbfaf3;--ink:#18235f;--g:52,128,98;--rule:rgba(var(--g),.8)}
 *{box-sizing:border-box}
 html{background:var(--paper)}
 body{margin:0;position:relative;min-height:100vh;color:var(--ink);font:18px/35px "Times New Roman",Times,serif;
@@ -21,24 +21,26 @@ body::before{top:0;box-shadow:0 1px 0 var(--rule)}
 body::after{bottom:0;box-shadow:0 -1px 0 var(--rule)}
 main{max-width:742px;margin:0 auto;padding:49px 21px 49px}
 .top{display:flex;justify-content:flex-end}
-a{color:var(--link);text-underline-offset:3px}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+/* the letters are filled with the ink of the pen */
+h1,h2,.lead,.top,figcaption>*,.find span,.find input,.name,small,.n,.sub,#none,footer{-webkit-mask:var(--ink-tile,none) 0 0/128px;mask:var(--ink-tile,none) 0 0/128px;mask-clip:no-clip}
 h1{font-size:min(42px,8.4vw);line-height:70px;margin:0}
 h2{font-size:24px;line-height:35px;margin:35px 0 0}
 .lead,figure,#none{margin:0}
-.lead,figcaption,small,.n,#none{color:var(--soft)}
-button{border:0;background:none;padding:0;font:inherit;text-shadow:inherit;cursor:pointer}
-.lang button{color:var(--soft);min-width:42px}
-.lang button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+button{border:0;background:none;padding:0;color:inherit;font:inherit;text-shadow:inherit;cursor:pointer}
+.lang button{min-width:42px}
+.lang button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 #wave{position:absolute;left:0;width:100%;height:245px}
 figcaption{display:flex;flex-wrap:wrap;gap:0 21px;padding-top:245px}
 figcaption>span:first-child{flex:1 1 100%}
-#again{margin-left:auto;color:var(--link);text-decoration:underline;text-underline-offset:3px}
+#again{margin-left:auto;text-decoration:underline 1px;text-underline-offset:3px}
 .after{visibility:hidden}
 .find{display:block;padding:35px 0 27px}
 .find span{display:block;font-weight:700}
-.find input{display:block;width:100%;height:43px;padding:0 13px;border:1px solid var(--soft);border-radius:0;background:var(--paper);color:var(--ink);font:inherit}
-.find input::placeholder{color:#5b6173;opacity:1}
-.find input:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.find b{display:block;height:43px;background:var(--paper);font-weight:400}
+.find input{display:block;width:100%;height:43px;padding:0 13px;border:1px solid;border-radius:0;background:none;color:inherit;font:inherit}
+.find input::placeholder{color:inherit;opacity:.72}
+.find input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 ul.list{list-style:none;margin:0;padding:0;box-shadow:inset 0 1px 0 var(--rule)}
 ul.list li{display:grid;grid-template-columns:1fr auto;column-gap:14px;box-shadow:0 1px 0 var(--rule)}
 ul.list li>div{display:contents}
@@ -59,7 +61,7 @@ footer{margin-top:35px}
 <canvas id="wave" role="img" aria-label="Chart recorder drawing a spin echo: a signal that dies out, a second pulse, and the signal that comes back"></canvas>
 <figcaption><span>600 spins fall out of step and their signal dies. A second pulse mirrors them, and it comes back.</span> <a href="Args/Phy/MQ/lessons/spinori-pauli.html">How spins turn</a><button type="button" id="again" class="after">Play again</button></figcaption>
 </figure>
-<label class="find"><span>Find a topic</span><input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="For example: tunneling"></label>
+<label class="find"><span>Find a topic</span><b><input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="For example: tunneling"></b></label>
 <div id="found" data-i18n-skip="true" aria-live="polite" hidden><p id="none"></p><ul class="list" id="hits"></ul></div>
 <div id="subjects">
 <h2>Physics</h2>
@@ -520,10 +522,32 @@ footer{margin-top:35px}
 })();
 </script>
 <script>
+// The ink. One small tile of uneven ink fills every stroke of the pen and every letter of the page.
+(function () {
+  const S = 256, tile = document.createElement('canvas'), c = tile.getContext('2d'), dots = c.createImageData(S, S);
+  tile.width = tile.height = S;
+  let seed = 11;
+  const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  const layer = n => { // smooth random spots, S/n dots wide, that repeat without a seam
+    const v = Float32Array.from({ length: n * n }, random), out = new Float32Array(S * S), e = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const X = x * n / S, Y = y * n / S, i = X | 0, j = Y | 0, a = e(X - i), b = e(Y - j), p = (i, j) => v[(j % n) * n + i % n];
+      out[y * S + x] = (p(i, j) * (1 - a) + p(i + 1, j) * a) * (1 - b) + (p(i, j + 1) * (1 - a) + p(i + 1, j + 1) * a) * b;
+    }
+    return out;
+  };
+  const flow = layer(9), fibre = layer(64), grain = layer(128);
+  for (let i = 0; i < S * S; i++) dots.data[i * 4 + 3] = 255 * Math.min(1, Math.max(0.5, 0.42 + 0.3 * flow[i] + 0.5 * fibre[i] + 0.36 * grain[i]));
+  c.putImageData(dots, 0, 0);
+  window.INK = tile;
+  document.documentElement.style.setProperty('--ink-tile', `url(${tile.toDataURL()})`);
+})();
+</script>
+<script>
 // Spin echo on a chart recorder. A 90 degree pulse makes 600 spins turn together; each feels a slightly different
 // field, so they fall out of step and the signal dies. The 180 degree pulse mirrors their phases: they line up again.
 (function () {
-  const SPINS = 600, TAU = 34, T2 = 110, OFFSET = 2.7, SPREAD = 0.24, START = -9, END = 93, STEP = 0.05; // ms, rad/ms
+  const SPINS = 600, TAU = 34, T2 = 110, OFFSET = 7.4, SPREAD = 0.17, START = -9, END = 93, STEP = 0.05; // ms, rad/ms
   const size = Math.round((END - START) / STEP) + 1, signal = new Float32Array(size);
   (function simulate() {
     const speed = [], x = new Float64Array(SPINS).fill(1), y = new Float64Array(SPINS);
@@ -535,7 +559,7 @@ footer{margin-top:35px}
     for (let k = 0; k < size; k++) {
       const t = START + k * STEP;
       let sum = 0;
-      if (t >= 0) {
+      if (t >= -STEP / 2) {
         if (Math.abs(t - TAU) < STEP / 2) for (let i = 0; i < SPINS; i++) y[i] = -y[i];
         for (let i = 0; i < SPINS; i++) {
           sum += x[i];
@@ -547,52 +571,83 @@ footer{margin-top:35px}
     }
   })();
 
+  // What reaches the paper is not the signal but the motion of a pen: it has mass, so it lags and rounds the corners.
+  const FIRST = -300, COUNT = 16000, trace = new Float32Array(COUNT), marks = new Float32Array(COUNT); // 800 ms of paper
+  (function write() {
+    let seed = 5, y = 0, v = 0, m = 0, u = 0;
+    const random = () => (seed = seed * 48271 % 2147483647) / 2147483647 - 0.5;
+    const wave = (t, ...parts) => parts.reduce((sum, [size, rate, from]) => sum + size * Math.sin(rate * t + from), 0);
+    let hum = 0;
+    for (let k = 0; k < COUNT; k++) {
+      const t = FIRST + k * STEP, i = Math.round((t - START) / STEP);
+      hum += 0.06 * (random() - hum); // slow noise of the amplifier
+      let target = (signal[i] || 0) * (1 + 0.5 * hum) + 0.13 * hum + 0.1 * random() + wave(t, [0.008, 0.21, 1], [0.007, 0.083, 4]);
+      if (t >= TAU && t < TAU + 0.45) target += 0.5; // the strong pulse leaks into the receiver
+      for (let n = 0; n < 4; n++) { v += (225 * (target - y) - 19 * v) * STEP / 4; y += v * STEP / 4; }
+      trace[k] = y;
+      const on = [0, TAU].some(p => t >= p && t < p + 1.6) ? 1 : 0;
+      for (let n = 0; n < 4; n++) { u += (90 * (on - m) - 9 * u) * STEP / 4; m += u * STEP / 4; }
+      marks[k] = m + wave(t, [0.03, 0.31, 2], [0.04, 0.12, 0]) + 0.35 * hum;
+    }
+  })();
+
   const canvas = document.getElementById('wave'), pen = canvas.getContext('2d'), again = document.getElementById('again');
   const words = window.CP_LANGUAGE === 'it' ? ['impulso 90°', 'impulso 180°', 'eco'] : ['90° pulse', '180° pulse', 'echo'];
-  const still = matchMedia('(prefers-reduced-motion: reduce)'), column = document.querySelector('figcaption'), ink = '#26326f', red = '#8c2018';
-  const MID = 105, TALL = 84, LOW = 238, SECONDS = 10; // baseline, height of a full signal, second pen
-  const noise = k => { const v = Math.sin((k + 9999) * 12.9898) * 43758.5453; return v - Math.floor(v) - 0.5; }; // a real amplifier always adds a little
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), column = document.querySelector('figcaption');
+  const BLUE = '#18235f', RED = '#8c1d16', MID = 105, TALL = 82, LOW = 238, SECONDS = 12; // baseline, height of a full signal, second pen
+  const filler = pen.createPattern(window.INK, 'repeat');
+  filler.setTransform(new DOMMatrix().scale(0.5));
   let done = 0; // 0: only the paper before the pulse, 1: the whole width
-  function text(words, x, y, color) {
-    pen.lineWidth = 4; pen.strokeStyle = '#fbfaf3'; pen.lineJoin = 'round'; pen.strokeText(words, x, y);
-    pen.fillStyle = color; pen.fillText(words, x, y);
-  }
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight, zoom = Math.min(devicePixelRatio || 1, 3);
     if (!w) return;
     if (canvas.width !== Math.round(w * zoom) || canvas.height !== Math.round(h * zoom)) { canvas.width = Math.round(w * zoom); canvas.height = Math.round(h * zoom); }
     // time zero sits on the left edge of the text; the printed squares of the page follow it
-    const box = canvas.getBoundingClientRect(), wide = w >= 700, ms = wide ? 7 : 3.5;
-    const zero = Math.round(column.getBoundingClientRect().left - box.left), at = t => zero + t * ms, last = (w - zero) / ms;
-    const from = Math.max(START, -zero / ms), now = from + (last + 1 - from) * done, tip = at(now);
-    const row = k => MID - ((signal[k] || 0) + 0.03 * noise(k)) * TALL, index = t => Math.round((t - START) / STEP);
+    const wide = w >= 700, ms = wide ? 7 : 3.5, arm = 270;
+    const zero = Math.round(column.getBoundingClientRect().left - canvas.getBoundingClientRect().left), at = t => zero + t * ms;
+    const from = Math.max(START, -zero / ms), last = (w - zero) / ms + 3, now = from + (last - from) * done, tip = at(now);
+    const index = t => Math.min(COUNT - 1, Math.max(0, Math.round((t - FIRST) / STEP))), end = index(now), begin = index(-zero / ms - 4);
     pen.setTransform(zoom, 0, 0, zoom, 0, 0); pen.clearRect(0, 0, w, h);
-    // second pen: it jumps at each pulse
-    pen.strokeStyle = red; pen.lineWidth = 1.2; pen.lineJoin = 'miter'; pen.beginPath(); pen.moveTo(0, LOW);
-    for (const t of [0, TAU]) if (now >= t) { const a = at(t), b = Math.min(tip, at(t + 1.4)); pen.lineTo(a, LOW); pen.lineTo(a, LOW - 7); pen.lineTo(b, LOW - 7); if (b < tip) pen.lineTo(b, LOW); }
-    pen.lineTo(tip, [0, TAU].some(t => now >= t && now < t + 1.4) ? LOW - 7 : LOW); pen.stroke();
-    // ink: thinner where the pen runs fast
-    const end = index(now), jump = Math.max(1, Math.floor(0.7 / (ms * STEP)));
-    pen.strokeStyle = ink; pen.lineJoin = pen.lineCap = 'round';
-    for (let k = Math.floor(index(-zero / ms) / jump) * jump; k < end; k += jump) {
-      const n = Math.min(end, k + jump), x1 = at(START + k * STEP), x2 = at(START + n * STEP), y1 = row(k), y2 = row(n);
-      pen.lineWidth = Math.max(1.1, 1.6 - 0.14 * Math.abs(y2 - y1) / Math.max(0.3, x2 - x1)); pen.beginPath(); pen.moveTo(x1, y1); pen.lineTo(x2, y2); pen.stroke();
-    }
-    pen.font = '16px "Times New Roman", Times, serif';
-    const write = (words, x, y, color) => { if (x + pen.measureText(words).width < tip - 4) text(words, x, y, color); };
-    write(words[0], at(1.4) + 6, LOW - 9, red); write(words[1], at(TAU + 1.4) + 6, LOW - 9, red);
-    write(words[2], at(2 * TAU) - pen.measureText(words[2]).width / 2, MID - 52, ink); write(wide ? '10 ms / div' : '20 ms / div', at(wide ? 30 : 20) + 5, MID - 81, 'rgb(28,84,62)');
-    // the arm that carries the pen, only while it writes
-    if (done > 0 && done < 1) {
-      const y = row(end);
-      for (let i = 0; i < h; i++) { // it fades towards both ends
-        pen.globalAlpha = Math.min(1, (i + 1) / 35, (h - i) / 35);
-        pen.fillStyle = '#7f8790'; pen.fillRect(tip + 9, i, 7, 1); pen.fillStyle = '#eceef0'; pen.fillRect(tip + 10, i, 5, 1);
+    pen.lineCap = pen.lineJoin = 'round';
+    // One stroke from each turning point to the next. A fast pen leaves a pale hair, a slow one a dark and thicker line.
+    // The pen turns on a pivot, so tall strokes are arcs.
+    const strokes = (list, middle, tall, color, radius) => {
+      const X = k => at(FIRST + k * STEP) + (list[k] * tall) ** 2 / (2 * radius), Y = k => middle - list[k] * tall;
+      pen.strokeStyle = color;
+      for (let k = begin; k < end;) {
+        const start = k, way = Math.sign(list[k + 1] - list[k]);
+        pen.beginPath(); pen.moveTo(X(k), Y(k));
+        do { k++; pen.lineTo(X(k), Y(k)); } while (k < end && k - start < 60 && Math.sign(list[k + 1] - list[k]) === way);
+        const fast = Math.abs(Y(k) - Y(start)) / Math.max(0.35, (k - start) * STEP * ms);
+        pen.globalAlpha = Math.max(0.72, 0.96 - 0.008 * fast); pen.lineWidth = Math.max(0.8, 1.45 - 0.04 * fast); pen.stroke();
       }
       pen.globalAlpha = 1;
-      pen.fillStyle = ink; pen.beginPath(); pen.moveTo(tip, y); pen.lineTo(tip + 7, y - 2.6); pen.lineTo(tip + 7, y + 2.6); pen.fill();
-      pen.fillStyle = '#dfe2e6'; pen.strokeStyle = '#5f6770'; pen.lineWidth = 1; pen.beginPath(); pen.rect(tip + 5.5, y - 9.5, 14, 19); pen.fill(); pen.stroke();
-    }
+    };
+    strokes(marks, LOW, 7, RED, 1e6);
+    strokes(trace, MID, TALL, BLUE, arm);
+    pen.font = '17px "Times New Roman", Times, serif';
+    const write = (words, x, y, color) => {
+      if (x + pen.measureText(words).width > tip - 4) return;
+      pen.lineWidth = 4; pen.strokeStyle = '#fbfaf3'; pen.strokeText(words, x, y); pen.fillStyle = color; pen.fillText(words, x, y);
+    };
+    write(words[0], at(1.6) + 7, LOW - 9, RED); write(words[1], at(TAU + 1.6) + 7, LOW - 9, RED);
+    write(words[2], at(2 * TAU) - pen.measureText(words[2]).width / 2, MID - 53, BLUE); write(wide ? '10 ms / div' : '20 ms / div', at(wide ? 30 : 20) + 5, MID - 81, BLUE);
+    pen.globalCompositeOperation = 'destination-in'; pen.fillStyle = filler; pen.fillRect(0, 0, w, h); pen.globalCompositeOperation = 'source-over';
+    if (done > 0 && done < 1) needle(tip + (trace[end] * TALL) ** 2 / (2 * arm), MID - trace[end] * TALL, tip + arm);
+  }
+  // the steel needle, from its pivot to the paper
+  function needle(x, y, pivot) {
+    const long = Math.hypot(pivot - x, MID - y);
+    pen.save(); pen.translate(pivot, MID); pen.rotate(Math.atan2(y - MID, x - pivot));
+    const shape = () => { pen.beginPath(); pen.moveTo(long, 0); pen.lineTo(long - 14, -1); pen.lineTo(0, -3); pen.lineTo(0, 3); pen.lineTo(long - 14, 1); pen.closePath(); };
+    pen.save(); pen.translate(3, -5); shape(); pen.fillStyle = 'rgba(24,35,95,.13)'; pen.fill(); pen.restore();
+    const steel = pen.createLinearGradient(0, -3, 0, 3);
+    steel.addColorStop(0, '#6c737b'); steel.addColorStop(0.45, '#f2f4f5'); steel.addColorStop(1, '#7c838b');
+    shape(); pen.fillStyle = steel; pen.fill(); pen.strokeStyle = '#5d656e'; pen.lineWidth = 0.6; pen.stroke(); pen.restore();
+    const hub = pen.createRadialGradient(pivot - 3, MID - 3, 1, pivot, MID, 9);
+    hub.addColorStop(0, '#fafbfb'); hub.addColorStop(1, '#8d949c');
+    pen.beginPath(); pen.arc(pivot, MID, 9, 0, 7); pen.fillStyle = hub; pen.fill(); pen.strokeStyle = '#5d656e'; pen.lineWidth = 0.8; pen.stroke();
+    pen.beginPath(); pen.moveTo(pivot - 5, MID + 2); pen.lineTo(pivot + 5, MID - 2); pen.lineWidth = 1.4; pen.stroke();
   }
   // the wave runs along a strong line of the paper, and time zero falls on another one
   function place() {
