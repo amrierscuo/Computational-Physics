@@ -1,4 +1,4 @@
-Metti qui i PDF di riferimento (stessi nomi usati nei link in FII.html).
+Metti qui i PDF di riferimento (stessi nomi usati nei link in index.html).
 
 - e-learning2023_2024_540.pdf  -> appunti/slide del corso
 - AppuntiFII.pdf               -> PDF grande con appunti completi
