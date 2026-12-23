@@ -124,7 +124,8 @@ def quantum(folder, kind):
         it = clean(re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)[1])
         if re.fullmatch(r"Esame \d+ - Soluzioni", it):
             it = clean(re.search(r"<h2[^>]*>(.*?)</h2>", page, re.S)[1])
-        en, it = SPECIAL.get(path.stem) or (words["texts"].get(it) or words["title"]["en"], it)
+        short = re.fullmatch(r"Esame \d+ \([\d-]+\)", it)  # exams 13 and later: only the title of the page lists the topics
+        en, it = SPECIAL.get(path.stem) or ([words["title"][x].split(" | ")[0] for x in ("en", "it")] if short else (words["texts"].get(it) or words["title"]["en"], it))
         yield [kind, plain(en), plain(it), f"{QM}{folder}/{path.name}"]
 
 

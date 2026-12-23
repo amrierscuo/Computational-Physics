@@ -9,7 +9,7 @@ Lessons, exercises and notes from a physics degree, with simulations that run in
 | [Physics I](https://amrierscuo.github.io/Computational-Physics/Args/Phy/PhI/index.html) | 163 solved exercises on mechanics, waves and thermodynamics |
 | [Physics II](https://amrierscuo.github.io/Computational-Physics/Args/Phy/PhII/index.html) | 176 pages of notes on electromagnetism and optics, each with a summary |
 | [Special relativity](https://amrierscuo.github.io/Computational-Physics/Args/Phy/Relativity/index.html) | 3 exercise sheets with full solutions |
-| [Quantum mechanics](https://amrierscuo.github.io/Computational-Physics/Args/Phy/MQ/index.html) | 90 lessons, exercise sets, 12 solved exams, questions for the oral exam |
+| [Quantum mechanics](https://amrierscuo.github.io/Computational-Physics/Args/Phy/MQ/index.html) | 90 lessons, exercise sets, 25 solved exams, questions for the oral exam |
 | [Structure of matter](https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/index.html) | Notes from 36 lessons and two formula sheets, in Italian |
 | [Computational physics](https://amrierscuo.github.io/Computational-Physics/Args/Phy/FC/index.html) | Planets, three bodies and heat in Python |
 | [Lorenz-96](https://amrierscuo.github.io/Computational-Physics/Args/Phy/Lorenz96/index.html) | Neural networks that imitate a chaotic system |
