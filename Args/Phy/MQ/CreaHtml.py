@@ -153,7 +153,9 @@ base_html_content = """<!DOCTYPE html>
 for file_name in fileHtml:
     title = file_name.replace(".html", "").replace("-", " ").capitalize()
     file_path = os.path.join(output_dir, file_name)
+    if os.path.exists(file_path):  # non sovrascrivere le lezioni gia' scritte
+        continue
     with open(file_path, "w", encoding="utf-8") as f:
         f.write(base_html_content.format(title=title))
 
-print(f"Generati {len(fileHtml)} file HTML nella cartella '{output_dir}'")
+print(f"Controllati {len(fileHtml)} file HTML nella cartella '{output_dir}'")
