@@ -37,7 +37,7 @@ m4 = m5 = m6 = 1.989e+30  # Massa solare
 # r3, v3 = np.array([-1, 0, 0]), np.array([0, -v_E, 0])
 ###############################  simil~Euler
 # Corpi non allineati, quindi non sono soluzioni di Eulero. Il moto è caotico: di solito 2 corpi restano in orbita stretta e 1 va isolato verso l'infinito, ma quale e quando dipende anche dalle tolleranze di odeint
-# Segue condizioni iniziali di alpha centauri con una massa aggiunta, 2 masse restano in orbita stretta e l'altra va isolata verso l'infinito dopo circa 650 passi
+# Segue condizioni iniziali di alpha centauri con una massa aggiunta, 2 masse restano in orbita stretta e l'altra va isolata verso l'infinito dopo circa 500 passi
 # r1, r2, r3 = np.array([-0.5, 0, 0]), np.array([0.5, 0, 0]), np.array([0, 1, 0])
 # v1, v2, v3 = np.array([0.01, 0.01, 0]), np.array([-0.05, 0, -0.1]), np.array([0, -0.01, 0])
 # Posizioni a logica simmetrica,fan 3 nodi e degli scambi poi 2 orbitano verso l'infinito e 1 isolato va verso l'infinito
