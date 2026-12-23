@@ -1,6 +1,5 @@
 'use strict';
 
-const DATA_URL = './data/prime-roots.txt';
 const CLASS_ORDER = ['A', 'B', 'C', 'D'];
 const ARM_LENGTH = 4000;
 const LASER_WAVELENGTH = 1064e-9;
@@ -70,34 +69,7 @@ function updateLoading(percent, message) {
 
 async function loadDataset() {
   try {
-    const response = await fetch(DATA_URL, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    if (!response.body) throw new Error('Streaming non disponibile');
-    const total = Number(response.headers.get('content-length')) || 0;
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let pending = '';
-    let loaded = 0;
-    let painted = 0;
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      loaded += value.byteLength;
-      pending += decoder.decode(value, { stream: true });
-      let newline = pending.indexOf('\n');
-      while (newline >= 0) {
-        parseLine(pending.slice(0, newline));
-        pending = pending.slice(newline + 1);
-        newline = pending.indexOf('\n');
-      }
-      if (loaded - painted >= 1_000_000) {
-        painted = loaded;
-        updateLoading(total ? loaded / total * 100 : 0, `${state.primes.length.toLocaleString('en-GB')} primes read`);
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      }
-    }
-    pending += decoder.decode();
-    if (pending.trim()) parseLine(pending);
+    state.primes = (await PrimeArchive.open()).primes;
     rebuildModel();
     state.ready = true;
     updateLoading(100, 'Simulation ready.');
@@ -106,13 +78,6 @@ async function loadDataset() {
   } catch (error) {
     elements.loadingText.textContent = `Error: ${error.message}`;
   }
-}
-
-function parseLine(line) {
-  const value = line.trim();
-  if (!value || value.startsWith('#')) return;
-  const record = JSON.parse(value);
-  if (Number.isFinite(record.prime)) state.primes.push(record.prime);
 }
 
 function buildBins() {

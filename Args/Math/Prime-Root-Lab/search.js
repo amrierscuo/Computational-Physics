@@ -220,12 +220,6 @@ function whiten(series, psd) {
   return real;
 }
 
-function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
 function matchedFilter(data, template, psd, bandCount) {
   const dataSpectrum = transform(data);
   const templateSpectrum = transform(template);
@@ -287,8 +281,8 @@ function matchedFilter(data, template, psd, bandCount) {
     if (time > 0.5 && time < DURATION - 0.5 && Math.abs(time - EVENT_TIME) > 0.45) backgroundIndices.push(index);
   }
   const noisePower = backgroundIndices.reduce((sum, index) => sum + zReal[index] ** 2 + zImaginary[index] ** 2, 0) / Math.max(1, backgroundIndices.length);
-  const noiseScale = Math.sqrt(Math.max(1e-30, noisePower));
-  const chiScale = Math.max(1e-30, median(backgroundIndices.map((index) => rawChi[index])));
+  const noiseScale = Math.sqrt(Math.max(1e-30, noisePower / 2));
+  const chiScale = noiseScale ** 2 * (2 * bandCount - 2);
   const snr = new Float64Array(N);
   const reducedChi = new Float64Array(N);
   const reweighted = new Float64Array(N);
@@ -590,7 +584,7 @@ function renderResults() {
   elements.backgroundSummary.textContent = `${r.background.length} windows | empirical p with +1 correction`;
   elements.detectorRows.innerHTML = r.results.map((result) => {
     const expected = EVENT_TIME + result.detector.offset;
-    const coherent = Math.abs(result.peak.time - expected) <= 0.012;
+    const coherent = Math.abs(result.peak.time - expected) <= 0.01;
     return `<tr><td><span class="ifo-dot" style="background:${result.detector.color}"></span>${result.detector.name}</td><td>${(result.detector.offset * 1000).toFixed(1)} ms</td><td>${result.peak.time.toFixed(5)} s</td><td>${result.snr[result.peak.index].toFixed(2)}</td><td>${result.reducedChi[result.peak.index].toFixed(2)}</td><td>${result.peak.value.toFixed(2)}</td><td class="${coherent ? 'ok' : 'no'}">${coherent ? 'YES' : 'NO'}</td></tr>`;
   }).join('');
   const h1 = r.results[0];

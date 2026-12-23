@@ -1,9 +1,8 @@
 'use strict';
 
-const DATA_URL = './data/prime-roots.txt';
 const MIN_DECIMALS = 3;
 const INITIAL_RECORD_LIMIT = 1000;
-const RANGE_CHUNK_BYTES = 512 * 1024;
+const RECORDS_PER_FRAME = 500;
 
 const state = {
   records: [],
@@ -12,13 +11,11 @@ const state = {
   loading: false,
   timestampGroups: new Map(),
   timestampGroupCount: 0,
-  sourceName: 'data/prime-roots.txt',
-  archiveBytes: 0,
-  downloadedBytes: 0,
-  archiveComplete: false,
-  pendingText: '',
-  lineNumber: 0,
-  decoder: new TextDecoder()
+  sourceName: 'computed archive',
+  archive: null,
+  groupIndex: 0,
+  totalRecords: 0,
+  archiveComplete: false
 };
 
 const elements = {
@@ -33,7 +30,7 @@ const elements = {
   jumpButton: document.getElementById('jumpButton'),
   listWindow: document.getElementById('listWindow'),
   archiveCoverage: document.getElementById('archiveCoverage'),
-  archiveBytes: document.getElementById('archiveBytes'),
+  archiveCount: document.getElementById('archiveCount'),
   coverageBar: document.getElementById('coverageBar'),
   blockPercent: document.getElementById('blockPercent'),
   blockPercentValue: document.getElementById('blockPercentValue'),
@@ -60,6 +57,7 @@ const elements = {
   stopTrace: document.getElementById('stopTrace'),
   fileInput: document.getElementById('fileInput'),
   exportButton: document.getElementById('exportButton'),
+  exportIndexButton: document.getElementById('exportIndexButton'),
   previousButton: document.getElementById('previousButton'),
   nextButton: document.getElementById('nextButton'),
   generateButton: document.getElementById('generateButton'),
@@ -86,17 +84,9 @@ function cancelLoading(message) {
   elements.loadingScreen.classList.add('complete');
 }
 
-function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1000)), units.length - 1);
-  const value = bytes / (1000 ** unitIndex);
-  return `${value.toFixed(unitIndex > 1 ? 2 : 0)} ${units[unitIndex]}`;
-}
-
 function getArchivePercent() {
-  if (!state.archiveBytes) return state.archiveComplete ? 100 : 0;
-  return Math.min(100, state.downloadedBytes / state.archiveBytes * 100);
+  if (state.archiveComplete) return 100;
+  return state.totalRecords ? Math.min(100, state.records.length / state.totalRecords * 100) : 0;
 }
 
 function updateArchiveControls() {
@@ -106,9 +96,7 @@ function updateArchiveControls() {
   const busy = state.loading;
 
   elements.archiveCoverage.textContent = `${percent < 10 && !complete ? percent.toFixed(1) : Math.round(percent)}%`;
-  elements.archiveBytes.textContent = state.archiveBytes
-    ? `${formatBytes(state.downloadedBytes)} / ${formatBytes(state.archiveBytes)}`
-    : formatBytes(state.downloadedBytes);
+  elements.archiveCount.textContent = `${state.records.length.toLocaleString('en-GB')} / ${state.totalRecords.toLocaleString('en-GB')}`;
   elements.coverageBar.style.width = `${percent}%`;
   elements.blockPercentValue.textContent = `${blockPercent}%`;
   elements.loadBlockButton.textContent = complete ? 'Archive complete' : `Load next ${blockPercent}%`;
@@ -180,48 +168,62 @@ function squareCandidate(value, prime) {
   };
 }
 
-function stoppingRule(prime) {
-  const rootText = Math.sqrt(prime).toFixed(15);
-  const [whole, rawDigits] = rootText.split('.');
-  const digits = rawDigits.replace(/0+$/, '');
-  const checks = [];
-  let keep = Math.min(MIN_DECIMALS, digits.length);
+// Exact integer arithmetic: a double holds only 15 to 17 significant digits.
+function integerSquareRoot(value) {
+  let root = 1n << BigInt(Math.ceil(value.toString(2).length / 2));
+  while (true) {
+    const next = (root + value / root) / 2n;
+    if (next >= root) return root;
+    root = next;
+  }
+}
 
-  while (keep < digits.length) {
-    const next = Number(digits[keep]);
+function scaledRoot(prime, decimals) {
+  return integerSquareRoot(BigInt(prime) * 10n ** BigInt(2 * decimals));
+}
+
+function stoppingRule(prime) {
+  const checks = [];
+  let keep = MIN_DECIMALS;
+
+  while (true) {
+    const next = Number(scaledRoot(prime, keep + 1) % 10n);
     const decision = next < 5 ? 'stop' : 'continue';
-    checks.push({ value: `${whole}.${digits.slice(0, keep)}`, next, decision });
+    checks.push({ value: scaledToDecimal(scaledRoot(prime, keep), keep), next, decision });
     if (decision === 'stop') break;
     keep += 1;
   }
 
+  const places = keep + 20;
+  const remainder = scaledRoot(prime, places) - scaledRoot(prime, keep) * 10n ** 20n;
+  const { value: approximation, next: nextDigit } = checks.at(-1);
   return {
-    sqrt: rootText,
-    approximation: `${whole}.${digits.slice(0, keep)}`,
-    nextDigit: keep < digits.length ? Number(digits[keep]) : null,
+    sqrt: scaledToDecimal((scaledRoot(prime, 16) + 5n) / 10n, 15),
+    approximation,
+    error: Number(scaledToDecimal(remainder, places)),
+    nextDigit,
     checks
   };
 }
 
-function buildRecord(prime, version) {
+function buildRecord(prime, version, discoveredAt = new Date().toISOString()) {
   const root = Math.sqrt(prime);
   const integerLow = Math.floor(root);
   const tenthLow = (Math.floor(root * 10) / 10).toFixed(1);
   const tenthHigh = (Number(tenthLow) + 0.1).toFixed(1);
   const stop = stoppingRule(prime);
-  const error = root - Number(stop.approximation);
 
   return {
     schema: 1,
     version,
     prime,
     status: 'generated',
-    discoveredAt: new Date().toISOString(),
+    discoveredAt,
     metrics: {
       sqrt: stop.sqrt,
       approximation: stop.approximation,
       decimals: stop.approximation.split('.')[1].length,
-      error: error.toPrecision(12)
+      error: stop.error.toPrecision(12)
     },
     bounds: { integer: [integerLow, integerLow + 1], tenth: [tenthLow, tenthHigh] },
     stop: { minimumDecimals: MIN_DECIMALS, nextDigit: stop.nextDigit, checks: stop.checks },
@@ -242,7 +244,7 @@ function parseArchive(text) {
     try {
       records.push(JSON.parse(line));
     } catch (error) {
-      throw new Error(`Riga ${index + 1} non valida: ${error.message}`);
+      throw new Error(`Line ${index + 1} is not valid: ${error.message}`);
     }
   }
 
@@ -251,136 +253,60 @@ function parseArchive(text) {
   return records;
 }
 
-function parseArchiveLine(line, lineNumber) {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed.startsWith('#')) return null;
-  try {
-    return JSON.parse(trimmed);
-  } catch (error) {
-    throw new Error(`Riga ${lineNumber} non valida: ${error.message}`);
-  }
-}
-
 function allowPaint() {
   return new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
-function resetRemoteArchive(totalBytes, sourceName) {
+function resetComputedArchive(archive) {
+  state.archive = archive;
   state.records = [];
   state.index = 0;
   state.dirty = false;
   state.loading = true;
   state.timestampGroups = new Map();
   state.timestampGroupCount = 0;
-  state.sourceName = sourceName;
-  state.archiveBytes = totalBytes;
-  state.downloadedBytes = 0;
+  state.sourceName = 'computed archive';
+  state.groupIndex = 0;
+  state.totalRecords = archive.primes.length;
   state.archiveComplete = false;
-  state.pendingText = '';
-  state.lineNumber = 0;
-  state.decoder = new TextDecoder();
   updateArchiveControls();
 }
 
-function parsePendingLines(maxRecords = Number.POSITIVE_INFINITY) {
-  let added = 0;
-  let newlineIndex = state.pendingText.indexOf('\n');
-  while (newlineIndex >= 0 && added < maxRecords) {
-    state.lineNumber += 1;
-    const record = parseArchiveLine(state.pendingText.slice(0, newlineIndex), state.lineNumber);
-    state.pendingText = state.pendingText.slice(newlineIndex + 1);
-    if (record) {
-      state.records.push(record);
-      added += 1;
+function timestampOf(version) {
+  const { groups } = state.archive;
+  while (groups[state.groupIndex].lastVersion < version) state.groupIndex += 1;
+  return groups[state.groupIndex].timestamp;
+}
+
+async function computeRecordsTo(target, onProgress) {
+  const { primes } = state.archive;
+  const end = Math.min(target, primes.length);
+  while (state.records.length < end) {
+    const frameEnd = Math.min(end, state.records.length + RECORDS_PER_FRAME);
+    while (state.records.length < frameEnd) {
+      const version = state.records.length + 1;
+      state.records.push(buildRecord(primes[version - 1], version, timestampOf(version)));
     }
-    newlineIndex = state.pendingText.indexOf('\n');
-  }
-  return added;
-}
-
-function flushFinalArchiveLine(maxRecords = Number.POSITIVE_INFINITY) {
-  if (!state.pendingText.trim() || maxRecords <= 0) return 0;
-  state.lineNumber += 1;
-  const record = parseArchiveLine(state.pendingText, state.lineNumber);
-  state.pendingText = '';
-  if (!record) return 0;
-  state.records.push(record);
-  return 1;
-}
-
-async function loadRemoteRange(endByte, maxNewRecords = Number.POSITIVE_INFINITY, onProgress) {
-  let added = parsePendingLines(maxNewRecords);
-  if (added >= maxNewRecords || state.downloadedBytes >= state.archiveBytes) return added;
-
-  const startByte = state.downloadedBytes;
-  const safeEnd = Math.min(endByte, state.archiveBytes - 1);
-  const response = await fetch(DATA_URL, {
-    cache: 'no-store',
-    headers: { Range: `bytes=${startByte}-${safeEnd}` }
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  if (startByte > 0 && response.status !== 206) {
-    throw new Error('This server did not honor the requested archive block.');
-  }
-
-  const contentRange = response.headers.get('content-range');
-  const rangeTotal = Number(contentRange?.split('/').at(-1));
-  if (Number.isFinite(rangeTotal) && rangeTotal > 0) state.archiveBytes = rangeTotal;
-
-  const readValue = (value) => {
-    state.downloadedBytes += value.byteLength;
-    state.pendingText += state.decoder.decode(value, { stream: true });
-    const remaining = maxNewRecords - added;
-    added += parsePendingLines(remaining);
     updateArchiveControls();
-    if (onProgress) onProgress();
-  };
-
-  if (!response.body) {
-    readValue(new Uint8Array(await response.arrayBuffer()));
-  } else {
-    const reader = response.body.getReader();
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      readValue(value);
-      if (added >= maxNewRecords) {
-        await reader.cancel();
-        break;
-      }
-    }
+    onProgress();
+    await allowPaint();
   }
-
-  if (state.downloadedBytes >= state.archiveBytes) {
-    state.downloadedBytes = state.archiveBytes;
-    state.pendingText += state.decoder.decode();
-    const remaining = maxNewRecords - added;
-    added += parsePendingLines(remaining);
-    if (added < maxNewRecords) added += flushFinalArchiveLine(maxNewRecords - added);
-    state.archiveComplete = state.pendingText.trim() === '';
-  }
-  updateArchiveControls();
-  return added;
+  state.archiveComplete = state.records.length === primes.length;
 }
 
-async function loadArchiveTo(targetBytes, label) {
+async function loadArchiveTo(targetRecords, label) {
   if (state.loading || state.archiveComplete) return;
   state.loading = true;
   updateArchiveControls();
   elements.sourceStatus.textContent = label;
   elements.generateButton.disabled = true;
   elements.exportButton.disabled = true;
+  elements.exportIndexButton.disabled = true;
 
   try {
-    parsePendingLines();
-    const target = Math.min(state.archiveBytes, Math.max(state.downloadedBytes, targetBytes));
-    while (state.downloadedBytes < target) {
-      const endByte = Math.min(target - 1, state.downloadedBytes + RANGE_CHUNK_BYTES - 1);
-      await loadRemoteRange(endByte, Number.POSITIVE_INFINITY, () => {
-        elements.recordCount.textContent = `${state.records.length} loaded`;
-      });
-      await allowPaint();
-    }
+    await computeRecordsTo(targetRecords, () => {
+      elements.recordCount.textContent = `${state.records.length} loaded`;
+    });
 
     buildTimestampGroups();
     state.index = Math.min(state.index, Math.max(0, state.records.length - 1));
@@ -401,6 +327,26 @@ async function loadArchiveTo(targetBytes, label) {
 function serializeArchive() {
   const header = '# Prime Root Lab NDJSON v1\n# One JSON record per line. Formulas, steps, metrics and timestamps are persistent.\n';
   return header + state.records.map((record) => JSON.stringify(record)).join('\n') + '\n';
+}
+
+function serializeTimestampIndex() {
+  const header = '# Prime Root Lab timestamp groups NDJSON v1\n# One record per distinct real timestamp.\n';
+  const groups = new Map();
+  for (const { discoveredAt: timestamp, version, prime } of state.records) {
+    const group = groups.get(timestamp);
+    if (group) Object.assign(group, { count: group.count + 1, lastVersion: version, lastPrime: prime });
+    else groups.set(timestamp, { schema: 1, timestamp, count: 1, firstVersion: version, lastVersion: version, firstPrime: prime, lastPrime: prime });
+  }
+  return header + [...groups.values()].map((group) => JSON.stringify(group)).join('\n') + '\n';
+}
+
+function downloadText(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function buildTimestampGroups() {
@@ -544,6 +490,7 @@ function renderEmpty(message) {
   elements.formulaSteps.querySelector('span').textContent = message;
   elements.stopTrace.replaceChildren();
   elements.exportButton.disabled = true;
+  elements.exportIndexButton.disabled = true;
   elements.previousButton.disabled = true;
   elements.nextButton.disabled = true;
 }
@@ -552,11 +499,12 @@ function render() {
   renderVersionList();
   const record = state.records[state.index];
   if (!record) {
-    renderEmpty('Load data/prime-roots.txt to begin.');
+    renderEmpty('Load a TXT archive to begin.');
     return;
   }
 
   elements.exportButton.disabled = state.loading || !state.archiveComplete;
+  elements.exportIndexButton.disabled = state.loading || !state.archiveComplete;
   elements.previousButton.disabled = state.records.length < 2;
   elements.nextButton.disabled = state.records.length < 2;
   elements.generateButton.disabled = state.loading || !state.archiveComplete;
@@ -577,7 +525,7 @@ function render() {
   elements.nextDigitValue.textContent = record.stop.nextDigit ?? 'end';
   elements.dirtyState.textContent = state.dirty
     ? 'changes to export'
-    : state.archiveComplete ? 'synchronized with TXT' : 'loaded subset';
+    : state.archiveComplete ? 'complete archive' : 'loaded subset';
   elements.dirtyState.classList.toggle('dirty', state.dirty);
 
   elements.formulaSteps.replaceChildren();
@@ -606,12 +554,8 @@ function loadText(text, sourceName) {
   state.index = 0;
   state.dirty = false;
   state.loading = false;
-  state.archiveBytes = new TextEncoder().encode(text).byteLength;
-  state.downloadedBytes = state.archiveBytes;
+  state.totalRecords = state.records.length;
   state.archiveComplete = true;
-  state.pendingText = '';
-  state.lineNumber = text.split(/\r?\n/).length;
-  state.decoder = new TextDecoder();
   buildTimestampGroups();
   state.sourceName = sourceName;
   elements.sourceStatus.textContent = `${sourceName} | ${state.records.length} formulas loaded`;
@@ -621,26 +565,13 @@ function loadText(text, sourceName) {
 
 async function loadDefaultArchive() {
   try {
-    const headResponse = await fetch(DATA_URL, { method: 'HEAD', cache: 'no-store' });
-    if (!headResponse.ok) throw new Error(`HTTP ${headResponse.status}`);
-    const totalBytes = Number(headResponse.headers.get('content-length'));
-    if (!Number.isFinite(totalBytes) || totalBytes <= 0) throw new Error('Archive size is unavailable.');
+    updateLoadingProgress(0, 'Reading the timestamp index...');
+    resetComputedArchive(await PrimeArchive.open());
+    elements.sourceStatus.textContent = 'Computing the first 1,000 formulas...';
+    await computeRecordsTo(INITIAL_RECORD_LIMIT, () => {
+      updateLoadingProgress(state.records.length / INITIAL_RECORD_LIMIT * 100, `${state.records.length} of ${INITIAL_RECORD_LIMIT} formulas`);
+    });
 
-    resetRemoteArchive(totalBytes, 'data/prime-roots.txt');
-    elements.sourceStatus.textContent = 'Loading the first 1,000 formulas...';
-    updateLoadingProgress(0, 'Connecting to the TXT archive...');
-
-    while (state.records.length < INITIAL_RECORD_LIMIT && state.downloadedBytes < state.archiveBytes) {
-      const endByte = Math.min(state.archiveBytes - 1, state.downloadedBytes + RANGE_CHUNK_BYTES - 1);
-      const remaining = INITIAL_RECORD_LIMIT - state.records.length;
-      await loadRemoteRange(endByte, remaining, () => {
-        const initialPercent = Math.min(100, state.records.length / INITIAL_RECORD_LIMIT * 100);
-        updateLoadingProgress(initialPercent, `${state.records.length} of ${INITIAL_RECORD_LIMIT} formulas`);
-      });
-      await allowPaint();
-    }
-
-    if (!state.records.length) throw new Error('The file contains no records.');
     state.loading = false;
     buildTimestampGroups();
     elements.sourceStatus.textContent = state.archiveComplete
@@ -671,15 +602,14 @@ elements.fileInput.addEventListener('change', async (event) => {
 });
 
 elements.exportButton.addEventListener('click', () => {
-  const blob = new Blob([serializeArchive()], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'prime-roots.txt';
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadText(serializeArchive(), 'prime-roots.txt');
+  elements.sourceStatus.textContent = 'Archive exported as prime-roots.txt.';
+});
+
+elements.exportIndexButton.addEventListener('click', () => {
+  downloadText(serializeTimestampIndex(), 'timestamp-groups.txt');
   state.dirty = false;
-  elements.sourceStatus.textContent = 'Archive exported. Replace data/prime-roots.txt to publish the new data.';
+  elements.sourceStatus.textContent = 'Timestamp index exported. Replace data/timestamp-groups.txt to publish the new primes.';
   render();
 });
 
@@ -689,10 +619,12 @@ elements.generateButton.addEventListener('click', () => {
   const prime = nextPrime(last ? last.prime : 5);
   const version = last ? last.version + 1 : 1;
   state.records.push(buildRecord(prime, version));
+  state.totalRecords = state.records.length;
   state.index = state.records.length - 1;
   state.dirty = true;
-  elements.sourceStatus.textContent = `p=${prime} added in memory. Export the TXT file to save it.`;
+  elements.sourceStatus.textContent = `p=${prime} added in memory. Export the timestamp index to save it.`;
   render();
+  updateArchiveControls();
 });
 
 elements.previousButton.addEventListener('click', () => {
@@ -712,12 +644,11 @@ elements.recordJump.addEventListener('keydown', (event) => {
 
 elements.blockPercent.addEventListener('input', updateArchiveControls);
 elements.loadBlockButton.addEventListener('click', () => {
-  const blockBytes = Math.ceil(state.archiveBytes * Number(elements.blockPercent.value) / 100);
-  const target = Math.min(state.archiveBytes, state.downloadedBytes + blockBytes);
-  loadArchiveTo(target, `Loading the next ${elements.blockPercent.value}% archive block...`);
+  const block = Math.ceil(state.totalRecords * Number(elements.blockPercent.value) / 100);
+  loadArchiveTo(state.records.length + block, `Computing the next ${elements.blockPercent.value}% of the archive...`);
 });
 elements.loadAllButton.addEventListener('click', () => {
-  loadArchiveTo(state.archiveBytes, 'Loading the complete archive...');
+  loadArchiveTo(state.totalRecords, 'Computing the complete archive...');
 });
 
 if (window.matchMedia('(max-width: 850px)').matches) {

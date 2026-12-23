@@ -41,7 +41,7 @@ window.FDSDM_DATA = {
   },
 
   audio: {
-    music: { file: "assets/audio/library/transition-pulse.mp3", meaning: "lightweight level chamber ambient loop; qm_ambient_3d stays archived but is not default on mobile" },
+    music: { file: "assets/audio/library/transition-pulse.mp3", meaning: "lightweight level chamber ambient loop" },
     glitch: { file: "assets/audio/glitch-transition.mp3", meaning: "glitch slice for portals, errors, collisions" },
     walk: { file: "assets/audio/walk-concrete.mp3", meaning: "movement-only walking loop for first-person rooms" },
     menu: { file: "assets/audio/library/menu-theme.mp3", meaning: "menu / world select candidate" },
@@ -53,15 +53,15 @@ window.FDSDM_DATA = {
   },
   worlds: {
     atomic: {
-      id: "atomic", index: "World 01", title: "Atomic Map", map: "assets/maps/atomic-map.png",
+      id: "atomic", index: "World 01", title: "Atomic Map", map: "assets/maps/atomic-map.webp",
       color: "#48b9ff", accent: "#ff5a7d", range: [1, 13]
     },
     molecular: {
-      id: "molecular", index: "World 02", title: "Molecular Map", map: "assets/maps/molecular-map.png",
+      id: "molecular", index: "World 02", title: "Molecular Map", map: "assets/maps/molecular-map.webp",
       color: "#34ffd4", accent: "#a56bff", range: [14, 20]
     },
     crystal: {
-      id: "crystal", index: "World 03", title: "Crystal Map", map: "assets/maps/crystal-map.png",
+      id: "crystal", index: "World 03", title: "Crystal Map", map: "assets/maps/crystal-map.webp",
       color: "#3dffd1", accent: "#7c5cff", range: [21, 36]
     }
   },

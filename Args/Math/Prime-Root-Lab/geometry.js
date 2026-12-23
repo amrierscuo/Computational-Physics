@@ -1,6 +1,5 @@
 'use strict';
 
-const DATA_URL = './data/prime-roots.txt';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CLASS_ORDER = ['A', 'B', 'C', 'D'];
 const CLASS_CONFIG = {
@@ -57,17 +56,6 @@ function classFromPrime(prime) {
   return ({ 1: 'A', 3: 'B', 7: 'C', 9: 'D' })[prime % 10];
 }
 
-function parseRecord(line) {
-  const value = line.trim();
-  if (!value || value.startsWith('#')) return null;
-  const record = JSON.parse(value);
-  return {
-    version: record.version,
-    prime: record.prime,
-    approximation: record.metrics.approximation
-  };
-}
-
 function addRecord(record) {
   const className = classFromPrime(record.prime);
   if (!className) return;
@@ -98,41 +86,13 @@ function allowPaint() {
 
 async function loadDataset() {
   try {
-    const response = await fetch(DATA_URL, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    if (!response.body) throw new Error('Streaming non disponibile');
-
-    const total = Number(response.headers.get('content-length')) || 0;
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let pending = '';
-    let loaded = 0;
-    let painted = 0;
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      loaded += value.byteLength;
-      pending += decoder.decode(value, { stream: true });
-      let newline = pending.indexOf('\n');
-      while (newline >= 0) {
-        const record = parseRecord(pending.slice(0, newline));
-        if (record) addRecord(record);
-        pending = pending.slice(newline + 1);
-        newline = pending.indexOf('\n');
-      }
-      if (loaded - painted >= 1_000_000) {
-        painted = loaded;
-        const percent = total ? loaded / total * 100 : 0;
-        updateLoading(percent, `${state.records.length} primes analyzed`);
+    const { primes } = await PrimeArchive.open();
+    for (let index = 0; index < primes.length; index += 1) {
+      addRecord({ version: index + 1, prime: primes[index] });
+      if (index % 4000 === 0) {
+        updateLoading(index / primes.length * 100, `${state.records.length} primes analyzed`);
         await allowPaint();
       }
-    }
-
-    pending += decoder.decode();
-    if (pending.trim()) {
-      const record = parseRecord(pending);
-      if (record) addRecord(record);
     }
 
     computeDecades();
@@ -184,7 +144,7 @@ function updateSelectionLabels() {
   elements.selectedBlocks.textContent = config.label;
   elements.classButtons.forEach((button) => button.classList.toggle('active', button.dataset.class === state.selectedClass));
   const integerTriangle = findIntegerTriangle(record.prime);
-  const triangleText = integerTriangle ? ` | triangolo intero ${integerTriangle[0]}^2+${integerTriangle[1]}^2` : ' | triangolo reale modulare';
+  const triangleText = integerTriangle ? ` | integer legs ${integerTriangle[0]}^2+${integerTriangle[1]}^2` : ' | real legs, modulo 10 angle';
   elements.status.textContent = `${record.className}: ${record.prime} = ${Math.floor(record.prime / 10) * 10} ${config.label} | r=${config.residue}${triangleText}`;
 }
 
@@ -353,7 +313,7 @@ function drawClassShape(className, x, y, size, color, alpha = 1) {
 }
 
 function drawWheelPanel(rect, record, progress) {
-  drawPanel(rect, '2 | MODULO 10 WHEEL', 'x = cos(2pi r/10) | y = sin(2pi r/10)');
+  drawPanel(rect, '2 | MODULO 10 WHEEL', 'x = sin(2pi r/10) | y = cos(2pi r/10)');
   const cyan = cssColor('--cyan');
   const green = cssColor('--green');
   const muted = cssColor('--muted');
@@ -453,7 +413,7 @@ function drawRootPanel(rect, record, progress) {
   if (progress > 0.55) {
     context.fillStyle = text;
     context.font = '9px Consolas, monospace';
-    context.fillText(`sqrt(${record.prime})=${root.toFixed(5)}`, rect.x + 10, rect.y + rect.height - 42);
+    context.fillText(`sqrt(${record.prime})≈${root.toFixed(5)}`, rect.x + 10, rect.y + rect.height - 42);
     context.fillStyle = muted;
     context.fillText(`x=${xValue.toFixed(3)} | y=${yValue.toFixed(3)}`, rect.x + 10, rect.y + rect.height - 28);
     context.fillText(`x^2+y^2=${record.prime}`, rect.x + 10, rect.y + rect.height - 14);

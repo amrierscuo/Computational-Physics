@@ -2,9 +2,7 @@
 
 Questo archivio contiene:
 
-- **190 PNG a 300 dpi**
 - **190 SVG vettoriali**
-- **190 elementi complessivi**
 
 La struttura replica quella dei due archivi originali:
 
@@ -18,7 +16,7 @@ ricostruzioni dagli originali.
 
 Esempio:
 
-`figura_3_7__pdf_098__pag_3-14__recreated.png`
+`figura_3_7__pdf_098__pag_3-14__recreated.svg`
 
-Nella stessa cartella si trova anche la versione SVG corrispondente.
+Le versioni PNG a 300 dpi sono state tolte per alleggerire il sito: restano nella cronologia di Git.
 `INDICE_COMPLETO_ORDINATO.csv` consente di annotare approvazioni e ritocchi.

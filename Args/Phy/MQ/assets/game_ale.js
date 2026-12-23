@@ -188,7 +188,7 @@ const TOTAL_BLOCKS = TIMELINE.length;
         part: 2,
         title: 'DIM 12',
         plain: 'DIM 12: [TDPT] - Variazione delle Costanti -> c_n(t); Transizioni (Risonanza -> emissione e assorbimento risonante + identificazione della [Pulsazione di Bohr]) => Perturbazione Costante e [Periodica]; Passaggio al [Continuo] fino alla [Regola d\'Oro di Fermi]; τ e Γ',
-        html: `<b>DIM 12:</b> <span class="br">[TDPT]</span> - Variazione delle Costanti -&gt; \(c_n(t)\); <em>Transizioni (Risonanza -&gt; emissione e assorbimento risonante + identificazione della <span class="br">[Pulsazione di Bohr]</span>)</em> =&gt; Perturbazione Costante e <span class="br">[Periodica]</span>; Passaggio al <span class="br">[Continuo]</span> fino alla <span class="br">[Regola d&rsquo;Oro di Fermi]</span>; \(\tau\) e \(\Gamma\)`,
+        html: String.raw`<b>DIM 12:</b> <span class="br">[TDPT]</span> - Variazione delle Costanti -&gt; \(c_n(t)\); <em>Transizioni (Risonanza -&gt; emissione e assorbimento risonante + identificazione della <span class="br">[Pulsazione di Bohr]</span>)</em> =&gt; Perturbazione Costante e <span class="br">[Periodica]</span>; Passaggio al <span class="br">[Continuo]</span> fino alla <span class="br">[Regola d&rsquo;Oro di Fermi]</span>; \(\tau\) e \(\Gamma\)`,
       },
 
       {
@@ -196,7 +196,7 @@ const TOTAL_BLOCKS = TIMELINE.length;
         part: 3,
         title: 'DIM 13',
         plain: 'DIM 13: Spin: Zeeman (normale), Interazione con campo EM (campo B uniforme), Spin 1/2 (spinori di Pauli), Esperimento di Stern-Gerlach + Stark',
-        html: `<b>DIM 13:</b> Spin: Zeeman (normale), Interazione con campo EM (campo \(B\) uniforme), Spin \(\tfrac12\) (spinori di Pauli), Esperimento di Stern-Gerlach + Stark`,
+        html: String.raw`<b>DIM 13:</b> Spin: Zeeman (normale), Interazione con campo EM (campo \(B\) uniforme), Spin \(\tfrac12\) (spinori di Pauli), Esperimento di Stern-Gerlach + Stark`,
       },
       {
         id: 14,
@@ -1356,7 +1356,7 @@ function renderBossIntro(){
       // Ricompensa finale: quando spunti TUTTE le DIM (incluse le Extra), sblocchi la traccia VI.
       if(allDone && !state.bossRewardUnlocked){
         unlockTrack('t6');
-        tryPlayTrack('t6', true);
+        playTrack('t6');
       }
     }
 
@@ -1431,7 +1431,7 @@ function renderBossIntro(){
           // Soluzioni - thumbnails leggere (come block-body): batch + lazy reale
           const hint = document.createElement('div');
           hint.className = 'muted small';
-          hint.innerHTML = `Metti le immagini in <code>${base}_1.jpg</code> ... <code>${base}_6.jpg</code> (nella cartella <code>boss/</code>). Se non ci sono ancora, nessun problema.`;
+          hint.innerHTML = 'Immagini della soluzione, se presenti: un clic le apre a grandezza intera.';
           body.appendChild(hint);
 
           const grid = document.createElement('div');

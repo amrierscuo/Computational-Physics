@@ -3,7 +3,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { L96_META, L96_FRAMES, L96_RESULTS } from '../data/lorenzData.js';
 
 /*
-  DEMOL v22  -  Lorenz Chaos Project D Showroom
+  DEMOL v25  -  Lorenz Chaos Project D Showroom
   ---------------------------------------
   Goal: static HTML/CSS/JS environment for GitHub Pages.
   The player starts at the center, walks on the floor, and can look upward.
@@ -1854,22 +1854,37 @@ function generateLorenz63PhysicalSeries() {
   return { raw, show, dt };
 }
 
-function generateLorenz63PerturbedSeries(baseRaw) {
-  // Visual perturbation series: same physical model, slightly shifted phase/offset for clean divergence teaching.
-  // It is intentionally used as a nearby-trajectory diagnostic, not as an ML emulator.
-  const out = [];
-  const n = baseRaw.length;
-  for (let i = 0; i < n; i++) {
-    const j = Math.min(n - 1, i + Math.floor(3 + 0.035 * i));
-    const q = baseRaw[j];
-    const growth = Math.min(1.0, i / (n * 0.72));
-    out.push(new THREE.Vector3(
-      q.x * 0.32 + 0.04 * Math.sin(i * 0.09) * growth,
-      (q.z - 25.0) * 0.28 + 0.03 * Math.cos(i * 0.07) * growth,
-      q.y * 0.32 - 0.04 * Math.sin(i * 0.06) * growth,
-    ));
+function generateLorenz63PerturbedSeries(baseRaw, dt) {
+  // A second run of the same equations with the same RK4 step, started 0.001 away in x.
+  let p = baseRaw[0].clone(); p.x += 1e-3;
+  const raw = [p.clone()];
+  while (raw.length < baseRaw.length) { p = rk4Lorenz63Step(p, dt); raw.push(p.clone()); }
+  return { raw, show: raw.map(q => new THREE.Vector3(q.x * 0.32, (q.z - 25.0) * 0.28, q.y * 0.32)) };
+}
+
+function lorenz63Ftle(raw, dt, steps) {
+  // FTLE(t,T) = ln(largest singular value of the linearised flow over T) / T, with T = steps * dt.
+  // One 3x3 propagator per RK4 step, then their product over each window.
+  const J = (p, d) => new THREE.Vector3(10 * (d.y - d.x), (28 - p.z) * d.x - d.y - p.x * d.z, p.y * d.x + p.x * d.y - 8 / 3 * d.z);
+  const add = (a, b, s) => a.clone().addScaledVector(b, s);
+  const props = [];
+  let p = raw[0].clone();
+  for (let i = 0; i < raw.length + steps; i++) {
+    const p2 = add(p, lorenz63Rhs(p), dt / 2), p3 = add(p, lorenz63Rhs(p2), dt / 2), p4 = add(p, lorenz63Rhs(p3), dt);
+    const [a, b, c] = [0, 1, 2].map(k => {
+      const d = new THREE.Vector3().setComponent(k, 1), k1 = J(p, d), k2 = J(p2, add(d, k1, dt / 2)), k3 = J(p3, add(d, k2, dt / 2)), k4 = J(p4, add(d, k3, dt));
+      return d.addScaledVector(k1, dt / 6).addScaledVector(k2, dt / 3).addScaledVector(k3, dt / 3).addScaledVector(k4, dt / 6);
+    });
+    props.push(new THREE.Matrix3().set(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z));
+    p = rk4Lorenz63Step(p, dt);
   }
-  return out;
+  const m = new THREE.Matrix3(), mt = new THREE.Matrix3(), v = new THREE.Vector3();
+  return raw.map((_, i) => {
+    m.identity(); for (let k = 0; k < steps; k++) m.premultiply(props[i + k]);
+    mt.copy(m).transpose(); v.set(1, 1, 1).normalize();
+    for (let k = 0; k < 20; k++) v.applyMatrix3(m).applyMatrix3(mt).normalize();
+    return Math.log(v.applyMatrix3(m).length()) / (steps * dt);
+  });
 }
 
 function makeLineFromPath(path, color, opacity=0.8, yOffset=8.0) {
@@ -2010,22 +2025,22 @@ class L63AnnexPhysicalSuite {
 }
 
 class L63AnnexDivergenceSuite {
-  constructor(position) { this.group=new THREE.Group(); this.group.position.copy(position); this.base=generateLorenz63PhysicalSeries(); this.ref=this.base.show; this.pert=generateLorenz63PerturbedSeries(this.base.raw); this.count=this.ref.length; this.makeObjects(); }
+  constructor(position) { this.group=new THREE.Group(); this.group.position.copy(position); this.base=generateLorenz63PhysicalSeries(); this.ref=this.base.show; const second=generateLorenz63PerturbedSeries(this.base.raw,this.base.dt); this.pert=second.show; this.sep=this.base.raw.map((q,i)=>q.distanceTo(second.raw[i])); this.count=this.ref.length; this.makeObjects(); }
   makeObjects(){
     const title=addTextPlane(this.group,'Q3  -  nearby-trajectory divergence\ntiny initial differences separate',new THREE.Vector3(0,16.8,-9.0),18,2.0,{color:'#ffffff',font:34,bg:'rgba(8,13,28,.50)'}); title.userData.billboard=false;
     this.group.add(makeLineFromPath(this.ref,0x56ccf2,0.34,8)); this.group.add(makeLineFromPath(this.pert,0xff9f43,0.34,8));
     this.refPt=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),new THREE.MeshBasicMaterial({color:0x56ccf2})); this.pertPt=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),new THREE.MeshBasicMaterial({color:0xff9f43})); this.group.add(this.refPt,this.pertPt);
     this.connectorGeo=new THREE.BufferGeometry(); this.connectorGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)); this.connector=new THREE.Line(this.connectorGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7})); this.group.add(this.connector);
-    const panelGroup=makeFacingScreenGroup(new THREE.Vector3(0,0,13),new THREE.Vector3(0,6,0)); panelGroup.scale.setScalar(.82); addScreenFrame(panelGroup,17,10.4,6.3,0,0x07101f,0xff9f43); const pan=makePanelCanvasMesh(16.4,9.8,1400,850); pan.mesh.position.y=6.3; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0,0);
+    const panelGroup=makeFacingScreenGroup(new THREE.Vector3(0,0,13),new THREE.Vector3(0,6,0)); panelGroup.scale.setScalar(.82); addScreenFrame(panelGroup,17,10.4,6.3,0,0x07101f,0xff9f43); const pan=makePanelCanvasMesh(16.4,9.8,1400,850); pan.mesh.position.y=6.3; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0,this.sep[0]);
   }
-  draw(phase, sep){ const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'L63 sensitivity experiment','physical vs tiny perturbed initial condition'); const plot={x:95,y:205,w:1180,h:430}; roundRectCanvas(ctx,plot.x,plot.y,plot.w,plot.h,22,'rgba(255,255,255,.045)'); ctx.fillStyle='#dcecff'; ctx.font='800 26px Inter, Segoe UI, Arial'; ctx.fillText('log separation ||delta(t)||',plot.x+25,plot.y+45); ctx.strokeStyle='#ff9f43'; ctx.lineWidth=4; ctx.beginPath(); for(let i=0;i<this.count;i+=4){ const a=this.ref[i],b=this.pert[i]; const d=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z); const x=plot.x+60+(i/this.count)*(plot.w-110); const y=plot.y+plot.h-65-Math.min(plot.h-130,Math.log1p(d*18)*70); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); const cx=plot.x+60+phase*(plot.w-110); ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,plot.y+70); ctx.lineTo(cx,plot.y+plot.h-45); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 42px Inter, Segoe UI, Arial'; ctx.fillText(`current separation: ${sep.toFixed(3)}`,120,710); ctx.fillStyle='#b8c7e8'; ctx.font='700 25px Inter, Segoe UI, Arial'; ctx.fillText('Q2 shows where the physical system goes; this panel shows how quickly a nearby forecast loses track.',120,755); texture.needsUpdate=true; }
-  update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const a=this.ref[idx],b=this.pert[idx]; this.refPt.position.set(a.x,8+a.y,a.z); this.pertPt.position.set(b.x,8+b.y,b.z); const arr=this.connectorGeo.attributes.position.array; arr[0]=a.x;arr[1]=8+a.y;arr[2]=a.z;arr[3]=b.x;arr[4]=8+b.y;arr[5]=b.z; this.connectorGeo.attributes.position.needsUpdate=true; const sep=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z); if(idx%8===0)this.draw(phase,sep); }
+  draw(phase, sep){ const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'L63 sensitivity experiment','two RK4 runs of the same equations, started 0.001 apart in x'); const plot={x:95,y:205,w:1180,h:430}; roundRectCanvas(ctx,plot.x,plot.y,plot.w,plot.h,22,'rgba(255,255,255,.045)'); ctx.fillStyle='#dcecff'; ctx.font='800 26px Inter, Segoe UI, Arial'; ctx.fillText('log separation ||delta(t)||',plot.x+25,plot.y+45); const yOf=d=>plot.y+plot.h-65-(Math.log10(d)+4)/6*(plot.h-130); ctx.fillStyle='#8fa3c7'; ctx.font='700 18px Inter, Segoe UI, Arial'; for(const v of [0.001,0.1,10]) ctx.fillText(String(v),plot.x+8,yOf(v)+6); ctx.strokeStyle='#ff9f43'; ctx.lineWidth=4; ctx.beginPath(); for(let i=0;i<this.count;i+=4){ const x=plot.x+60+(i/this.count)*(plot.w-110); const y=yOf(this.sep[i]); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); const cx=plot.x+60+phase*(plot.w-110); ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,plot.y+70); ctx.lineTo(cx,plot.y+plot.h-45); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 42px Inter, Segoe UI, Arial'; ctx.fillText(`current separation: ${sep.toFixed(3)}`,120,710); ctx.fillStyle='#b8c7e8'; ctx.font='700 25px Inter, Segoe UI, Arial'; ctx.fillText('Q2 shows where the physical system goes; this panel shows how quickly a nearby forecast loses track.',120,755); texture.needsUpdate=true; }
+  update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const a=this.ref[idx],b=this.pert[idx]; this.refPt.position.set(a.x,8+a.y,a.z); this.pertPt.position.set(b.x,8+b.y,b.z); const arr=this.connectorGeo.attributes.position.array; arr[0]=a.x;arr[1]=8+a.y;arr[2]=a.z;arr[3]=b.x;arr[4]=8+b.y;arr[5]=b.z; this.connectorGeo.attributes.position.needsUpdate=true; if(idx%8===0)this.draw(phase,this.sep[idx]); }
 }
 
 class L63AnnexFtleSuite {
-  constructor(position){ this.group=new THREE.Group(); this.group.position.copy(position); this.series=generateLorenz63PhysicalSeries(); this.path=this.series.show; this.count=this.path.length; this.ftle=this.path.map((p,i)=>0.35+0.8*Math.abs(Math.sin(i*.021))+0.35*Math.max(0,p.y+1.0)/8); this.makeObjects(); }
-  makeObjects(){ const title=addTextPlane(this.group,'Q4  -  FTLE predictability map\nwhere nearby states separate fastest',new THREE.Vector3(0,16.8,-9.2),18,2.0,{color:'#ffffff',font:34,bg:'rgba(8,13,28,.50)'}); title.userData.billboard=false; const pos=new Float32Array(this.path.length*3), col=new Float32Array(this.path.length*3); for(let i=0;i<this.path.length;i++){ const p=this.path[i], v=Math.min(1,this.ftle[i]/1.45); const c=new THREE.Color().setHSL((1-v)*0.58,0.95,0.58); pos[i*3]=p.x;pos[i*3+1]=8+p.y;pos[i*3+2]=p.z; col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;} const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); this.group.add(new THREE.Points(geo,new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.88,depthWrite:false}))); this.cursor=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),new THREE.MeshBasicMaterial({color:0xffffff})); this.group.add(this.cursor); const panelGroup=makeFacingScreenGroup(new THREE.Vector3(13,0,2),new THREE.Vector3(0,6,0)); panelGroup.scale.setScalar(.74); addScreenFrame(panelGroup,16,8.8,5.7,0,0x07101f,0xb278ff); const pan=makePanelCanvasMesh(15.4,8.2,1300,720); pan.mesh.position.y=5.7; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0); }
-  draw(phase){ const idx=Math.floor(phase*(this.count-1)); const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'Finite-time Lyapunov field','not a trajectory: a local predictability map'); roundRectCanvas(ctx,80,170,1140,250,22,'rgba(255,255,255,.045)'); const barX=120,barY=270,barW=1040,barH=42; const grad=ctx.createLinearGradient(barX,0,barX+barW,0); grad.addColorStop(0,'#56ccf2'); grad.addColorStop(.5,'#ffe08a'); grad.addColorStop(1,'#ff4d7e'); roundRectCanvas(ctx,barX,barY,barW,barH,18,grad); ctx.strokeStyle='#fff'; ctx.lineWidth=5; const x=barX+barW*Math.min(1,this.ftle[idx]/1.5); ctx.beginPath(); ctx.moveTo(x,barY-18); ctx.lineTo(x,barY+barH+18); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 50px Inter, Segoe UI, Arial'; ctx.fillText(`FTLE(t,T) ~ ${this.ftle[idx].toFixed(2)}`,100,505); ctx.fillStyle='#b8c7e8'; ctx.font='700 26px Inter, Segoe UI, Arial'; ctx.fillText('blue/cyan = lower local growth  -  yellow/red = faster local error growth',100,565); ctx.fillText('Global Lyapunov gives one average number; FTLE shows where the attractor is locally fragile.',100,610); texture.needsUpdate=true; }
+  constructor(position){ this.group=new THREE.Group(); this.group.position.copy(position); this.series=generateLorenz63PhysicalSeries(); this.path=this.series.show; this.count=this.path.length; this.ftle=lorenz63Ftle(this.series.raw,this.series.dt,100); this.lo=Math.min(...this.ftle); this.hi=Math.max(...this.ftle); this.level=i=>(this.ftle[i]-this.lo)/(this.hi-this.lo); this.makeObjects(); }
+  makeObjects(){ const title=addTextPlane(this.group,'Q4  -  FTLE predictability map\nwhere nearby states separate fastest',new THREE.Vector3(0,16.8,-9.2),18,2.0,{color:'#ffffff',font:34,bg:'rgba(8,13,28,.50)'}); title.userData.billboard=false; const pos=new Float32Array(this.path.length*3), col=new Float32Array(this.path.length*3); for(let i=0;i<this.path.length;i++){ const p=this.path[i], v=this.level(i); const c=new THREE.Color().setHSL((1-v)*0.58,0.95,0.58); pos[i*3]=p.x;pos[i*3+1]=8+p.y;pos[i*3+2]=p.z; col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;} const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); this.group.add(new THREE.Points(geo,new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.88,depthWrite:false}))); this.cursor=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),new THREE.MeshBasicMaterial({color:0xffffff})); this.group.add(this.cursor); const panelGroup=makeFacingScreenGroup(new THREE.Vector3(13,0,2),new THREE.Vector3(0,6,0)); panelGroup.scale.setScalar(.74); addScreenFrame(panelGroup,16,8.8,5.7,0,0x07101f,0xb278ff); const pan=makePanelCanvasMesh(15.4,8.2,1300,720); pan.mesh.position.y=5.7; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0); }
+  draw(phase){ const idx=Math.floor(phase*(this.count-1)); const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'Finite-time Lyapunov field','not a trajectory: a local predictability map'); roundRectCanvas(ctx,80,170,1140,250,22,'rgba(255,255,255,.045)'); const barX=120,barY=270,barW=1040,barH=42; const grad=ctx.createLinearGradient(barX,0,barX+barW,0); grad.addColorStop(0,'#56ccf2'); grad.addColorStop(.5,'#ffe08a'); grad.addColorStop(1,'#ff4d7e'); roundRectCanvas(ctx,barX,barY,barW,barH,18,grad); ctx.strokeStyle='#fff'; ctx.lineWidth=5; const x=barX+barW*this.level(idx); ctx.fillStyle='#8fa3c7'; ctx.font='700 22px Inter, Segoe UI, Arial'; ctx.fillText(this.lo.toFixed(1),barX,barY+barH+42); ctx.fillText(this.hi.toFixed(1),barX+barW-34,barY+barH+42); ctx.beginPath(); ctx.moveTo(x,barY-18); ctx.lineTo(x,barY+barH+18); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 50px Inter, Segoe UI, Arial'; ctx.fillText(`FTLE(t, T=1) = ${this.ftle[idx].toFixed(2)}`,100,505); ctx.fillStyle='#b8c7e8'; ctx.font='700 26px Inter, Segoe UI, Arial'; ctx.fillText('blue/cyan = lower local growth  -  yellow/red = faster local error growth',100,565); ctx.fillText('Global Lyapunov gives one average number; FTLE shows where the attractor is locally fragile.',100,610); texture.needsUpdate=true; }
   update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const p=this.path[idx]; this.cursor.position.set(p.x,8+p.y,p.z); this.cursor.scale.setScalar(1+.18*Math.sin(elapsed*6)); if(idx%8===0)this.draw(phase); }
 }
 
