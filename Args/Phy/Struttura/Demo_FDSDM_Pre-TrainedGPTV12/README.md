@@ -22,6 +22,6 @@ http://127.0.0.1:8000
 - Mappe responsive su mobile: l'immagine e gli hotspot stanno nello stesso contenitore scalabile/scrollabile, quindi restano agganciati anche con zoom/dezoom.
 - L'immagine base della mappa resta statica; le animazioni restano solo sugli overlay/asset generici.
 - Audio pre-caricato meglio per ridurre il ritardo di partenza.
-- Musica livello alleggerita: usa una traccia più piccola, mentre `qm_ambient_3d.mp3` resta archiviata negli asset.
+- Musica livello alleggerita: usa una traccia più piccola al posto di `qm_ambient_3d.mp3`, che ora si trova solo in `Args/Phy/MQ/boss/audio/music_3d.mp3`.
 - Layout mobile corretto: topbar, mappe, pad, interaction hint, checklist e footer più leggibili su Android/iPhone.
 - Replay top-camera x4 e timer livello da 10 minuti mantenuti.

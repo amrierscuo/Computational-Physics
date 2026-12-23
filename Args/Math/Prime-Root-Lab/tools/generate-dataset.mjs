@@ -54,23 +54,38 @@ function squareCandidate(value, prime) {
   };
 }
 
+// Exact integer arithmetic: a double holds only 15 to 17 significant digits.
+function integerSquareRoot(value) {
+  let root = 1n << BigInt(Math.ceil(value.toString(2).length / 2));
+  while (true) {
+    const next = (root + value / root) / 2n;
+    if (next >= root) return root;
+    root = next;
+  }
+}
+
+function scaledRoot(prime, decimals) {
+  return integerSquareRoot(BigInt(prime) * 10n ** BigInt(2 * decimals));
+}
+
 function stoppingRule(prime) {
-  const rootText = Math.sqrt(prime).toFixed(15);
-  const [whole, rawDigits] = rootText.split('.');
-  const digits = rawDigits.replace(/0+$/, '');
   const checks = [];
-  let keep = Math.min(MIN_DECIMALS, digits.length);
-  while (keep < digits.length) {
-    const next = Number(digits[keep]);
+  let keep = MIN_DECIMALS;
+  while (true) {
+    const next = Number(scaledRoot(prime, keep + 1) % 10n);
     const decision = next < 5 ? 'stop' : 'continue';
-    checks.push({ value: `${whole}.${digits.slice(0, keep)}`, next, decision });
+    checks.push({ value: scaledToDecimal(scaledRoot(prime, keep), keep), next, decision });
     if (decision === 'stop') break;
     keep += 1;
   }
+  const places = keep + 20;
+  const remainder = scaledRoot(prime, places) - scaledRoot(prime, keep) * 10n ** 20n;
+  const { value: approximation, next: nextDigit } = checks.at(-1);
   return {
-    sqrt: rootText,
-    approximation: `${whole}.${digits.slice(0, keep)}`,
-    nextDigit: keep < digits.length ? Number(digits[keep]) : null,
+    sqrt: scaledToDecimal((scaledRoot(prime, 16) + 5n) / 10n, 15),
+    approximation,
+    error: Number(scaledToDecimal(remainder, places)),
+    nextDigit,
     checks
   };
 }
@@ -81,7 +96,6 @@ function buildRecord(prime, version) {
   const tenthLow = (Math.floor(root * 10) / 10).toFixed(1);
   const tenthHigh = (Number(tenthLow) + 0.1).toFixed(1);
   const stop = stoppingRule(prime);
-  const error = root - Number(stop.approximation);
   return {
     schema: 1,
     version,
@@ -92,7 +106,7 @@ function buildRecord(prime, version) {
       sqrt: stop.sqrt,
       approximation: stop.approximation,
       decimals: stop.approximation.split('.')[1].length,
-      error: error.toPrecision(12)
+      error: stop.error.toPrecision(12)
     },
     bounds: { integer: [integerLow, integerLow + 1], tenth: [tenthLow, tenthHigh] },
     stop: { minimumDecimals: MIN_DECIMALS, nextDigit: stop.nextDigit, checks: stop.checks },
@@ -121,7 +135,7 @@ function nextPrime(candidate, knownPrimes) {
   }
 }
 
-const header = '# Prime Root Lab NDJSON v1\n# Un record JSON per riga. Formule, passaggi, metriche e timestamp sono persistenti.\n';
+const header = '# Prime Root Lab NDJSON v1\n# One JSON record per line. Formulas, steps, metrics and timestamps are persistent.\n';
 const file = fs.openSync(temporaryPath, 'w');
 let bytes = Buffer.byteLength(header);
 let version = 0;
@@ -176,7 +190,7 @@ for (const record of generatedRecords) {
   group.lastVersion = record.version;
   group.lastPrime = record.prime;
 }
-const timestampHeader = '# Prime Root Lab timestamp groups NDJSON v1\n# Un record per timestamp reale distinto.\n';
+const timestampHeader = '# Prime Root Lab timestamp groups NDJSON v1\n# One record per distinct real timestamp.\n';
 const timestampText = timestampHeader + [...timestampGroups.values()].map((group) => JSON.stringify(group)).join('\n') + '\n';
 fs.writeFileSync(timestampIndexPath, timestampText);
 

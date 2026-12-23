@@ -4,13 +4,15 @@ A static visual laboratory for studying prime square-root approximations through
 
 ## Data archive
 
-`data/prime-roots.txt` is the single source of prime data. It uses NDJSON with one JSON record per line. Each record preserves its version, prime number, timestamp, metrics, stopping rule, decompositions, products and comparisons.
+Every formula follows from the prime number alone, so the pages compute the archive in the browser instead of downloading it: 39,467 records, one for each prime from 7 to 473,159, with exact integer arithmetic (`BigInt`). Each record holds its version, prime number, timestamp, metrics, stopping rule, decompositions, products and comparisons.
 
-The distributed archive exceeds 52 MB and contains only complete consecutive mathematical records. The formula archive initially requests at most 1,000 records through HTTP byte ranges. The user can then load additional blocks from 1% to 25%, or explicitly load the complete archive. All visible metrics update from the loaded subset. `data/timestamp-groups.txt` groups records by their real millisecond timestamp.
+The timestamps of the original run are the only data that cannot be computed. `data/timestamp-groups.txt` keeps them in NDJSON, one line for each distinct millisecond with its first and last version. `prime-archive.js` reads this index and lists the primes for all the pages.
+
+The formula archive computes the first 1,000 records when it opens. The user can then add blocks from 1% to 25%, or the complete archive. All visible metrics update from the loaded subset. "Export full TXT" saves the complete archive as `prime-roots.txt` (52 MB, one JSON record per line), the file that earlier versions of this page used to download.
 
 ## Pages
 
-- `index.html` is the formula archive and TXT editor/export interface.
+- `index.html` is the formula archive, with TXT import and export.
 - `geometry.html` animates A-D classes and shows distributions, transitions, the Lemke Oliver-Soundararajan comparison and primes per decade.
 - `gw.html` is a declared 2D teaching analogy with a synthetic CBC carrier, interferometer, STFT, relative PSD/ASD, whitening, noise, glitches, audio, and an optional synchronized GW250114 reference video.
 - `search.html` rebuilds the ODW 4.1-4.3 search logic in JavaScript: colored noise, Welch PSD, whitening, matched filtering, H1-L1-V1 network coincidence, banded χ², reweighted SNR and empirical background.
@@ -31,9 +33,9 @@ All page and asset links are relative, so the project also works from a GitHub P
 
 ## Updating the prime archive
 
-The browser can read a TXT file but cannot overwrite a published GitHub Pages asset. The archive page can calculate the next full record in memory and export the updated NDJSON. Replace `data/prime-roots.txt` with the exported file before publishing.
+The archive page can calculate the next prime in memory, but it cannot overwrite a published GitHub Pages asset. Use "Export timestamp index" and replace `data/timestamp-groups.txt` with the exported file before publishing.
 
-To regenerate the dataset up to the configured threshold, run `node tools/generate-dataset.mjs` from the project directory.
+To build a new archive up to the configured size, run `node tools/generate-dataset.mjs` from the project directory. It writes a new `data/timestamp-groups.txt`, with new timestamps, and the full `data/prime-roots.txt`, which is only for local use.
 
 ## Mathematical rule
 

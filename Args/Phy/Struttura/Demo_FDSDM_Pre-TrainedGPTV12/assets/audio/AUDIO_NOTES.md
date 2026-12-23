@@ -2,7 +2,7 @@
 
 Imported audio from the provided archives and assigned by filename/role:
 
-- `qm_ambient_3d.mp3`: main first-person 3D chamber ambience from the QM prototype.
+- `qm_ambient_3d.mp3` (first-person 3D chamber ambience from the QM prototype) is no longer copied here: the same track is `Args/Phy/MQ/boss/audio/music_3d.mp3`.
 - `walk-concrete.mp3`: movement-only walking loop in FPS levels.
 - `glitch-transition.mp3`: 250 ms sliced glitch used for collisions, portal errors and transitions.
 - `library/menu-theme.mp3`: menu/world-select theme.

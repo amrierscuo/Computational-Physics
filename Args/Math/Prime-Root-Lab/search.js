@@ -220,12 +220,6 @@ function whiten(series, psd) {
   return real;
 }
 
-function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
 function matchedFilter(data, template, psd, bandCount) {
   const dataSpectrum = transform(data);
   const templateSpectrum = transform(template);
@@ -287,8 +281,8 @@ function matchedFilter(data, template, psd, bandCount) {
     if (time > 0.5 && time < DURATION - 0.5 && Math.abs(time - EVENT_TIME) > 0.45) backgroundIndices.push(index);
   }
   const noisePower = backgroundIndices.reduce((sum, index) => sum + zReal[index] ** 2 + zImaginary[index] ** 2, 0) / Math.max(1, backgroundIndices.length);
-  const noiseScale = Math.sqrt(Math.max(1e-30, noisePower));
-  const chiScale = Math.max(1e-30, median(backgroundIndices.map((index) => rawChi[index])));
+  const noiseScale = Math.sqrt(Math.max(1e-30, noisePower / 2));
+  const chiScale = noiseScale ** 2 * (2 * bandCount - 2);
   const snr = new Float64Array(N);
   const reducedChi = new Float64Array(N);
   const reweighted = new Float64Array(N);
