@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lorenz-96 and neural networks</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c1f23;--mu:#5d6670;--li:#e2e5e9;--ac:#1a5fb4;--sf:#f6f7f9}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e8eaed;--mu:#9aa4ae;--li:#2c3238;--ac:#8ab4f8;--sf:#1c2024}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:14px}
+a{color:var(--ac);text-underline-offset:3px}
+h1{font-size:30px;line-height:1.2;margin:28px 0 8px;font-weight:650}
+h2{font-size:19px;margin:36px 0 8px;font-weight:650}
+.lead{color:var(--mu);margin:0 0 8px;max-width:62ch}
+ul.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--li)}
+ul.list li{padding:12px 0;border-bottom:1px solid var(--li)}
+ul.list small{display:block;color:var(--mu);font-size:14px}
+.lang button{border:0;background:none;color:var(--mu);font:inherit;padding:8px;min-width:40px;cursor:pointer}
+.lang button[aria-pressed=true]{color:var(--fg);font-weight:650}
+figure{margin:20px 0}figure img{display:block;width:100%;height:auto;border:1px solid var(--li);border-radius:6px;background:#fff}
+figcaption{color:var(--mu);font-size:14px;margin-top:6px}
+.tab{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--li);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}th{color:var(--mu);font-weight:550}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><a href="../Phy.html">← Physics</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="it" aria-pressed="false">IT</button></div></div>
+<h1>Lorenz-96 and neural networks</h1>
+<p class="lead">Can a small neural network imitate a chaotic system? Project D of the FERS Summer School 2026, on the Lorenz-63 and Lorenz-96 models.</p>
+<ul class="list">
+<li><a href="showroom/index.html">3D showroom</a><small>Walk around the results: physics and networks side by side.</small></li>
+<li><a href="https://github.com/amrierscuo/Computational-Physics/blob/main/Args/Phy/Lorenz96/notebooks/lorenz96ReportV4.ipynb">Report notebook</a><small>Rebuilds data, models and checks from start to finish.</small></li>
+<li><a href="https://github.com/amrierscuo/Computational-Physics/tree/main/Args/Phy/Lorenz96">Code, data and models</a><small>Scripts numbered in the order they run.</small></li>
+</ul>
+<h2>What came out</h2>
+<p>The network that knows the variables sit on a ring (a periodic CNN) makes much smaller errors than a plain one (MLP), and its forecasts stay bounded.</p>
+<div class="tab"><table>
+<thead><tr><th>Lorenz-96</th><th>MLP</th><th>CNN</th></tr></thead>
+<tbody>
+<tr><td>One-step error (MSE)</td><td>0.110</td><td>0.0025</td></tr>
+<tr><td>One-step error, learning the change</td><td>0.020</td><td>0.00016</td></tr>
+<tr><td>Forecast error at time 10 (RMSE)</td><td>27.7</td><td>6.3</td></tr>
+<tr><td>Largest Lyapunov exponent (reference 1.68)</td><td>−0.03</td><td>2.22</td></tr>
+</tbody></table></div>
+<figure><img src="figures/l96_mlp_vs_cnn_rollout_rmse.png" width="960" height="720" loading="lazy" alt="Forecast error over time: the MLP keeps growing, the CNN levels off"><figcaption>Forecast error over time. Within two time units both have lost the exact path, as expected from chaos, but the CNN stays in a realistic range.</figcaption></figure>
+<figure><img src="final_results/01_final_figures/03_l96_spacetime_physical_v2.png" width="1815" height="981" loading="lazy" alt="Lorenz-96 simulated by the equations: values along the ring over time"><figcaption>The system to imitate: 40 variables on a ring, moving in time.</figcaption></figure>
+</main>
+<script id="cp-i18n-data" type="application/json">{"source":"en","target":"it","texts":{"← Physics":"← Fisica","Lorenz-96 and neural networks":"Lorenz-96 e reti neurali","Can a small neural network imitate a chaotic system? Project D of the FERS Summer School 2026, on the Lorenz-63 and Lorenz-96 models.":"Una piccola rete neurale può imitare un sistema caotico? Progetto D della FERS Summer School 2026, sui modelli Lorenz-63 e Lorenz-96.","3D showroom":"Sala 3D","Walk around the results: physics and networks side by side.":"Si cammina fra i risultati: fisica e reti fianco a fianco.","Report notebook":"Notebook della relazione","Rebuilds data, models and checks from start to finish.":"Ricostruisce dati, modelli e verifiche dall'inizio alla fine.","Code, data and models":"Codice, dati e modelli","Scripts numbered in the order they run.":"Script numerati nell'ordine in cui si eseguono.","What came out":"Che cosa è venuto fuori","The network that knows the variables sit on a ring (a periodic CNN) makes much smaller errors than a plain one (MLP), and its forecasts stay bounded.":"La rete che sa che le variabili stanno su un anello (una CNN periodica) sbaglia molto meno di una semplice (MLP), e le sue previsioni restano limitate.","One-step error (MSE)":"Errore a un passo (MSE)","One-step error, learning the change":"Errore a un passo, imparando la variazione","Forecast error at time 10 (RMSE)":"Errore della previsione al tempo 10 (RMSE)","Largest Lyapunov exponent (reference 1.68)":"Massimo esponente di Lyapunov (riferimento 1.68)","Forecast error over time. Within two time units both have lost the exact path, as expected from chaos, but the CNN stays in a realistic range.":"Errore della previsione nel tempo. Entro due unità di tempo entrambe hanno perso il percorso esatto, come ci si aspetta dal caos, ma la CNN resta in un intervallo realistico.","The system to imitate: 40 variables on a ring, moving in time.":"Il sistema da imitare: 40 variabili su un anello, che cambiano nel tempo."},"attrs":{"Forecast error over time: the MLP keeps growing, the CNN levels off":"Errore della previsione nel tempo: la MLP continua a crescere, la CNN si assesta","Lorenz-96 simulated by the equations: values along the ring over time":"Lorenz-96 simulato con le equazioni: valori lungo l'anello nel tempo"},"title":{"en":"Lorenz-96 and neural networks","it":"Lorenz-96 e reti neurali"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
+  const storageKey = 'cp-language-v1';
+  let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source;
+  document.documentElement.lang = lang;
+  const targetActive = lang === data.target;
+  const trimParts = value => {
+    const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return match ? match.slice(1) : ['', String(value), ''];
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const parent = node.parentElement;
+    if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return;
+    const [prefix, core, suffix] = trimParts(node.nodeValue);
+    const translated = data.texts[core];
+    if(targetActive && translated) node.nodeValue = prefix + translated + suffix;
+  });
+  document.querySelectorAll('*').forEach(element => {
+    if(element.closest('[data-i18n-skip]')) return;
+    ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => {
+      if(!element.hasAttribute(attr)) return;
+      const original = element.getAttribute(attr);
+      const translated = data.attrs[original];
+      if(targetActive && translated) element.setAttribute(attr, translated);
+    });
+  });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => {
+    const active = button.dataset.language === lang;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.addEventListener('click', () => {
+      const next = button.dataset.language;
+      if(next === lang) return;
+      try { localStorage.setItem(storageKey, next); } catch(error) {}
+      location.reload();
+    });
+  });
+  window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>

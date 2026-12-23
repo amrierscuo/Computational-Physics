@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meccanica Quantistica (MQ)</title>
+
+  <!-- Font (più veloce con preconnect) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --brown: #4b2e1e;
+      --brown-dark: #1f1f1f;
+      --accent: #a70e00;
+
+      --paper: rgba(255, 255, 255, 0.88);
+      --paper-2: rgba(255, 255, 255, 0.78);
+      --shadow: 0 12px 32px rgba(0,0,0,0.25);
+      --shadow-soft: 0 8px 18px rgba(0,0,0,0.18);
+
+      --maxw: 1100px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Roboto", Arial, sans-serif;
+      color: #2b2b2b;
+
+      /* Texture legno: la tieni */
+      background: url('img/texture_legno_hd.jpg') repeat center center fixed;
+      background-size: 200px 200px;
+    }
+
+    /* Su mobile il fixed background a volte è pesante: lo rendiamo scroll */
+    @media (max-width: 720px) {
+      body { background-attachment: scroll; }
+    }
+
+    header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+
+      box-shadow: 0 2px 14px rgba(0,0,0,0.18);
+    }
+
+    .header-inner{
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0.9rem 1rem;
+
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    h1{
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--brown);
+      letter-spacing: 0.2px;
+    }
+
+    .header-actions{
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn{
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+
+      padding: 0.62rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 700;
+      text-decoration: none;
+
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+      box-shadow: var(--shadow-soft);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
+    }
+
+    .btn:active{ transform: translateY(1px); }
+
+    .btn-primary{
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover{
+      background: #8f0c00;
+    }
+
+    .btn-secondary{
+      background: #ffffff;
+      color: var(--brown);
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .btn-secondary:hover{
+      background: rgba(255,255,255,0.92);
+    }
+
+    .btn-ghost{
+      background: rgba(255,255,255,0.65);
+      color: var(--brown);
+      border: 1px solid rgba(0,0,0,0.10);
+    }
+    .btn-ghost:hover{
+      background: rgba(255,255,255,0.9);
+    }
+
+    main{
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 6.8rem 1rem 2.2rem;
+    }
+
+    .card{
+      background: var(--paper);
+      border-radius: 18px;
+      padding: 1.2rem 1.15rem;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(0,0,0,0.06);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .lead{
+      margin: 0 0 1rem 0;
+      line-height: 1.45;
+      font-size: 1.02rem;
+    }
+
+    .controls{
+      display: grid;
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    .toggle-row{
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .toggle-row input{
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pdf-warning{
+      background: rgba(167, 14, 0, 0.08);
+      border: 1px solid rgba(167, 14, 0, 0.18);
+      color: #3a1c12;
+      padding: 0.75rem 0.9rem;
+      border-radius: 14px;
+      line-height: 1.35;
+    }
+
+    .load-controls{
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .status{
+      font-weight: 700;
+      color: #3a3a3a;
+      padding: 0.6rem 0.85rem;
+      border-radius: 14px;
+      background: var(--paper-2);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .image-gallery{
+      margin-top: 1.3rem;
+      display: grid;
+      gap: 0.95rem;
+    }
+
+    .img-row{
+      position: relative;
+      background: var(--paper);
+      border-radius: 18px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(0,0,0,0.06);
+      overflow: hidden;
+      padding: 0.55rem;
+    }
+
+    .page-img{
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .show-file-label{
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+
+      display: none;
+      padding: 0.28rem 0.55rem;
+      border-radius: 999px;
+
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    body.show-files .show-file-label{ display: inline-flex; }
+
+    footer{
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 1.8rem 1rem 2.2rem;
+      text-align: center;
+      color: rgba(0,0,0,0.65);
+    }
+
+    footer a{
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    footer a:hover{ text-decoration: underline; }
+  
+.language-switch{
+  position:static;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+</head>
+
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Meccanica Quantistica (MQ)</h1>
+      <div class="header-actions">
+    <div class="language-switch" data-i18n-skip="true" role="group" aria-label="Lingua / Language">
+      <button data-language="it" type="button" aria-pressed="false">ITA</button>
+      <button data-language="en" type="button" aria-pressed="false">ENG</button>
+    </div>
+        <a href="https://github.com/amrierscuo/Computational-Physics/raw/main/Args/Phy/MQ/pdf/FisicaTeoricaMeccanicaQuantistica_compresso.pdf" class="btn btn-primary" download>
+          Scarica il PDF (51 MB)
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <p class="lead">
+        Qui sotto trovi le pagine in immagini come anteprima.
+        Per evitare che il sito rallenti (e che il download del PDF parta tardi),
+        le immagini vengono caricate <b>solo cliccando il button "carica altre", qui sotto</b>.
+      </p>
+
+      <div class="controls">
+        <div class="toggle-row">
+          <label for="show-files-toggle">Mostra nome file:</label>
+          <input type="checkbox" id="show-files-toggle" />
+        </div>
+
+        <div class="pdf-warning">
+          Il PDF è scaricabile e in genere è più completo delle immagini (alcune pagine potrebbero mancare qui).
+          Suggerimento: scarica prima il PDF, poi (se vuoi) carica le immagini.
+        </div>
+
+        <div class="load-controls">
+          <button id="load-first" class="btn btn-secondary" type="button">
+            Carica immagini
+          </button>
+
+          <button id="load-more" class="btn btn-secondary" type="button" style="display:none;">
+            Carica altre
+          </button>
+
+          <button id="load-all" class="btn btn-ghost" type="button" style="display:none;">
+            Carica tutte
+          </button>
+        </div>
+
+        <div class="status" id="status" aria-live="polite">
+          Nessuna immagine caricata.
+        </div>
+      </div>
+    </section>
+
+    <section class="image-gallery" id="gallery" aria-label="Galleria immagini"></section>
+  </main>
+
+  <footer>
+    Torna all'<a href="https://amrierscuo.github.io/Computational-Physics/Args/Phy/Phy.html">Indice Principale</a>
+  </footer>
+
+  
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Meccanica Quantistica (MQ)":"Quantum Mechanics (MQ)","Qui sotto trovi le pagine in immagini come anteprima.\n        Per evitare che il sito rallenti (e che il download del PDF parta tardi),\n        le immagini vengono caricate":"Below you will find the pages in images as a preview. To prevent the site from slowing down (and the download of the PDF leaves late), the images are loaded","solo cliccando il button \"carica altre\", qui sotto":"just clicking on the button \"download others,\" below","Mostra nome file:":"Show filename:","Il PDF è scaricabile e in genere è più completo delle immagini (alcune pagine potrebbero mancare qui).\n          Suggerimento: scarica prima il PDF, poi (se vuoi) carica le immagini.":"The PDF is downloadable and is usually more complete than the images (some pages may be missing here). Tip: Download the PDF first, then (if you want) upload the images.","Carica immagini":"Load Images","Carica altre":"Load Other","Carica tutte":"Load all","Nessuna immagine caricata.":"No images uploaded.","Torna all'":"Go back to the","Indice Principale":"Main Index","Scarica il PDF (51 MB)":"Download the PDF (51 MB)"},"attrs":{"Galleria immagini":"Image Gallery"},"title":{"it":"Meccanica Quantistica (MQ)","en":"Quantum Mechanics (MQ)"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
+  const storageKey = 'cp-language-v1';
+  let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source;
+  document.documentElement.lang = lang;
+  const targetActive = lang === data.target;
+  const trimParts = value => {
+    const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return match ? match.slice(1) : ['', String(value), ''];
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const parent = node.parentElement;
+    if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return;
+    const [prefix, core, suffix] = trimParts(node.nodeValue);
+    const translated = data.texts[core];
+    if(targetActive && translated) node.nodeValue = prefix + translated + suffix;
+  });
+  document.querySelectorAll('*').forEach(element => {
+    if(element.closest('[data-i18n-skip]')) return;
+    ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => {
+      if(!element.hasAttribute(attr)) return;
+      const original = element.getAttribute(attr);
+      const translated = data.attrs[original];
+      if(targetActive && translated) element.setAttribute(attr, translated);
+    });
+  });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => {
+    const active = button.dataset.language === lang;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.addEventListener('click', () => {
+      const next = button.dataset.language;
+      if(next === lang) return;
+      try { localStorage.setItem(storageKey, next); } catch(error) {}
+      location.reload();
+    });
+  });
+  window.CP_LANGUAGE = lang;
+})();
+</script>
+<script>
+    // ====== CONFIG ======
+    const NUM_IMAGES = 249;   // totale immagini
+    const BATCH = 25;         // quante immagini caricare per click
+
+    // ====== STATE ======
+    let nextIndex = 1;
+
+    // ====== ELEMENTI ======
+    const gallery = document.getElementById('gallery');
+    const statusEl = document.getElementById('status');
+
+    const btnFirst = document.getElementById('load-first');
+    const btnMore  = document.getElementById('load-more');
+    const btnAll   = document.getElementById('load-all');
+
+    // etichetta coerente col totale
+    btnFirst.textContent = `Carica immagini (${NUM_IMAGES})`;
+
+    function updateStatus() {
+      const loaded = nextIndex - 1;
+      if (loaded <= 0) {
+        statusEl.textContent = "Nessuna immagine caricata.";
+        return;
+      }
+      statusEl.textContent = `Immagini caricate: ${loaded} / ${NUM_IMAGES}`;
+    }
+
+    function updateButtons() {
+      const remaining = NUM_IMAGES - (nextIndex - 1);
+
+      if (nextIndex > NUM_IMAGES) {
+        btnMore.style.display = "none";
+        btnAll.style.display = "none";
+        return;
+      }
+
+      btnMore.textContent = `Carica altre (${remaining} rimaste)`;
+      btnMore.style.display = "inline-flex";
+      btnAll.style.display  = "inline-flex";
+    }
+
+    function createRow(i) {
+      const row = document.createElement('div');
+      row.className = "img-row";
+
+      const img = document.createElement('img');
+      img.className = "page-img";
+      img.src = `img/${i}.webp`;
+      img.alt = `Pagina ${i}`;
+
+      // performance: non dare priorità alle immagini
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.fetchPriority = "low";
+
+      const label = document.createElement('span');
+      label.className = "show-file-label";
+      label.textContent = `${i}.webp`;
+
+      row.appendChild(img);
+      row.appendChild(label);
+      return row;
+    }
+
+    function addBatch(count = BATCH) {
+      const frag = document.createDocumentFragment();
+
+      for (let k = 0; k < count && nextIndex <= NUM_IMAGES; k++, nextIndex++) {
+        frag.appendChild(createRow(nextIndex));
+      }
+
+      gallery.appendChild(frag);
+      updateStatus();
+      updateButtons();
+    }
+
+    // ====== EVENTI ======
+    btnFirst.addEventListener('click', () => {
+      btnFirst.style.display = "none";
+      addBatch(BATCH);
+    });
+
+    btnMore.addEventListener('click', () => addBatch(BATCH));
+
+    btnAll.addEventListener('click', () => {
+      btnAll.disabled = true;
+      btnMore.disabled = true;
+
+      // Carica tutto a piccoli blocchi "quando il browser è libero"
+      const CHUNK = 20;
+
+      function pump() {
+        if (nextIndex <= NUM_IMAGES) {
+          addBatch(CHUNK);
+
+          if ('requestIdleCallback' in window) {
+            requestIdleCallback(pump, { timeout: 500 });
+          } else {
+            setTimeout(pump, 0);
+          }
+        } else {
+          btnAll.style.display = "none";
+          btnMore.style.display = "none";
+        }
+      }
+
+      pump();
+    });
+
+    document.getElementById('show-files-toggle').addEventListener('change', (e) => {
+      document.body.classList.toggle('show-files', e.target.checked);
+    });
+
+    // init
+    updateStatus();
+  </script>
+</body>
+</html>

@@ -1,13 +1,13 @@
 S2Cells 
 https://amrierscuo.github.io/Computational-Physics/Args/Math/Fractals/S2cells/globe_levels.html
 
-https://amrierscuo.github.io/Computational-Physics/Args/Phy/PhI/FI.html
+https://amrierscuo.github.io/Computational-Physics/Args/Phy/PhI/index.html
 
-https://amrierscuo.github.io/Computational-Physics/Args/Phy/PhII/FII.html 
+https://amrierscuo.github.io/Computational-Physics/Args/Phy/PhII/index.html 
 
-https://amrierscuo.github.io/Computational-Physics/Args/Phy/MQ/1mq.html
+https://amrierscuo.github.io/Computational-Physics/Args/Phy/MQ/index.html
 
-https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/FDSDM.html
+https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/index.html
 
 git --version,
 https://git-scm.com/downloads/win,

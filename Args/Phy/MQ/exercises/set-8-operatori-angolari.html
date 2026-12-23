@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Set 8 - Operatori angolari in coordinate sferiche</title>
+
+  <!-- MathJax (per formule LaTeX) -->
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(','\\)'], ['$', '$']] },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root{
+      --bg: #0b1220;
+      --panel: rgba(255,255,255,0.06);
+      --panel-2: rgba(255,255,255,0.10);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.70);
+      --accent: #64b5ff;
+      --accent-2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --shadow: 0 12px 35px rgba(0,0,0,0.35);
+      --border: 1px solid rgba(255,255,255,0.12);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 15% 20%, rgba(100,181,255,0.18), transparent 60%),
+        radial-gradient(900px 600px at 85% 15%, rgba(167,139,250,0.20), transparent 55%),
+        radial-gradient(900px 700px at 70% 90%, rgba(52,211,153,0.12), transparent 60%),
+        var(--bg);
+      line-height: 1.65;
+    }
+
+    a{ color: var(--accent); text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+
+    .wrap{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 26px 18px 60px;
+    }
+
+    /* Header */
+    .hero{
+      border: var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(100,181,255,0.16), rgba(167,139,250,0.12));
+      box-shadow: var(--shadow);
+      padding: 22px 20px;
+      overflow: hidden;
+      position: relative;
+    }
+    .hero::after{
+      content:"";
+      position:absolute;
+      right:-120px; top:-120px;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle at 30% 30%, rgba(100,181,255,0.35), transparent 60%);
+      filter: blur(2px);
+      transform: rotate(15deg);
+      pointer-events:none;
+    }
+    .hero h1{
+      margin: 0 0 6px;
+      font-size: 1.9rem;
+      letter-spacing: 0.2px;
+    }
+    .hero p{
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 78ch;
+    }
+
+    .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .pillrow{
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .pill strong{ color: var(--text); font-weight: 700; }
+
+    /* Cards */
+    .card{
+      margin-top: 18px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.05);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card header{
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card header h2{
+      margin:0;
+      font-size: 1.15rem;
+    }
+    .badge{
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.18);
+      color: rgba(255,255,255,0.85);
+      white-space: nowrap;
+    }
+    .card .content{
+      padding: 16px;
+    }
+
+    /* Details */
+    details{
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      background: rgba(0,0,0,0.18);
+      overflow:hidden;
+      margin: 12px 0;
+    }
+    details > summary{
+      cursor:pointer;
+      padding: 12px 14px;
+      list-style:none;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      color: rgba(255,255,255,0.92);
+      user-select:none;
+      background: rgba(255,255,255,0.06);
+    }
+    details > summary::-webkit-details-marker{ display:none; }
+    details > summary .tag{
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.72);
+    }
+    details .inner{
+      padding: 14px;
+      color: rgba(255,255,255,0.88);
+    }
+
+    /* Typography helpers */
+    .u{ text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    .b{ font-weight: 800; color: #ffffff; }
+    .hl{
+      padding: 2px 6px;
+      border-radius: 10px;
+      background: rgba(100,181,255,0.14);
+      border: 1px solid rgba(100,181,255,0.25);
+      display:inline-block;
+    }
+    .note{
+      border-left: 4px solid rgba(251,191,36,0.9);
+      background: rgba(251,191,36,0.10);
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: rgba(255,255,255,0.88);
+      margin: 10px 0;
+    }
+    .ok{
+      border-left: 4px solid rgba(52,211,153,0.9);
+      background: rgba(52,211,153,0.10);
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: rgba(255,255,255,0.90);
+      margin: 10px 0;
+    }
+    .danger{
+      border-left: 4px solid rgba(251,113,133,0.9);
+      background: rgba(251,113,133,0.10);
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: rgba(255,255,255,0.90);
+      margin: 10px 0;
+    }
+    .mono{
+      font-family: var(--mono);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      overflow-x:auto;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 880px){
+      .grid.two{ grid-template-columns: 1fr 1fr; }
+    }
+
+    ol li{ margin: 6px 0; }
+    ul li{ margin: 6px 0; }
+
+    footer{
+      margin-top: 26px;
+      color: rgba(255,255,255,0.55);
+      text-align:center;
+      font-size: 0.92rem;
+    }
+
+    .toc{
+      margin-top: 14px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    .toc a{
+      display:inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: var(--border);
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.86);
+      font-size: 0.93rem;
+      text-decoration:none;
+    }
+    .toc a:hover{
+      background: rgba(255,255,255,0.10);
+      text-decoration:none;
+    }
+  
+.language-switch{
+  position:fixed;
+  bottom:14px;
+  left:14px;
+  z-index:3000;
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:4px;
+  border:1px solid rgba(125,211,252,.35);
+  border-radius:999px;
+  background:rgba(16,24,41,.78);
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
+}
+.language-switch button{
+  cursor:pointer;
+  border:0;
+  border-radius:999px;
+  padding:7px 10px;
+  background:transparent;
+  color:var(--muted,#dbeafe);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+.language-switch button:hover{color:var(--text,#fff)}
+.language-switch button.is-active{
+  color:#07111f;
+  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
+}
+
+</style>
+<style id="cp-formula-fit">
+.steps>*,.grid>*,.layout>*,main>*,.lecture-grid>*,.observation-list>*,.lecture-step>*,.lecture-example>*{min-width:0}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
+@media(max-width:700px){mjx-container[display="true"]{padding-bottom:8px} mjx-container:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;scrollbar-width:none}}
+</style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <div class="topbar">
+      <div class="pillrow">
+        <span class="pill">📌 <strong>Set 8</strong> - Operatori angolari</span>
+        <span class="pill">🧭 Coordinate sferiche: \((r,\theta,\varphi)\)</span>
+        <span class="pill">🧠 Focus: \(L_z, L_\pm, L^2\), matrici \(l=2\), misure</span>
+      </div>
+      <div class="pillrow">
+        <a class="pill" href="../index.html#esercizi-set">← Torna ai Set</a>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1>Set 8 - Operatori angolari in coordinate sferiche</h1>
+      <p>
+        In questa pagina trovi <span class="b">testo + soluzioni complete</span> (con passaggi elementari inclusi) su:
+        <span class="hl">forme differenziali di \(L_z, L_\pm, L^2\)</span>,
+        <span class="hl">matrici per \(l=2\)</span>,
+        <span class="hl">probabilità e valori medi</span>,
+        <span class="hl">decomposizione su armoniche sferiche</span>.
+      </p>
+
+      <div class="toc">
+        <a href="#es1">Esercizio 1</a>
+        <a href="#es2">Esercizio 2</a>
+        <a href="#es3">Esercizio 3</a>
+        <a href="#es4">Esercizio 4</a>
+      </div>
+    </div>
+
+    <!-- ===================== ES 1 ===================== -->
+    <section id="es1" class="card">
+      <header>
+        <h2>1) Operatori \(L_z\), \(L_\pm\), \(L^2\) in coordinate sferiche</h2>
+        <span class="badge">Set 8 - Esercizio 1</span>
+      
+    <div class="language-switch" data-i18n-skip="true" role="group" aria-label="Lingua / Language">
+      <button data-language="it" type="button" aria-pressed="false">ITA</button>
+      <button data-language="en" type="button" aria-pressed="false">ENG</button>
+    </div>
+</header>
+      <div class="content">
+
+        <details open>
+          <summary>
+            <span class="b">Testo</span>
+            <span class="tag">Determinare \(L_z, L_\pm, L^2\) in coordinate polari sferiche</span>
+          </summary>
+          <div class="inner">
+            <p>
+              <span class="b">Si determinino le espressioni</span> degli operatori
+              \(L_z\), \(L_\pm\) e \(L^2\) in coordinate polari sferiche.
+            </p>
+          </div>
+        </details>
+
+        <details open>
+          <summary>
+            <span class="b">Soluzione (passo-passo)</span>
+            <span class="tag">Forme differenziali standard</span>
+          </summary>
+          <div class="inner">
+
+            <div class="note">
+              Convenzione: uso \(\varphi\) come angolo azimutale (spesso scritto \(\phi\)).
+            </div>
+
+            <ol>
+              <li>
+                <span class="b">Punto di partenza:</span> in rappresentazione delle coordinate,
+                \[
+                  \mathbf{L} = \mathbf{r}\times\mathbf{p}, \qquad \mathbf{p}=-i\hbar\nabla.
+                \]
+                Quindi
+                \[
+                  \mathbf{L} = -i\hbar\,(\mathbf{r}\times\nabla).
+                \]
+              </li>
+
+              <li>
+                <span class="b u">Operatore \(L_z\).</span><br/>
+                In coordinate sferiche, l’operatore associato alla rotazione attorno a \(z\) è la derivata rispetto a \(\varphi\):
+                \[
+                  \boxed{\,L_z = -i\hbar\,\frac{\partial}{\partial\varphi}\,}.
+                \]
+                (È coerente con \(L_z\,Y_{\ell m}=\hbar m\,Y_{\ell m}\), perché \(Y_{\ell m}\propto e^{im\varphi}\).)
+              </li>
+
+              <li>
+                <span class="b u">Operatori di salita/discesa \(L_\pm\).</span><br/>
+                Definizione:
+                \[
+                  L_\pm = L_x \pm i L_y.
+                \]
+                La forma differenziale (standard) in coordinate sferiche è:
+                \[
+                  \boxed{
+                  \,L_\pm
+                  = \hbar\,e^{\pm i\varphi}
+                  \left(
+                    \pm\frac{\partial}{\partial\theta}
+                    + i\cot\theta\,\frac{\partial}{\partial\varphi}
+                  \right)\, }.
+                \]
+                Controllo di consistenza: agiscono come “alza/abbassa” su \(m\):
+                \[
+                  L_\pm\,|\ell,m\rangle
+                  = \hbar\sqrt{\ell(\ell+1)-m(m\pm 1)}\,|\ell,m\pm 1\rangle.
+                \]
+              </li>
+
+              <li>
+                <span class="b u">Operatore \(L^2\).</span><br/>
+                L’operatore \(L^2\) coincide con \(-\hbar^2\) volte il “pezzo angolare” del Laplaciano.
+                La forma differenziale è:
+                \[
+                  \boxed{
+                  \,L^2
+                  = -\hbar^2\left[
+                    \frac{1}{\sin\theta}\frac{\partial}{\partial\theta}
+                    \left(\sin\theta\,\frac{\partial}{\partial\theta}\right)
+                    +\frac{1}{\sin^2\theta}\frac{\partial^2}{\partial\varphi^2}
+                  \right]\, }.
+                \]
+              </li>
+            </ol>
+
+            <div class="ok">
+              <span class="b">Risultato finale:</span><br/>
+              \[
+                L_z=-i\hbar\,\partial_\varphi,\qquad
+                L_\pm=\hbar e^{\pm i\varphi}\left(\pm\partial_\theta+i\cot\theta\,\partial_\varphi\right),\qquad
+                L^2=-\hbar^2\left[\frac{1}{\sin\theta}\partial_\theta(\sin\theta\,\partial_\theta)+\frac{1}{\sin^2\theta}\partial_\varphi^2\right].
+              \]
+            </div>
+
+          </div>
+        </details>
+
+      </div>
+    </section>
+
+    <!-- ===================== ES 2 ===================== -->
+    <section id="es2" class="card">
+      <header>
+        <h2>2) Matrici di \(L^2, L_z, L_x, L_y\) per \(l=2\)</h2>
+        <span class="badge">Set 8 - Esercizio 2</span>
+      </header>
+      <div class="content">
+
+        <details open>
+          <summary>
+            <span class="b">Testo</span>
+            <span class="tag">Costruire le matrici usando \(L_\pm|\ell m\rangle\)</span>
+          </summary>
+          <div class="inner">
+            <p>
+              Usando la relazione
+              \[
+                L_\pm|\ell m\rangle = c_\pm(\ell,m)\,|\ell,m\pm1\rangle,\qquad
+                c_\pm(\ell,m)=\hbar\sqrt{\ell(\ell+1)-m(m\pm1)},
+              \]
+              dove \(|\ell m\rangle\) sono autostati comuni di \(L^2\) ed \(L_z\),
+              determinare le rappresentazioni matriciali per \(L^2\), \(L_z\), \(L_x\), \(L_y\)
+              relative agli stati con \(\ell=2\).
+            </p>
+          </div>
+        </details>
+
+        <details open>
+          <summary>
+            <span class="b">Soluzione (super dettagliata)</span>
+            <span class="tag">Base ordinata: \(m=2,1,0,-1,-2\)</span>
+          </summary>
+          <div class="inner">
+
+            <div class="note">
+              <span class="b">Scelta della base (importantissima):</span><br/>
+              userò l’ordine
+              \[
+                \bigl\{|2,2\rangle,\ |2,1\rangle,\ |2,0\rangle,\ |2,-1\rangle,\ |2,-2\rangle\bigr\}.
+              \]
+              Quindi le matrici saranno \(5\times5\).
+            </div>
+
+            <ol>
+              <li>
+                <span class="b u">Matrice di \(L^2\).</span><br/>
+                Poiché \(L^2|\ell m\rangle=\hbar^2\ell(\ell+1)|\ell m\rangle\), con \(\ell=2\):
+                \[
+                  \ell(\ell+1)=2\cdot 3=6 \quad \Rightarrow\quad
+                  L^2 = 6\hbar^2\,\mathbb{I}_5.
+                \]
+                Quindi:
+                \[
+                \boxed{
+                L^2=6\hbar^2
+                \begin{pmatrix}
+                1&0&0&0&0\\
+                0&1&0&0&0\\
+                0&0&1&0&0\\
+                0&0&0&1&0\\
+                0&0&0&0&1
+                \end{pmatrix}}
+                \]
+              </li>
+
+              <li>
+                <span class="b u">Matrice di \(L_z\).</span><br/>
+                \(L_z|2,m\rangle=\hbar m|2,m\rangle\). In base ordinata \((2,1,0,-1,-2)\):
+                \[
+                \boxed{
+                L_z=\hbar
+                \begin{pmatrix}
+                2&0&0&0&0\\
+                0&1&0&0&0\\
+                0&0&0&0&0\\
+                0&0&0&-1&0\\
+                0&0&0&0&-2
+                \end{pmatrix}}
+                \]
+              </li>
+
+              <li>
+                <span class="b u">Costruiamo \(L_+\).</span><br/>
+                Formula:
+                \[
+                  L_+|2,m\rangle=\hbar\sqrt{6-m(m+1)}\,|2,m+1\rangle.
+                \]
+                Calcolo “banale” dei coefficienti (uno per uno):
+                <ul>
+                  <li>
+                    Per \(m=-2\): \(6-m(m+1)=6-(-2)(-1)=6-2=4\), \(\sqrt{4}=2\). Quindi coefficiente \(2\hbar\).
+                  </li>
+                  <li>
+                    Per \(m=-1\): \(6-(-1)\cdot0=6-0=6\), \(\sqrt{6}\). Quindi coefficiente \(\sqrt{6}\hbar\).
+                  </li>
+                  <li>
+                    Per \(m=0\): \(6-0\cdot1=6\), \(\sqrt{6}\hbar\).
+                  </li>
+                  <li>
+                    Per \(m=1\): \(6-1\cdot2=6-2=4\), \(\sqrt{4}=2\), coefficiente \(2\hbar\).
+                  </li>
+                </ul>
+
+                In matrice (colonna = stato iniziale, riga = stato finale):
+                \[
+                \boxed{
+                L_+ =
+                \begin{pmatrix}
+                0 & 2\hbar & 0 & 0 & 0\\
+                0 & 0 & \sqrt{6}\hbar & 0 & 0\\
+                0 & 0 & 0 & \sqrt{6}\hbar & 0\\
+                0 & 0 & 0 & 0 & 2\hbar\\
+                0 & 0 & 0 & 0 & 0
+                \end{pmatrix}}
+                \]
+              </li>
+
+              <li>
+                <span class="b u">\(L_-\) è l’aggiunto hermitiano di \(L_+\).</span><br/>
+                Quindi:
+                \[
+                \boxed{
+                L_- =
+                \begin{pmatrix}
+                0 & 0 & 0 & 0 & 0\\
+                2\hbar & 0 & 0 & 0 & 0\\
+                0 & \sqrt{6}\hbar & 0 & 0 & 0\\
+                0 & 0 & \sqrt{6}\hbar & 0 & 0\\
+                0 & 0 & 0 & 2\hbar & 0
+                \end{pmatrix}}
+                \]
+              </li>
+
+              <li>
+                <span class="b u">Infine \(L_x\) e \(L_y\).</span><br/>
+                \[
+                  L_x=\frac{L_+ + L_-}{2},\qquad
+                  L_y=\frac{L_+ - L_-}{2i}.
+                \]
+
+                <p class="note">
+                  Esempio di conto “banale”: se in \(L_+\) compare \(2\hbar\) fuori diagonale, allora in \(L_x\)
+                  comparirà \((2\hbar)/2 = \hbar\).<br/>
+                  Se compare \(\sqrt{6}\hbar\), allora in \(L_x\) compare \((\sqrt{6}\hbar)/2 = (\sqrt{6}/2)\hbar\).
+                </p>
+
+                \[
+                \boxed{
+                L_x=
+                \begin{pmatrix}
+                0 & \hbar & 0 & 0 & 0\\
+                \hbar & 0 & \frac{\sqrt6}{2}\hbar & 0 & 0\\
+                0 & \frac{\sqrt6}{2}\hbar & 0 & \frac{\sqrt6}{2}\hbar & 0\\
+                0 & 0 & \frac{\sqrt6}{2}\hbar & 0 & \hbar\\
+                0 & 0 & 0 & \hbar & 0
+                \end{pmatrix}}
+                \]
+
+                \[
+                \boxed{
+                L_y=
+                \begin{pmatrix}
+                0 & -i\hbar & 0 & 0 & 0\\
+                i\hbar & 0 & -i\frac{\sqrt6}{2}\hbar & 0 & 0\\
+                0 & i\frac{\sqrt6}{2}\hbar & 0 & -i\frac{\sqrt6}{2}\hbar & 0\\
+                0 & 0 & i\frac{\sqrt6}{2}\hbar & 0 & -i\hbar\\
+                0 & 0 & 0 & i\hbar & 0
+                \end{pmatrix}}
+                \]
+              </li>
+            </ol>
+
+            <div class="ok">
+              <span class="b">Check veloce:</span> \(L_x\) e \(L_y\) sono hermitiani (come devono essere), e \(L^2\) è proporzionale all’identità.
+            </div>
+
+          </div>
+        </details>
+
+      </div>
+    </section>
+
+    <!-- ===================== ES 3 ===================== -->
+    <section id="es3" class="card">
+      <header>
+        <h2>3) Stato \(l=1\): normalizzazione, misure di \(L_z\), \(\langle L_y\rangle\), probabilità per \(L_x=\hbar\)</h2>
+        <span class="badge">Set 8 - Esercizio 3</span>
+      </header>
+      <div class="content">
+
+        <details open>
+          <summary>
+            <span class="b">Testo</span>
+            <span class="tag">Stato \(|\Psi\rangle=\frac{1}{a}(2|1,1\rangle+|1,0\rangle+2i|1,-1\rangle)\)</span>
+          </summary>
+          <div class="inner">
+            <p>
+              Una particella è nello stato
+              \[
+                |\Psi\rangle=\frac{1}{a}\Bigl(2|1,1\rangle+|1,0\rangle+2i|1,-1\rangle\Bigr),
+              \]
+              dove \(|\ell m\rangle\) sono autostati comuni (normalizzati) di \(L^2\) ed \(L_z\).
+              Dopo aver determinato la costante \(a\), usando le rappresentazioni matriciali per gli operatori del momento angolare, si trovi:
+            </p>
+            <ol>
+              <li>(a) Probabilità che una misura di \(L_z\) dia \(\hbar\), \(0\), \(-\hbar\).</li>
+              <li>(b) \(\langle L_z\rangle\).</li>
+              <li>(c) \(\langle L_y\rangle\).</li>
+              <li>(d) Probabilità che una misura di \(L_x\) dia \(\hbar\).</li>
+            </ol>
+          </div>
+        </details>
+
+        <details open>
+          <summary>
+            <span class="b">Soluzione (con conti elementari)</span>
+            <span class="tag">Base: \(|1,1\rangle,|1,0\rangle,|1,-1\rangle\)</span>
+          </summary>
+          <div class="inner">
+
+            <div class="note">
+              Userò la base ordinata \(\{|1,1\rangle,\ |1,0\rangle,\ |1,-1\rangle\}\).
+              In questa base lo stato ha componenti:
+              \[
+                |\Psi\rangle=\begin{pmatrix}
+                2/a\\
+                1/a\\
+                2i/a
+                \end{pmatrix}.
+              \]
+            </div>
+
+            <h3 style="margin-top:6px;">(0) Normalizzazione: calcolo di \(a\)</h3>
+            <ol>
+              <li>
+                Norma al quadrato:
+                \[
+                  \langle\Psi|\Psi\rangle
+                  =\frac{1}{|a|^2}\Bigl(|2|^2 + |1|^2 + |2i|^2\Bigr).
+                \]
+              </li>
+              <li>
+                Conti “banali”:
+                <ul>
+                  <li>\(|2|^2 = 2\cdot 2 = 4\)</li>
+                  <li>\(|1|^2 = 1\)</li>
+                  <li>\(|2i|^2 = 2^2|i|^2 = 4\cdot 1 = 4\)</li>
+                </ul>
+                Quindi:
+                \[
+                  |2|^2+|1|^2+|2i|^2 = 4+1+4 = 9.
+                \]
+              </li>
+              <li>
+                Impongo normalizzazione a 1:
+                \[
+                  \frac{9}{|a|^2}=1 \quad \Rightarrow\quad |a|^2=9 \quad \Rightarrow\quad |a|=3.
+                \]
+                Scelgo \(a\) reale positivo:
+                \[
+                  \boxed{a=3.}
+                \]
+              </li>
+            </ol>
+
+            <h3>(a) Probabilità di \(L_z=\hbar,0,-\hbar\)</h3>
+            <p>
+              Siccome \(L_z|1,m\rangle=\hbar m|1,m\rangle\), la misura di \(L_z\) restituisce:
+              \(\hbar\) (se \(m=+1\)),
+              \(0\) (se \(m=0\)),
+              \(-\hbar\) (se \(m=-1\)).
+            </p>
+            <p>
+              I coefficienti (con \(a=3\)) sono:
+              \[
+                c_{+1}=\frac{2}{3},\qquad c_0=\frac{1}{3},\qquad c_{-1}=\frac{2i}{3}.
+              \]
+              Quindi:
+              \[
+                P(\hbar)=|c_{+1}|^2=\left|\frac{2}{3}\right|^2=\frac{4}{9},\quad
+                P(0)=|c_0|^2=\left|\frac{1}{3}\right|^2=\frac{1}{9},\quad
+                P(-\hbar)=|c_{-1}|^2=\left|\frac{2i}{3}\right|^2=\frac{4}{9}.
+              \]
+              <span class="ok"><span class="b">Check:</span> \(\frac{4}{9}+\frac{1}{9}+\frac{4}{9}=1\).</span>
+            </p>
+
+            <h3>(b) Valore medio \(\langle L_z\rangle\)</h3>
+            <p>
+              \[
+                \langle L_z\rangle
+                =(\hbar)\,P(\hbar) + 0\cdot P(0) + (-\hbar)\,P(-\hbar)
+                =\hbar\frac{4}{9}-\hbar\frac{4}{9}=0.
+              \]
+              Quindi:
+              \[
+                \boxed{\langle L_z\rangle=0.}
+              \]
+            </p>
+
+            <h3>(c) Valore medio \(\langle L_y\rangle\)</h3>
+            <p>
+              Per \(l=1\) in base \((m=1,0,-1)\):
+              \[
+                L_y=\frac{\hbar}{\sqrt2}
+                \begin{pmatrix}
+                0 & -i & 0\\
+                i & 0 & -i\\
+                0 & i & 0
+                \end{pmatrix}.
+              \]
+              Lo stato (con \(a=3\)) è:
+              \[
+                |\Psi\rangle=
+                \begin{pmatrix}
+                2/3\\
+                1/3\\
+                2i/3
+                \end{pmatrix}.
+              \]
+            </p>
+
+            <p class="note">
+              Farò il calcolo in modo “meccanico”:
+              1) calcolo \(L_y|\Psi\rangle\); 2) faccio il prodotto scalare con \(\langle\Psi|\).
+            </p>
+
+            <ol>
+              <li>
+                Calcolo \(L_y|\Psi\rangle\).<br/>
+                Prima la matrice senza \(\hbar/\sqrt2\):
+                \[
+                M=
+                \begin{pmatrix}
+                0 & -i & 0\\
+                i & 0 & -i\\
+                0 & i & 0
+                \end{pmatrix}.
+                \]
+                Quindi \(L_y|\Psi\rangle = \frac{\hbar}{\sqrt2} M|\Psi\rangle\).
+                Ora:
+                <ul>
+                  <li>
+                    Prima componente:
+                    \[
+                      (M|\Psi\rangle)_1 = 0\cdot\frac{2}{3} + (-i)\cdot\frac{1}{3} + 0\cdot\frac{2i}{3} = -\frac{i}{3}.
+                    \]
+                  </li>
+                  <li>
+                    Seconda componente:
+                    \[
+                      (M|\Psi\rangle)_2 = i\cdot\frac{2}{3} + 0\cdot\frac{1}{3} + (-i)\cdot\frac{2i}{3}.
+                    \]
+                    Ora \((-i)\cdot(2i/3)=-(2i^2/3)=+(2/3)\) perché \(i^2=-1\).<br/>
+                    Quindi:
+                    \[
+                      (M|\Psi\rangle)_2 = \frac{2i}{3}+\frac{2}{3} = \frac{2}{3}(1+i).
+                    \]
+                  </li>
+                  <li>
+                    Terza componente:
+                    \[
+                      (M|\Psi\rangle)_3 = 0\cdot\frac{2}{3} + i\cdot\frac{1}{3} + 0\cdot\frac{2i}{3}=\frac{i}{3}.
+                    \]
+                  </li>
+                </ul>
+                Dunque:
+                \[
+                  L_y|\Psi\rangle=
+                  \frac{\hbar}{\sqrt2}
+                  \begin{pmatrix}
+                  -i/3\\
+                  \frac{2}{3}(1+i)\\
+                  i/3
+                  \end{pmatrix}.
+                \]
+              </li>
+
+              <li>
+                Ora \(\langle\Psi| = (2/3,\ 1/3,\ -2i/3)\) (perché coniugo \(2i/3\to -2i/3\)).<br/>
+                Quindi:
+                \[
+                  \langle L_y\rangle
+                  =\langle\Psi|L_y|\Psi\rangle
+                  =\frac{\hbar}{\sqrt2}\left[
+                    \frac{2}{3}\left(-\frac{i}{3}\right)
+                    +\frac{1}{3}\left(\frac{2}{3}(1+i)\right)
+                    +\left(-\frac{2i}{3}\right)\left(\frac{i}{3}\right)
+                  \right].
+                \]
+                Calcolo i tre pezzi (banalmente):
+                <ul>
+                  <li>\(\frac{2}{3}\left(-\frac{i}{3}\right)=-\frac{2i}{9}\)</li>
+                  <li>\(\frac{1}{3}\cdot\frac{2}{3}(1+i)=\frac{2}{9}(1+i)=\frac{2}{9}+\frac{2i}{9}\)</li>
+                  <li>\(\left(-\frac{2i}{3}\right)\left(\frac{i}{3}\right)= -\frac{2i^2}{9}=+\frac{2}{9}\)</li>
+                </ul>
+                Sommo:
+                \[
+                  \left(-\frac{2i}{9}\right)+\left(\frac{2}{9}+\frac{2i}{9}\right)+\left(\frac{2}{9}\right)
+                  =\frac{4}{9}.
+                \]
+                Quindi:
+                \[
+                  \boxed{\langle L_y\rangle=\frac{\hbar}{\sqrt2}\cdot\frac{4}{9}=\frac{4\hbar}{9\sqrt2}.}
+                \]
+              </li>
+            </ol>
+
+            <h3>(d) Probabilità che \(L_x=\hbar\)</h3>
+            <p>
+              Per \(l=1\), gli autovalori di \(L_x\) sono \(\{+\hbar,0,-\hbar\}\).<br/>
+              Serve la componente di \(|\Psi\rangle\) lungo l’autostato \(|m_x=+1\rangle\).
+            </p>
+
+            <p class="note">
+              In base \((|1,1\rangle,|1,0\rangle,|1,-1\rangle)\),
+              la matrice di \(L_x\) è:
+              \[
+                L_x=\frac{\hbar}{\sqrt2}
+                \begin{pmatrix}
+                0&1&0\\
+                1&0&1\\
+                0&1&0
+                \end{pmatrix}.
+              \]
+              L’autovettore (normalizzato) per autovalore \(+\hbar\) è proporzionale a \((1,\sqrt2,1)\),
+              quindi:
+              \[
+                |m_x=+1\rangle=
+                \begin{pmatrix}
+                1/2\\
+                1/\sqrt2\\
+                1/2
+                \end{pmatrix}.
+              \]
+            </p>
+
+            <p>
+              Ampiezza:
+              \[
+                A=\langle m_x=+1|\Psi\rangle
+                =\frac{1}{2}\frac{2}{3}+\frac{1}{\sqrt2}\frac{1}{3}+\frac{1}{2}\frac{2i}{3}
+                =\frac{1}{3}+\frac{1}{3\sqrt2}+\frac{i}{3}.
+              \]
+              Quindi:
+              \[
+                A=\frac{1+1/\sqrt2+i}{3}.
+              \]
+              Probabilità:
+              \[
+                P(L_x=\hbar)=|A|^2=\frac{1}{9}\left[\left(1+\frac{1}{\sqrt2}\right)^2+1^2\right].
+              \]
+              Calcolo:
+              \[
+                \left(1+\frac{1}{\sqrt2}\right)^2
+                =1+2\cdot\frac{1}{\sqrt2}+\frac{1}{2}
+                =1+\sqrt2+\frac{1}{2}
+                =\frac{3}{2}+\sqrt2.
+              \]
+              Aggiungo \(+1\):
+              \[
+                \frac{3}{2}+\sqrt2+1=\frac{5}{2}+\sqrt2.
+              \]
+              Dunque:
+              \[
+                P(L_x=\hbar)=\frac{1}{9}\left(\frac{5}{2}+\sqrt2\right)=\frac{5+2\sqrt2}{18}.
+              \]
+              <span class="ok"><span class="b">Risposta:</span> \(\boxed{P(L_x=\hbar)=\frac{5+2\sqrt2}{18}}\).</span>
+            </p>
+
+          </div>
+        </details>
+
+      </div>
+    </section>
+
+    <!-- ===================== ES 4 ===================== -->
+    <section id="es4" class="card">
+      <header>
+        <h2>4) Decomposizione su \(Y_{2m}\) e valori medi di \(L^2, L_z, L_x, L_y\)</h2>
+        <span class="badge">Set 8 - Esercizio 4</span>
+      </header>
+      <div class="content">
+
+        <details open>
+          <summary>
+            <span class="b">Testo</span>
+            <span class="tag">\(\Psi(r,\theta,\varphi)\) con sin/cos → armoniche sferiche</span>
+          </summary>
+          <div class="inner">
+            <p>
+              Una particella è descritta dalla funzione d’onda
+              \[
+                \Psi(r,\theta,\varphi)=\sqrt{\frac{5}{8\pi}}
+                \left(\sin 2\theta \cos\varphi-\frac{i}{\sqrt2}\sin^2\theta \sin 2\varphi\right) f(r),
+              \]
+              dove \(f(r)\) è una generica funzione.
+              Usando le armoniche sferiche \(Y_{\ell,m}\) (in particolare \(Y_{2,\pm2}\) e \(Y_{2,\pm1}\))
+              determinare:
+            </p>
+            <ol>
+              <li>(a) la probabilità che una misura di \(L_z\) dia \(+2\hbar\), \(0\), \(-\hbar\);</li>
+              <li>(b) i valori medi di \(L^2\), \(L_z\), \(L_x\), \(L_y\).</li>
+            </ol>
+          </div>
+        </details>
+
+        <details open>
+          <summary>
+            <span class="b">Soluzione (con decomposizione esplicita)</span>
+            <span class="tag">Scrivo tutto come combinazione di \(Y_{2m}\)</span>
+          </summary>
+          <div class="inner">
+
+            <div class="note">
+              Userò le identità “da trigonometria complessa”:
+              \[
+                \cos\varphi=\frac{e^{i\varphi}+e^{-i\varphi}}{2},\qquad
+                \sin 2\varphi=\frac{e^{2i\varphi}-e^{-2i\varphi}}{2i},\qquad
+                \sin 2\theta=2\sin\theta\cos\theta.
+              \]
+              E le forme standard:
+              \[
+                Y_{2,2}=\sqrt{\frac{15}{32\pi}}\,e^{2i\varphi}\sin^2\theta,\qquad
+                Y_{2,1}=-\sqrt{\frac{15}{8\pi}}\,e^{i\varphi}\sin\theta\cos\theta,
+              \]
+              e \(Y_{2,-m}=(-1)^m Y_{2,m}^*\).
+            </div>
+
+            <h3>(1) Riscrivo i pezzi angolari</h3>
+
+            <ol>
+              <li>
+                <span class="b u">Primo termine:</span> \(\sin 2\theta\cos\varphi\).<br/>
+                \[
+                  \sin 2\theta\cos\varphi
+                  =2\sin\theta\cos\theta\cdot\frac{e^{i\varphi}+e^{-i\varphi}}{2}
+                  =\sin\theta\cos\theta\,(e^{i\varphi}+e^{-i\varphi}).
+                \]
+                Ora:
+                \[
+                  \sin\theta\cos\theta\,e^{i\varphi}= -\frac{1}{\sqrt{15/(8\pi)}}\,Y_{2,1},
+                  \qquad
+                  \sin\theta\cos\theta\,e^{-i\varphi}= \frac{1}{\sqrt{15/(8\pi)}}\,Y_{2,-1}.
+                \]
+                Quindi:
+                \[
+                  \sin 2\theta\cos\varphi
+                  =\sqrt{\frac{8\pi}{15}}\,(Y_{2,-1}-Y_{2,1}).
+                \]
+              </li>
+
+              <li>
+                <span class="b u">Secondo termine:</span> \(\sin^2\theta\sin 2\varphi\).<br/>
+                \[
+                  \sin^2\theta\sin 2\varphi
+                  =\sin^2\theta\cdot\frac{e^{2i\varphi}-e^{-2i\varphi}}{2i}.
+                \]
+                E dato che:
+                \[
+                  Y_{2,2}=\sqrt{\frac{15}{32\pi}}\,\sin^2\theta\,e^{2i\varphi}
+                  \quad\Rightarrow\quad
+                  \sin^2\theta\,e^{2i\varphi}=\sqrt{\frac{32\pi}{15}}\,Y_{2,2},
+                \]
+                analogamente
+                \(\sin^2\theta\,e^{-2i\varphi}=\sqrt{\frac{32\pi}{15}}\,Y_{2,-2}\).
+                Quindi:
+                \[
+                  \sin^2\theta\sin 2\varphi
+                  =\sqrt{\frac{32\pi}{15}}\cdot\frac{1}{2i}\,(Y_{2,2}-Y_{2,-2}).
+                \]
+              </li>
+            </ol>
+
+            <h3>(2) Metto tutto insieme e semplifico i coefficienti</h3>
+
+            <p>
+              La funzione angolare complessiva è
+              \[
+              \sqrt{\frac{5}{8\pi}}
+              \left(\sin 2\theta \cos\varphi-\frac{i}{\sqrt2}\sin^2\theta \sin 2\varphi\right).
+              \]
+            </p>
+
+            <p>
+              Sostituisco le due decomposizioni:
+              \[
+                \sqrt{\frac{5}{8\pi}}
+                \left[
+                \sqrt{\frac{8\pi}{15}}(Y_{2,-1}-Y_{2,1})
+                -\frac{i}{\sqrt2}\left(\sqrt{\frac{32\pi}{15}}\cdot\frac{1}{2i}\right)(Y_{2,2}-Y_{2,-2})
+                \right].
+              \]
+            </p>
+
+            <p class="note">
+              Semplificazione “banale” dei coefficienti:
+              <br/>
+              \(\sqrt{\frac{5}{8\pi}}\sqrt{\frac{8\pi}{15}}=\sqrt{\frac{5}{15}}=\sqrt{\frac{1}{3}}=\frac{1}{\sqrt3}\).<br/>
+              Inoltre \(-\frac{i}{\sqrt2}\cdot\frac{1}{2i}=-\frac{1}{2\sqrt2}\).<br/>
+              E \(\sqrt{\frac{32\pi}{15}} = 2\sqrt{\frac{8\pi}{15}}\), quindi con \(\frac{1}{2\sqrt2}\) rimane \(\frac{1}{\sqrt2}\sqrt{\frac{8\pi}{15}}\),
+              e poi ancora \(\sqrt{\frac{5}{8\pi}}\sqrt{\frac{8\pi}{15}}=\frac{1}{\sqrt3}\), quindi totale \(\frac{1}{\sqrt6}\).
+            </p>
+
+            <p>
+              Risultato compatto:
+              \[
+                \boxed{
+                \Psi(r,\theta,\varphi)= f(r)\left[
+                \frac{1}{\sqrt3}(Y_{2,-1}-Y_{2,1})
+                -\frac{1}{\sqrt6}(Y_{2,2}-Y_{2,-2})
+                \right].}
+              \]
+            </p>
+
+            <div class="ok">
+              <span class="b">Check di normalizzazione (solo parte angolare):</span><br/>
+              i coefficienti hanno moduli:
+              \(1/\sqrt3\) per \(m=\pm1\) (quindi \(1/3+1/3=2/3\)) e
+              \(1/\sqrt6\) per \(m=\pm2\) (quindi \(1/6+1/6=1/3\)).<br/>
+              Somma: \(2/3+1/3=1\). ✅
+            </div>
+
+            <h3>(a) Probabilità richieste per \(L_z\)</h3>
+            <p>
+              Poiché \(L_z Y_{\ell m}=\hbar m Y_{\ell m}\), la probabilità di ottenere \(m\hbar\) è il modulo quadro del coefficiente di \(Y_{\ell m}\).
+            </p>
+
+            <ul>
+              <li>
+                \(L_z=+2\hbar\) ↔ \(m=+2\). Coefficiente di \(Y_{2,2}\) è \(-1/\sqrt6\).<br/>
+                \[
+                  P(+2\hbar)=\left|\frac{-1}{\sqrt6}\right|^2=\frac{1}{6}.
+                \]
+              </li>
+              <li>
+                \(L_z=0\) ↔ \(m=0\). Qui \(Y_{2,0}\) <span class="b">non compare</span>. Quindi:
+                \[
+                  P(0)=0.
+                \]
+              </li>
+              <li>
+                \(L_z=-\hbar\) ↔ \(m=-1\). Coefficiente \(+1/\sqrt3\).<br/>
+                \[
+                  P(-\hbar)=\left|\frac{1}{\sqrt3}\right|^2=\frac{1}{3}.
+                \]
+              </li>
+            </ul>
+
+            <div class="note">
+              (Extra - per completezza):<br/>
+              \(P(+\hbar)=1/3\), \(P(-2\hbar)=1/6\). La somma totale fa \(1\).
+            </div>
+
+            <h3>(b) Valori medi \(\langle L^2\rangle, \langle L_z\rangle, \langle L_x\rangle, \langle L_y\rangle\)</h3>
+
+            <ol>
+              <li>
+                <span class="b u">\(\langle L^2\rangle\).</span><br/>
+                Tutti i termini sono con \(\ell=2\), quindi \(L^2\) vale sempre \(\hbar^2\ell(\ell+1)=6\hbar^2\).<br/>
+                \[
+                  \boxed{\langle L^2\rangle = 6\hbar^2.}
+                \]
+              </li>
+
+              <li>
+                <span class="b u">\(\langle L_z\rangle\).</span><br/>
+                Valore medio di \(m\hbar\):
+                \[
+                  \langle L_z\rangle=\hbar\sum_m m\,|c_m|^2.
+                \]
+                Con \(P(2)=1/6\), \(P(1)=1/3\), \(P(-1)=1/3\), \(P(-2)=1/6\):
+                \[
+                  \sum mP(m)=2\cdot\frac{1}{6}+1\cdot\frac{1}{3}+(-1)\cdot\frac{1}{3}+(-2)\cdot\frac{1}{6}=0.
+                \]
+                Quindi:
+                \[
+                  \boxed{\langle L_z\rangle=0.}
+                \]
+              </li>
+
+              <li>
+                <span class="b u">\(\langle L_x\rangle\) e \(\langle L_y\rangle\).</span><br/>
+                Uso:
+                \[
+                  L_x=\frac{L_+ + L_-}{2},\qquad
+                  L_y=\frac{L_+ - L_-}{2i}.
+                \]
+                Qui i coefficienti sono reali ⇒ \(\langle L_-\rangle=\langle L_+\rangle\) (quindi \(\langle L_y\rangle=0\)).<br/><br/>
+
+                Calcolo \(\langle L_+\rangle=\sum_{m=-2}^{1} c_{m+1}^*c_m\,\hbar\sqrt{6-m(m+1)}\).<br/>
+                Solo i prodotti “non nulli” (perché \(c_0=0\)):
+                <ul>
+                  <li>
+                    da \(m=-2\) a \(-1\): coefficiente \(2\hbar\), e \(c_{-1}c_{-2}=\frac{1}{\sqrt3}\frac{1}{\sqrt6}=\frac{1}{\sqrt{18}}=\frac{1}{3\sqrt2}\).
+                    Quindi contributo \(2\hbar\cdot\frac{1}{3\sqrt2}=\frac{2\hbar}{3\sqrt2}\).
+                  </li>
+                  <li>
+                    da \(m=1\) a \(2\): coefficiente \(2\hbar\), e \(c_2c_1=\left(-\frac{1}{\sqrt6}\right)\left(-\frac{1}{\sqrt3}\right)=\frac{1}{\sqrt{18}}=\frac{1}{3\sqrt2}\).
+                    Quindi ancora \(\frac{2\hbar}{3\sqrt2}\).
+                  </li>
+                </ul>
+                Somma:
+                \[
+                  \langle L_+\rangle=\frac{2\hbar}{3\sqrt2}+\frac{2\hbar}{3\sqrt2}=\frac{4\hbar}{3\sqrt2}.
+                \]
+                Allora:
+                \[
+                  \langle L_x\rangle=\frac{\langle L_+\rangle+\langle L_-\rangle}{2}=\frac{\frac{4\hbar}{3\sqrt2}+\frac{4\hbar}{3\sqrt2}}{2}
+                  =\frac{4\hbar}{3\sqrt2}.
+                \]
+                E:
+                \[
+                  \boxed{\langle L_x\rangle=\frac{4\hbar}{3\sqrt2}},\qquad
+                  \boxed{\langle L_y\rangle=0}.
+                \]
+              </li>
+            </ol>
+
+          </div>
+        </details>
+
+      </div>
+    </section>
+
+    <footer>
+       Set 8 (Operatori angolari) • Versione “f p”
+    </footer>
+
+  </div>
+
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"- Operatori angolari":"- Angular momentum operators","🧭 Coordinate sferiche: \\((r,\\theta,\\varphi)\\)":"🧭 Spherical coordinates: \\((r,\\theta,\\varphi)\\)","🧠 Focus: \\(L_z, L_\\pm, L^2\\), matrici \\(l=2\\), misure":"🧠 Focus: \\(L_z, L_\\pm, L^2\\), matrices for \\(l=2\\), measurements","← Torna ai Set":"← Back to the Sets","Set 8 - Operatori angolari in coordinate sferiche":"Set 8 - Angular momentum operators in spherical coordinates","In questa pagina trovi":"On this page you can find","testo + soluzioni complete":"text + complete solutions","(con passaggi elementari inclusi) su:":"(with the elementary steps included) on:","forme differenziali di \\(L_z, L_\\pm, L^2\\)":"differential forms of \\(L_z, L_\\pm, L^2\\)","matrici per \\(l=2\\)":"matrices for \\(l=2\\)","probabilità e valori medi":"probabilities and expectation values","decomposizione su armoniche sferiche":"decomposition into spherical harmonics","1) Operatori \\(L_z\\), \\(L_\\pm\\), \\(L^2\\) in coordinate sferiche":"1) Operators \\(L_z\\), \\(L_\\pm\\), \\(L^2\\) in spherical coordinates","Set 8 - Esercizio 1":"Set 8 - Exercise 1","Determinare \\(L_z, L_\\pm, L^2\\) in coordinate polari sferiche":"Determine \\(L_z, L_\\pm, L^2\\) in spherical polar coordinates","Si determinino le espressioni":"Determine the expressions","degli operatori\n              \\(L_z\\), \\(L_\\pm\\) e \\(L^2\\) in coordinate polari sferiche.":"of the operators \\(L_z\\), \\(L_\\pm\\) and \\(L^2\\) in spherical polar coordinates.","Soluzione (passo-passo)":"Solution (step by step)","Forme differenziali standard":"Standard Differential Forms","Convenzione: uso \\(\\varphi\\) come angolo azimutale (spesso scritto \\(\\phi\\)).":"Convention: I use \\(\\varphi\\) as the azimuthal angle (often written \\(\\phi\\)).","Punto di partenza:":"Starting point:","in rappresentazione delle coordinate,\n                \\[\n                  \\mathbf{L} = \\mathbf{r}\\times\\mathbf{p}, \\qquad \\mathbf{p}=-i\\hbar\\nabla.\n                \\]\n                Quindi\n                \\[\n                  \\mathbf{L} = -i\\hbar\\,(\\mathbf{r}\\times\\nabla).\n                \\]":"in coordinate representation, \\[\n                  \\mathbf{L} = \\mathbf{r}\\times\\mathbf{p}, \\qquad \\mathbf{p}=-i\\hbar\\nabla.\n                \\] So \\[\n                  \\mathbf{L} = -i\\hbar\\,(\\mathbf{r}\\times\\nabla).\n                \\]","In coordinate sferiche, l’operatore associato alla rotazione attorno a \\(z\\) è la derivata rispetto a \\(\\varphi\\):\n                \\[\n                  \\boxed{\\,L_z = -i\\hbar\\,\\frac{\\partial}{\\partial\\varphi}\\,}.\n                \\]\n                (È coerente con \\(L_z\\,Y_{\\ell m}=\\hbar m\\,Y_{\\ell m}\\), perché \\(Y_{\\ell m}\\propto e^{im\\varphi}\\).)":"In spherical coordinates, the operator associated with the rotation around \\(z\\) is the derivative with respect to \\(\\varphi\\): \\[\n                  \\boxed{\\,L_z = -i\\hbar\\,\\frac{\\partial}{\\partial\\varphi}\\,}.\n                \\] (This is consistent with \\(L_z\\,Y_{\\ell m}=\\hbar m\\,Y_{\\ell m}\\), because \\(Y_{\\ell m}\\propto e^{im\\varphi}\\).)","Operatori di salita/discesa \\(L_\\pm\\).":"Raising/lowering operators \\(L_\\pm\\).","Definizione:\n                \\[\n                  L_\\pm = L_x \\pm i L_y.\n                \\]\n                La forma differenziale (standard) in coordinate sferiche è:\n                \\[\n                  \\boxed{\n                  \\,L_\\pm\n                  = \\hbar\\,e^{\\pm i\\varphi}\n                  \\left(\n                    \\pm\\frac{\\partial}{\\partial\\theta}\n                    + i\\cot\\theta\\,\\frac{\\partial}{\\partial\\varphi}\n                  \\right)\\, }.\n                \\]\n                Controllo di consistenza: agiscono come “alza/abbassa” su \\(m\\):\n                \\[\n                  L_\\pm\\,|\\ell,m\\rangle\n                  = \\hbar\\sqrt{\\ell(\\ell+1)-m(m\\pm 1)}\\,|\\ell,m\\pm 1\\rangle.\n                \\]":"Definition: \\[\n                  L_\\pm = L_x \\pm i L_y.\n                \\] The (standard) differential form in spherical coordinates is: \\[\n                  \\boxed{\n                  \\,L_\\pm\n                  = \\hbar\\,e^{\\pm i\\varphi}\n                  \\left(\n                    \\pm\\frac{\\partial}{\\partial\\theta}\n                    + i\\cot\\theta\\,\\frac{\\partial}{\\partial\\varphi}\n                  \\right)\\, }.\n                \\] Consistency check: they “raise/lower” \\(m\\): \\[\n                  L_\\pm\\,|\\ell,m\\rangle\n                  = \\hbar\\sqrt{\\ell(\\ell+1)-m(m\\pm 1)}\\,|\\ell,m\\pm 1\\rangle.\n                \\]","L’operatore \\(L^2\\) coincide con \\(-\\hbar^2\\) volte il “pezzo angolare” del Laplaciano.\n                La forma differenziale è:\n                \\[\n                  \\boxed{\n                  \\,L^2\n                  = -\\hbar^2\\left[\n                    \\frac{1}{\\sin\\theta}\\frac{\\partial}{\\partial\\theta}\n                    \\left(\\sin\\theta\\,\\frac{\\partial}{\\partial\\theta}\\right)\n                    +\\frac{1}{\\sin^2\\theta}\\frac{\\partial^2}{\\partial\\varphi^2}\n                  \\right]\\, }.\n                \\]":"The operator \\(L^2\\) is \\(-\\hbar^2\\) times the “angular part” of the Laplacian. The differential form is: \\[\n                  \\boxed{\n                  \\,L^2\n                  = -\\hbar^2\\left[\n                    \\frac{1}{\\sin\\theta}\\frac{\\partial}{\\partial\\theta}\n                    \\left(\\sin\\theta\\,\\frac{\\partial}{\\partial\\theta}\\right)\n                    +\\frac{1}{\\sin^2\\theta}\\frac{\\partial^2}{\\partial\\varphi^2}\n                  \\right]\\, }.\n                \\]","Risultato finale:":"Final result:","2) Matrici di \\(L^2, L_z, L_x, L_y\\) per \\(l=2\\)":"2) Matrices of \\(L^2, L_z, L_x, L_y\\) for \\(l=2\\)","Set 8 - Esercizio 2":"Set 8 - Exercise 2","Costruire le matrici usando \\(L_\\pm|\\ell m\\rangle\\)":"Build the matrices using \\(L_\\pm|\\ell m\\rangle\\)","Usando la relazione\n              \\[\n                L_\\pm|\\ell m\\rangle = c_\\pm(\\ell,m)\\,|\\ell,m\\pm1\\rangle,\\qquad\n                c_\\pm(\\ell,m)=\\hbar\\sqrt{\\ell(\\ell+1)-m(m\\pm1)},\n              \\]\n              dove \\(|\\ell m\\rangle\\) sono autostati comuni di \\(L^2\\) ed \\(L_z\\),\n              determinare le rappresentazioni matriciali per \\(L^2\\), \\(L_z\\), \\(L_x\\), \\(L_y\\)\n              relative agli stati con \\(\\ell=2\\).":"Using the relation \\[\n                L_\\pm|\\ell m\\rangle = c_\\pm(\\ell,m)\\,|\\ell,m\\pm1\\rangle,\\qquad\n                c_\\pm(\\ell,m)=\\hbar\\sqrt{\\ell(\\ell+1)-m(m\\pm1)},\n              \\] where \\(|\\ell m\\rangle\\) are common eigenstates of \\(L^2\\) and \\(L_z\\), determine the matrix representations of \\(L^2\\), \\(L_z\\), \\(L_x\\), \\(L_y\\) for the states with \\(\\ell=2\\).","Soluzione (super dettagliata)":"Solution (super detailed)","Base ordinata: \\(m=2,1,0,-1,-2\\)":"Ordered basis: \\(m=2,1,0,-1,-2\\)","Scelta della base (importantissima):":"Choice of the basis (very important):","userò l’ordine\n              \\[\n                \\bigl\\{|2,2\\rangle,\\ |2,1\\rangle,\\ |2,0\\rangle,\\ |2,-1\\rangle,\\ |2,-2\\rangle\\bigr\\}.\n              \\]\n              Quindi le matrici saranno \\(5\\times5\\).":"I will use the order \\[\n                \\bigl\\{|2,2\\rangle,\\ |2,1\\rangle,\\ |2,0\\rangle,\\ |2,-1\\rangle,\\ |2,-2\\rangle\\bigr\\}.\n              \\] So the matrices will be \\(5\\times5\\).","Matrice di \\(L^2\\).":"\\(L^2\\) matrix.","Poiché \\(L^2|\\ell m\\rangle=\\hbar^2\\ell(\\ell+1)|\\ell m\\rangle\\), con \\(\\ell=2\\):\n                \\[\n                  \\ell(\\ell+1)=2\\cdot 3=6 \\quad \\Rightarrow\\quad\n                  L^2 = 6\\hbar^2\\,\\mathbb{I}_5.\n                \\]\n                Quindi:\n                \\[\n                \\boxed{\n                L^2=6\\hbar^2\n                \\begin{pmatrix}\n                1&0&0&0&0\\\\\n                0&1&0&0&0\\\\\n                0&0&1&0&0\\\\\n                0&0&0&1&0\\\\\n                0&0&0&0&1\n                \\end{pmatrix}}\n                \\]":"Since \\(L^2|\\ell m\\rangle=\\hbar^2\\ell(\\ell+1)|\\ell m\\rangle\\), with \\(\\ell=2\\): \\[\n                  \\ell(\\ell+1)=2\\cdot 3=6 \\quad \\Rightarrow\\quad\n                  L^2 = 6\\hbar^2\\,\\mathbb{I}_5.\n                \\] So: \\[\n                \\boxed{\n                L^2=6\\hbar^2\n                \\begin{pmatrix}\n                1&0&0&0&0\\\\\n                0&1&0&0&0\\\\\n                0&0&1&0&0\\\\\n                0&0&0&1&0\\\\\n                0&0&0&0&1\n                \\end{pmatrix}}\n                \\]","Matrice di \\(L_z\\).":"\\(L_z\\) matrix.","\\(L_z|2,m\\rangle=\\hbar m|2,m\\rangle\\). In base ordinata \\((2,1,0,-1,-2)\\):\n                \\[\n                \\boxed{\n                L_z=\\hbar\n                \\begin{pmatrix}\n                2&0&0&0&0\\\\\n                0&1&0&0&0\\\\\n                0&0&0&0&0\\\\\n                0&0&0&-1&0\\\\\n                0&0&0&0&-2\n                \\end{pmatrix}}\n                \\]":"\\(L_z|2,m\\rangle=\\hbar m|2,m\\rangle\\). In the ordered basis \\((2,1,0,-1,-2)\\): \\[\n                \\boxed{\n                L_z=\\hbar\n                \\begin{pmatrix}\n                2&0&0&0&0\\\\\n                0&1&0&0&0\\\\\n                0&0&0&0&0\\\\\n                0&0&0&-1&0\\\\\n                0&0&0&0&-2\n                \\end{pmatrix}}\n                \\]","Formula:\n                \\[\n                  L_+|2,m\\rangle=\\hbar\\sqrt{6-m(m+1)}\\,|2,m+1\\rangle.\n                \\]\n                Calcolo “banale” dei coefficienti (uno per uno):":"Formula: \\[\n                  L_+|2,m\\rangle=\\hbar\\sqrt{6-m(m+1)}\\,|2,m+1\\rangle.\n                \\] Calculation of coefficients (one by one):","Per \\(m=-2\\): \\(6-m(m+1)=6-(-2)(-1)=6-2=4\\), \\(\\sqrt{4}=2\\). Quindi coefficiente \\(2\\hbar\\).":"For \\(m=-2\\): \\(6-m(m+1)=6-(-2)(-1)=6-2=4\\), \\(\\sqrt{4}=2\\). So coefficient \\(2\\hbar\\).","Per \\(m=-1\\): \\(6-(-1)\\cdot0=6-0=6\\), \\(\\sqrt{6}\\). Quindi coefficiente \\(\\sqrt{6}\\hbar\\).":"For \\(m=-1\\): \\(6-(-1)\\cdot0=6-0=6\\), \\(\\sqrt{6}\\). So coefficient \\(\\sqrt{6}\\hbar\\).","Per \\(m=0\\): \\(6-0\\cdot1=6\\), \\(\\sqrt{6}\\hbar\\).":"For \\(m=0\\): \\(6-0\\cdot1=6\\), \\(\\sqrt{6}\\hbar\\).","Per \\(m=1\\): \\(6-1\\cdot2=6-2=4\\), \\(\\sqrt{4}=2\\), coefficiente \\(2\\hbar\\).":"For \\(m=1\\): \\(6-1\\cdot2=6-2=4\\), \\(\\sqrt{4}=2\\), coefficient \\(2\\hbar\\).","In matrice (colonna = stato iniziale, riga = stato finale):\n                \\[\n                \\boxed{\n                L_+ =\n                \\begin{pmatrix}\n                0 & 2\\hbar & 0 & 0 & 0\\\\\n                0 & 0 & \\sqrt{6}\\hbar & 0 & 0\\\\\n                0 & 0 & 0 & \\sqrt{6}\\hbar & 0\\\\\n                0 & 0 & 0 & 0 & 2\\hbar\\\\\n                0 & 0 & 0 & 0 & 0\n                \\end{pmatrix}}\n                \\]":"In matrix form (column = initial state, row = final state): \\[\n                \\boxed{\n                L_+ =\n                \\begin{pmatrix}\n                0 & 2\\hbar & 0 & 0 & 0\\\\\n                0 & 0 & \\sqrt{6}\\hbar & 0 & 0\\\\\n                0 & 0 & 0 & \\sqrt{6}\\hbar & 0\\\\\n                0 & 0 & 0 & 0 & 2\\hbar\\\\\n                0 & 0 & 0 & 0 & 0\n                \\end{pmatrix}}\n                \\]","\\(L_-\\) è l’aggiunto hermitiano di \\(L_+\\).":"\\(L_-\\) is the Hermitian adjoint of \\(L_+\\).","Quindi:\n                \\[\n                \\boxed{\n                L_- =\n                \\begin{pmatrix}\n                0 & 0 & 0 & 0 & 0\\\\\n                2\\hbar & 0 & 0 & 0 & 0\\\\\n                0 & \\sqrt{6}\\hbar & 0 & 0 & 0\\\\\n                0 & 0 & \\sqrt{6}\\hbar & 0 & 0\\\\\n                0 & 0 & 0 & 2\\hbar & 0\n                \\end{pmatrix}}\n                \\]":"So: \\[\n                \\boxed{\n                L_- =\n                \\begin{pmatrix}\n                0 & 0 & 0 & 0 & 0\\\\\n                2\\hbar & 0 & 0 & 0 & 0\\\\\n                0 & \\sqrt{6}\\hbar & 0 & 0 & 0\\\\\n                0 & 0 & \\sqrt{6}\\hbar & 0 & 0\\\\\n                0 & 0 & 0 & 2\\hbar & 0\n                \\end{pmatrix}}\n                \\]","Esempio di conto “banale”: se in \\(L_+\\) compare \\(2\\hbar\\) fuori diagonale, allora in \\(L_x\\)\n                  comparirà \\((2\\hbar)/2 = \\hbar\\).":"Example of a “trivial” calculation: if \\(2\\hbar\\) appears off the diagonal in \\(L_+\\), then \\((2\\hbar)/2 = \\hbar\\) will appear in \\(L_x\\).","Se compare \\(\\sqrt{6}\\hbar\\), allora in \\(L_x\\) compare \\((\\sqrt{6}\\hbar)/2 = (\\sqrt{6}/2)\\hbar\\).":"If \\(\\sqrt{6}\\hbar\\) appears, then \\((\\sqrt{6}\\hbar)/2 = (\\sqrt{6}/2)\\hbar\\) appears in \\(L_x\\).","Check veloce:":"Quick check:","\\(L_x\\) e \\(L_y\\) sono hermitiani (come devono essere), e \\(L^2\\) è proporzionale all’identità.":"\\(L_x\\) and \\(L_y\\) are Hermitian (as they must be), and \\(L^2\\) is proportional to the identity.","3) Stato \\(l=1\\): normalizzazione, misure di \\(L_z\\), \\(\\langle L_y\\rangle\\), probabilità per \\(L_x=\\hbar\\)":"3) State \\(l=1\\): normalization, measurements of \\(L_z\\), \\(\\langle L_y\\rangle\\), probability of \\(L_x=\\hbar\\)","Set 8 - Esercizio 3":"Set 8 - Exercise 3","Una particella è nello stato\n              \\[\n                |\\Psi\\rangle=\\frac{1}{a}\\Bigl(2|1,1\\rangle+|1,0\\rangle+2i|1,-1\\rangle\\Bigr),\n              \\]\n              dove \\(|\\ell m\\rangle\\) sono autostati comuni (normalizzati) di \\(L^2\\) ed \\(L_z\\).\n              Dopo aver determinato la costante \\(a\\), usando le rappresentazioni matriciali per gli operatori del momento angolare, si trovi:":"A particle is in the state \\[\n                |\\Psi\\rangle=\\frac{1}{a}\\Bigl(2|1,1\\rangle+|1,0\\rangle+2i|1,-1\\rangle\\Bigr),\n              \\] where \\(|\\ell m\\rangle\\) are common (normalized) eigenstates of \\(L^2\\) and \\(L_z\\). After determining the constant \\(a\\), use the matrix representations of the angular momentum operators to find:","(a) Probabilità che una misura di \\(L_z\\) dia \\(\\hbar\\), \\(0\\), \\(-\\hbar\\).":"(a) The probability that a measurement of \\(L_z\\) gives \\(\\hbar\\), \\(0\\), \\(-\\hbar\\).","(d) Probabilità che una misura di \\(L_x\\) dia \\(\\hbar\\).":"(d) The probability that a measurement of \\(L_x\\) gives \\(\\hbar\\).","Soluzione (con conti elementari)":"Solution (with elementary calculations)","Userò la base ordinata \\(\\{|1,1\\rangle,\\ |1,0\\rangle,\\ |1,-1\\rangle\\}\\).\n              In questa base lo stato ha componenti:\n              \\[\n                |\\Psi\\rangle=\\begin{pmatrix}\n                2/a\\\\\n                1/a\\\\\n                2i/a\n                \\end{pmatrix}.\n              \\]":"I will use the ordered basis \\(\\{|1,1\\rangle,\\ |1,0\\rangle,\\ |1,-1\\rangle\\}\\). In this basis the state has components: \\[\n                |\\Psi\\rangle=\\begin{pmatrix}\n                2/a\\\\\n                1/a\\\\\n                2i/a\n                \\end{pmatrix}.\n              \\]","(0) Normalizzazione: calcolo di \\(a\\)":"(0) Normalization: calculation of \\(a\\)","Norma al quadrato:\n                \\[\n                  \\langle\\Psi|\\Psi\\rangle\n                  =\\frac{1}{|a|^2}\\Bigl(|2|^2 + |1|^2 + |2i|^2\\Bigr).\n                \\]":"Squared norm: \\[\n                  \\langle\\Psi|\\Psi\\rangle\n                  =\\frac{1}{|a|^2}\\Bigl(|2|^2 + |1|^2 + |2i|^2\\Bigr).\n                \\]","Conti “banali”:":"“Trivial” calculations:","Quindi:\n                \\[\n                  |2|^2+|1|^2+|2i|^2 = 4+1+4 = 9.\n                \\]":"So: \\[\n                  |2|^2+|1|^2+|2i|^2 = 4+1+4 = 9.\n                \\]","Impongo normalizzazione a 1:\n                \\[\n                  \\frac{9}{|a|^2}=1 \\quad \\Rightarrow\\quad |a|^2=9 \\quad \\Rightarrow\\quad |a|=3.\n                \\]\n                Scelgo \\(a\\) reale positivo:\n                \\[\n                  \\boxed{a=3.}\n                \\]":"I impose normalization to 1: \\[\n                  \\frac{9}{|a|^2}=1 \\quad \\Rightarrow\\quad |a|^2=9 \\quad \\Rightarrow\\quad |a|=3.\n                \\] I choose \\(a\\) real and positive: \\[\n                  \\boxed{a=3.}\n                \\]","(a) Probabilità di \\(L_z=\\hbar,0,-\\hbar\\)":"(a) Probability of \\(L_z=\\hbar,0,-\\hbar\\)","Siccome \\(L_z|1,m\\rangle=\\hbar m|1,m\\rangle\\), la misura di \\(L_z\\) restituisce:\n              \\(\\hbar\\) (se \\(m=+1\\)),\n              \\(0\\) (se \\(m=0\\)),\n              \\(-\\hbar\\) (se \\(m=-1\\)).":"Since \\(L_z|1,m\\rangle=\\hbar m|1,m\\rangle\\), a measurement of \\(L_z\\) gives: \\(\\hbar\\) (if \\(m=+1\\)), \\(0\\) (if \\(m=0\\)), \\(-\\hbar\\) (if \\(m=-1\\)).","I coefficienti (con \\(a=3\\)) sono:\n              \\[\n                c_{+1}=\\frac{2}{3},\\qquad c_0=\\frac{1}{3},\\qquad c_{-1}=\\frac{2i}{3}.\n              \\]\n              Quindi:\n              \\[\n                P(\\hbar)=|c_{+1}|^2=\\left|\\frac{2}{3}\\right|^2=\\frac{4}{9},\\quad\n                P(0)=|c_0|^2=\\left|\\frac{1}{3}\\right|^2=\\frac{1}{9},\\quad\n                P(-\\hbar)=|c_{-1}|^2=\\left|\\frac{2i}{3}\\right|^2=\\frac{4}{9}.\n              \\]":"The coefficients (with \\(a=3\\)) are: \\[\n                c_{+1}=\\frac{2}{3},\\qquad c_0=\\frac{1}{3},\\qquad c_{-1}=\\frac{2i}{3}.\n              \\] So: \\[\n                P(\\hbar)=|c_{+1}|^2=\\left|\\frac{2}{3}\\right|^2=\\frac{4}{9},\\quad\n                P(0)=|c_0|^2=\\left|\\frac{1}{3}\\right|^2=\\frac{1}{9},\\quad\n                P(-\\hbar)=|c_{-1}|^2=\\left|\\frac{2i}{3}\\right|^2=\\frac{4}{9}.\n              \\]","(b) Valore medio \\(\\langle L_z\\rangle\\)":"(b) Expectation value \\(\\langle L_z\\rangle\\)","\\[\n                \\langle L_z\\rangle\n                =(\\hbar)\\,P(\\hbar) + 0\\cdot P(0) + (-\\hbar)\\,P(-\\hbar)\n                =\\hbar\\frac{4}{9}-\\hbar\\frac{4}{9}=0.\n              \\]\n              Quindi:\n              \\[\n                \\boxed{\\langle L_z\\rangle=0.}\n              \\]":"\\[\n                \\langle L_z\\rangle\n                =(\\hbar)\\,P(\\hbar) + 0\\cdot P(0) + (-\\hbar)\\,P(-\\hbar)\n                =\\hbar\\frac{4}{9}-\\hbar\\frac{4}{9}=0.\n              \\] So: \\[\n                \\boxed{\\langle L_z\\rangle=0.}\n              \\]","(c) Valore medio \\(\\langle L_y\\rangle\\)":"(c) Expectation value \\(\\langle L_y\\rangle\\)","Per \\(l=1\\) in base \\((m=1,0,-1)\\):\n              \\[\n                L_y=\\frac{\\hbar}{\\sqrt2}\n                \\begin{pmatrix}\n                0 & -i & 0\\\\\n                i & 0 & -i\\\\\n                0 & i & 0\n                \\end{pmatrix}.\n              \\]\n              Lo stato (con \\(a=3\\)) è:\n              \\[\n                |\\Psi\\rangle=\n                \\begin{pmatrix}\n                2/3\\\\\n                1/3\\\\\n                2i/3\n                \\end{pmatrix}.\n              \\]":"For \\(l=1\\) in the basis \\((m=1,0,-1)\\): \\[\n                L_y=\\frac{\\hbar}{\\sqrt2}\n                \\begin{pmatrix}\n                0 & -i & 0\\\\\n                i & 0 & -i\\\\\n                0 & i & 0\n                \\end{pmatrix}.\n              \\] The state (with \\(a=3\\)) is: \\[\n                |\\Psi\\rangle=\n                \\begin{pmatrix}\n                2/3\\\\\n                1/3\\\\\n                2i/3\n                \\end{pmatrix}.\n              \\]","Farò il calcolo in modo “meccanico”:\n              1) calcolo \\(L_y|\\Psi\\rangle\\); 2) faccio il prodotto scalare con \\(\\langle\\Psi|\\).":"I will do the calculation in a “mechanical” way: 1) I compute \\(L_y|\\Psi\\rangle\\); 2) I take the scalar product with \\(\\langle\\Psi|\\).","Prima la matrice senza \\(\\hbar/\\sqrt2\\):\n                \\[\n                M=\n                \\begin{pmatrix}\n                0 & -i & 0\\\\\n                i & 0 & -i\\\\\n                0 & i & 0\n                \\end{pmatrix}.\n                \\]\n                Quindi \\(L_y|\\Psi\\rangle = \\frac{\\hbar}{\\sqrt2} M|\\Psi\\rangle\\).\n                Ora:":"First the matrix without \\(\\hbar/\\sqrt2\\): \\[\n                M=\n                \\begin{pmatrix}\n                0 & -i & 0\\\\\n                i & 0 & -i\\\\\n                0 & i & 0\n                \\end{pmatrix}.\n                \\] So \\(L_y|\\Psi\\rangle = \\frac{\\hbar}{\\sqrt2} M|\\Psi\\rangle\\). Now:","Prima componente:\n                    \\[\n                      (M|\\Psi\\rangle)_1 = 0\\cdot\\frac{2}{3} + (-i)\\cdot\\frac{1}{3} + 0\\cdot\\frac{2i}{3} = -\\frac{i}{3}.\n                    \\]":"First component: \\[\n                      (M|\\Psi\\rangle)_1 = 0\\cdot\\frac{2}{3} + (-i)\\cdot\\frac{1}{3} + 0\\cdot\\frac{2i}{3} = -\\frac{i}{3}.\n                    \\]","Seconda componente:\n                    \\[\n                      (M|\\Psi\\rangle)_2 = i\\cdot\\frac{2}{3} + 0\\cdot\\frac{1}{3} + (-i)\\cdot\\frac{2i}{3}.\n                    \\]\n                    Ora \\((-i)\\cdot(2i/3)=-(2i^2/3)=+(2/3)\\) perché \\(i^2=-1\\).":"Second component: \\[\n                      (M|\\Psi\\rangle)_2 = i\\cdot\\frac{2}{3} + 0\\cdot\\frac{1}{3} + (-i)\\cdot\\frac{2i}{3}.\n                    \\] Now \\((-i)\\cdot(2i/3)=-(2i^2/3)=+(2/3)\\) because \\(i^2=-1\\).","Quindi:\n                    \\[\n                      (M|\\Psi\\rangle)_2 = \\frac{2i}{3}+\\frac{2}{3} = \\frac{2}{3}(1+i).\n                    \\]":"So: \\[\n                      (M|\\Psi\\rangle)_2 = \\frac{2i}{3}+\\frac{2}{3} = \\frac{2}{3}(1+i).\n                    \\]","Terza componente:\n                    \\[\n                      (M|\\Psi\\rangle)_3 = 0\\cdot\\frac{2}{3} + i\\cdot\\frac{1}{3} + 0\\cdot\\frac{2i}{3}=\\frac{i}{3}.\n                    \\]":"Third component: \\[\n                      (M|\\Psi\\rangle)_3 = 0\\cdot\\frac{2}{3} + i\\cdot\\frac{1}{3} + 0\\cdot\\frac{2i}{3}=\\frac{i}{3}.\n                    \\]","Ora \\(\\langle\\Psi| = (2/3,\\ 1/3,\\ -2i/3)\\) (perché coniugo \\(2i/3\\to -2i/3\\)).":"Now \\(\\langle\\Psi| = (2/3,\\ 1/3,\\ -2i/3)\\) (because I take the complex conjugate \\(2i/3\\to -2i/3\\)).","Quindi:\n                \\[\n                  \\langle L_y\\rangle\n                  =\\langle\\Psi|L_y|\\Psi\\rangle\n                  =\\frac{\\hbar}{\\sqrt2}\\left[\n                    \\frac{2}{3}\\left(-\\frac{i}{3}\\right)\n                    +\\frac{1}{3}\\left(\\frac{2}{3}(1+i)\\right)\n                    +\\left(-\\frac{2i}{3}\\right)\\left(\\frac{i}{3}\\right)\n                  \\right].\n                \\]\n                Calcolo i tre pezzi (banalmente):":"So: \\[\n                  \\langle L_y\\rangle\n                  =\\langle\\Psi|L_y|\\Psi\\rangle\n                  =\\frac{\\hbar}{\\sqrt2}\\left[\n                    \\frac{2}{3}\\left(-\\frac{i}{3}\\right)\n                    +\\frac{1}{3}\\left(\\frac{2}{3}(1+i)\\right)\n                    +\\left(-\\frac{2i}{3}\\right)\\left(\\frac{i}{3}\\right)\n                  \\right].\n                \\] I compute the three pieces (trivially):","Sommo:\n                \\[\n                  \\left(-\\frac{2i}{9}\\right)+\\left(\\frac{2}{9}+\\frac{2i}{9}\\right)+\\left(\\frac{2}{9}\\right)\n                  =\\frac{4}{9}.\n                \\]\n                Quindi:\n                \\[\n                  \\boxed{\\langle L_y\\rangle=\\frac{\\hbar}{\\sqrt2}\\cdot\\frac{4}{9}=\\frac{4\\hbar}{9\\sqrt2}.}\n                \\]":"I add them up: \\[\n                  \\left(-\\frac{2i}{9}\\right)+\\left(\\frac{2}{9}+\\frac{2i}{9}\\right)+\\left(\\frac{2}{9}\\right)\n                  =\\frac{4}{9}.\n                \\] So: \\[\n                  \\boxed{\\langle L_y\\rangle=\\frac{\\hbar}{\\sqrt2}\\cdot\\frac{4}{9}=\\frac{4\\hbar}{9\\sqrt2}.}\n                \\]","(d) Probabilità che \\(L_x=\\hbar\\)":"(d) Probability that \\(L_x=\\hbar\\)","Per \\(l=1\\), gli autovalori di \\(L_x\\) sono \\(\\{+\\hbar,0,-\\hbar\\}\\).":"For \\(l=1\\), the eigenvalues of \\(L_x\\) are \\(\\{+\\hbar,0,-\\hbar\\}\\).","Serve la componente di \\(|\\Psi\\rangle\\) lungo l’autostato \\(|m_x=+1\\rangle\\).":"We need the component of \\(|\\Psi\\rangle\\) along the eigenstate \\(|m_x=+1\\rangle\\).","In base \\((|1,1\\rangle,|1,0\\rangle,|1,-1\\rangle)\\),\n              la matrice di \\(L_x\\) è:\n              \\[\n                L_x=\\frac{\\hbar}{\\sqrt2}\n                \\begin{pmatrix}\n                0&1&0\\\\\n                1&0&1\\\\\n                0&1&0\n                \\end{pmatrix}.\n              \\]\n              L’autovettore (normalizzato) per autovalore \\(+\\hbar\\) è proporzionale a \\((1,\\sqrt2,1)\\),\n              quindi:\n              \\[\n                |m_x=+1\\rangle=\n                \\begin{pmatrix}\n                1/2\\\\\n                1/\\sqrt2\\\\\n                1/2\n                \\end{pmatrix}.\n              \\]":"In the basis \\((|1,1\\rangle,|1,0\\rangle,|1,-1\\rangle)\\), the matrix of \\(L_x\\) is: \\[\n                L_x=\\frac{\\hbar}{\\sqrt2}\n                \\begin{pmatrix}\n                0&1&0\\\\\n                1&0&1\\\\\n                0&1&0\n                \\end{pmatrix}.\n              \\] The (normalized) eigenvector for the eigenvalue \\(+\\hbar\\) is proportional to \\((1,\\sqrt2,1)\\), so: \\[\n                |m_x=+1\\rangle=\n                \\begin{pmatrix}\n                1/2\\\\\n                1/\\sqrt2\\\\\n                1/2\n                \\end{pmatrix}.\n              \\]","Ampiezza:\n              \\[\n                A=\\langle m_x=+1|\\Psi\\rangle\n                =\\frac{1}{2}\\frac{2}{3}+\\frac{1}{\\sqrt2}\\frac{1}{3}+\\frac{1}{2}\\frac{2i}{3}\n                =\\frac{1}{3}+\\frac{1}{3\\sqrt2}+\\frac{i}{3}.\n              \\]\n              Quindi:\n              \\[\n                A=\\frac{1+1/\\sqrt2+i}{3}.\n              \\]\n              Probabilità:\n              \\[\n                P(L_x=\\hbar)=|A|^2=\\frac{1}{9}\\left[\\left(1+\\frac{1}{\\sqrt2}\\right)^2+1^2\\right].\n              \\]\n              Calcolo:\n              \\[\n                \\left(1+\\frac{1}{\\sqrt2}\\right)^2\n                =1+2\\cdot\\frac{1}{\\sqrt2}+\\frac{1}{2}\n                =1+\\sqrt2+\\frac{1}{2}\n                =\\frac{3}{2}+\\sqrt2.\n              \\]\n              Aggiungo \\(+1\\):\n              \\[\n                \\frac{3}{2}+\\sqrt2+1=\\frac{5}{2}+\\sqrt2.\n              \\]\n              Dunque:\n              \\[\n                P(L_x=\\hbar)=\\frac{1}{9}\\left(\\frac{5}{2}+\\sqrt2\\right)=\\frac{5+2\\sqrt2}{18}.\n              \\]":"Amplitude: \\[\n                A=\\langle m_x=+1|\\Psi\\rangle\n                =\\frac{1}{2}\\frac{2}{3}+\\frac{1}{\\sqrt2}\\frac{1}{3}+\\frac{1}{2}\\frac{2i}{3}\n                =\\frac{1}{3}+\\frac{1}{3\\sqrt2}+\\frac{i}{3}.\n              \\] So: \\[\n                A=\\frac{1+1/\\sqrt2+i}{3}.\n              \\] Probability: \\[\n                P(L_x=\\hbar)=|A|^2=\\frac{1}{9}\\left[\\left(1+\\frac{1}{\\sqrt2}\\right)^2+1^2\\right].\n              \\] Calculation: \\[\n                \\left(1+\\frac{1}{\\sqrt2}\\right)^2\n                =1+2\\cdot\\frac{1}{\\sqrt2}+\\frac{1}{2}\n                =1+\\sqrt2+\\frac{1}{2}\n                =\\frac{3}{2}+\\sqrt2.\n              \\] I add \\(+1\\): \\[\n                \\frac{3}{2}+\\sqrt2+1=\\frac{5}{2}+\\sqrt2.\n              \\] So: \\[\n                P(L_x=\\hbar)=\\frac{1}{9}\\left(\\frac{5}{2}+\\sqrt2\\right)=\\frac{5+2\\sqrt2}{18}.\n              \\]","4) Decomposizione su \\(Y_{2m}\\) e valori medi di \\(L^2, L_z, L_x, L_y\\)":"4) Decomposition into \\(Y_{2m}\\) and expectation values of \\(L^2, L_z, L_x, L_y\\)","Set 8 - Esercizio 4":"Set 8 - Exercise 4","\\(\\Psi(r,\\theta,\\varphi)\\) con sin/cos → armoniche sferiche":"\\(\\Psi(r,\\theta,\\varphi)\\) with sin/cos → spherical harmonics","Una particella è descritta dalla funzione d’onda\n              \\[\n                \\Psi(r,\\theta,\\varphi)=\\sqrt{\\frac{5}{8\\pi}}\n                \\left(\\sin 2\\theta \\cos\\varphi-\\frac{i}{\\sqrt2}\\sin^2\\theta \\sin 2\\varphi\\right) f(r),\n              \\]\n              dove \\(f(r)\\) è una generica funzione.\n              Usando le armoniche sferiche \\(Y_{\\ell,m}\\) (in particolare \\(Y_{2,\\pm2}\\) e \\(Y_{2,\\pm1}\\))\n              determinare:":"A particle is described by the wave function \\[\n                \\Psi(r,\\theta,\\varphi)=\\sqrt{\\frac{5}{8\\pi}}\n                \\left(\\sin 2\\theta \\cos\\varphi-\\frac{i}{\\sqrt2}\\sin^2\\theta \\sin 2\\varphi\\right) f(r),\n              \\] where \\(f(r)\\) is a generic function. Using spherical harmonics \\(Y_{\\ell,m}\\) (especially \\(Y_{2,\\pm2}\\) and \\(Y_{2,\\pm1}\\)) determine:","(a) la probabilità che una misura di \\(L_z\\) dia \\(+2\\hbar\\), \\(0\\), \\(-\\hbar\\);":"(a) the probability that a measurement of \\(L_z\\) gives \\(+2\\hbar\\), \\(0\\), \\(-\\hbar\\);","(b) i valori medi di \\(L^2\\), \\(L_z\\), \\(L_x\\), \\(L_y\\).":"(b) the expectation values of \\(L^2\\), \\(L_z\\), \\(L_x\\), \\(L_y\\).","Soluzione (con decomposizione esplicita)":"Solution (with explicit decomposition)","Scrivo tutto come combinazione di \\(Y_{2m}\\)":"I write everything as a combination of \\(Y_{2m}\\)","Userò le identità “da trigonometria complessa”:\n              \\[\n                \\cos\\varphi=\\frac{e^{i\\varphi}+e^{-i\\varphi}}{2},\\qquad\n                \\sin 2\\varphi=\\frac{e^{2i\\varphi}-e^{-2i\\varphi}}{2i},\\qquad\n                \\sin 2\\theta=2\\sin\\theta\\cos\\theta.\n              \\]\n              E le forme standard:\n              \\[\n                Y_{2,2}=\\sqrt{\\frac{15}{32\\pi}}\\,e^{2i\\varphi}\\sin^2\\theta,\\qquad\n                Y_{2,1}=-\\sqrt{\\frac{15}{8\\pi}}\\,e^{i\\varphi}\\sin\\theta\\cos\\theta,\n              \\]\n              e \\(Y_{2,-m}=(-1)^m Y_{2,m}^*\\).":"I will use the “complex trigonometry” identities: \\[\n                \\cos\\varphi=\\frac{e^{i\\varphi}+e^{-i\\varphi}}{2},\\qquad\n                \\sin 2\\varphi=\\frac{e^{2i\\varphi}-e^{-2i\\varphi}}{2i},\\qquad\n                \\sin 2\\theta=2\\sin\\theta\\cos\\theta.\n              \\] And the standard forms: \\[\n                Y_{2,2}=\\sqrt{\\frac{15}{32\\pi}}\\,e^{2i\\varphi}\\sin^2\\theta,\\qquad\n                Y_{2,1}=-\\sqrt{\\frac{15}{8\\pi}}\\,e^{i\\varphi}\\sin\\theta\\cos\\theta,\n              \\] and \\(Y_{2,-m}=(-1)^m Y_{2,m}^*\\).","(1) Riscrivo i pezzi angolari":"(1) I rewrite the angular pieces","Primo termine:":"First term:","\\[\n                  \\sin 2\\theta\\cos\\varphi\n                  =2\\sin\\theta\\cos\\theta\\cdot\\frac{e^{i\\varphi}+e^{-i\\varphi}}{2}\n                  =\\sin\\theta\\cos\\theta\\,(e^{i\\varphi}+e^{-i\\varphi}).\n                \\]\n                Ora:\n                \\[\n                  \\sin\\theta\\cos\\theta\\,e^{i\\varphi}= -\\frac{1}{\\sqrt{15/(8\\pi)}}\\,Y_{2,1},\n                  \\qquad\n                  \\sin\\theta\\cos\\theta\\,e^{-i\\varphi}= \\frac{1}{\\sqrt{15/(8\\pi)}}\\,Y_{2,-1}.\n                \\]\n                Quindi:\n                \\[\n                  \\sin 2\\theta\\cos\\varphi\n                  =\\sqrt{\\frac{8\\pi}{15}}\\,(Y_{2,-1}-Y_{2,1}).\n                \\]":"\\[\n                  \\sin 2\\theta\\cos\\varphi\n                  =2\\sin\\theta\\cos\\theta\\cdot\\frac{e^{i\\varphi}+e^{-i\\varphi}}{2}\n                  =\\sin\\theta\\cos\\theta\\,(e^{i\\varphi}+e^{-i\\varphi}).\n                \\] Now: \\[\n                  \\sin\\theta\\cos\\theta\\,e^{i\\varphi}= -\\frac{1}{\\sqrt{15/(8\\pi)}}\\,Y_{2,1},\n                  \\qquad\n                  \\sin\\theta\\cos\\theta\\,e^{-i\\varphi}= \\frac{1}{\\sqrt{15/(8\\pi)}}\\,Y_{2,-1}.\n                \\] So: \\[\n                  \\sin 2\\theta\\cos\\varphi\n                  =\\sqrt{\\frac{8\\pi}{15}}\\,(Y_{2,-1}-Y_{2,1}).\n                \\]","Secondo termine:":"Second term:","\\[\n                  \\sin^2\\theta\\sin 2\\varphi\n                  =\\sin^2\\theta\\cdot\\frac{e^{2i\\varphi}-e^{-2i\\varphi}}{2i}.\n                \\]\n                E dato che:\n                \\[\n                  Y_{2,2}=\\sqrt{\\frac{15}{32\\pi}}\\,\\sin^2\\theta\\,e^{2i\\varphi}\n                  \\quad\\Rightarrow\\quad\n                  \\sin^2\\theta\\,e^{2i\\varphi}=\\sqrt{\\frac{32\\pi}{15}}\\,Y_{2,2},\n                \\]\n                analogamente\n                \\(\\sin^2\\theta\\,e^{-2i\\varphi}=\\sqrt{\\frac{32\\pi}{15}}\\,Y_{2,-2}\\).\n                Quindi:\n                \\[\n                  \\sin^2\\theta\\sin 2\\varphi\n                  =\\sqrt{\\frac{32\\pi}{15}}\\cdot\\frac{1}{2i}\\,(Y_{2,2}-Y_{2,-2}).\n                \\]":"\\[\n                  \\sin^2\\theta\\sin 2\\varphi\n                  =\\sin^2\\theta\\cdot\\frac{e^{2i\\varphi}-e^{-2i\\varphi}}{2i}.\n                \\] And since: \\[\n                  Y_{2,2}=\\sqrt{\\frac{15}{32\\pi}}\\,\\sin^2\\theta\\,e^{2i\\varphi}\n                  \\quad\\Rightarrow\\quad\n                  \\sin^2\\theta\\,e^{2i\\varphi}=\\sqrt{\\frac{32\\pi}{15}}\\,Y_{2,2},\n                \\] similarly \\(\\sin^2\\theta\\,e^{-2i\\varphi}=\\sqrt{\\frac{32\\pi}{15}}\\,Y_{2,-2}\\). So: \\[\n                  \\sin^2\\theta\\sin 2\\varphi\n                  =\\sqrt{\\frac{32\\pi}{15}}\\cdot\\frac{1}{2i}\\,(Y_{2,2}-Y_{2,-2}).\n                \\]","(2) Metto tutto insieme e semplifico i coefficienti":"(2) I put everything together and simplify the coefficients","La funzione angolare complessiva è\n              \\[\n              \\sqrt{\\frac{5}{8\\pi}}\n              \\left(\\sin 2\\theta \\cos\\varphi-\\frac{i}{\\sqrt2}\\sin^2\\theta \\sin 2\\varphi\\right).\n              \\]":"The overall angular function is \\[\n              \\sqrt{\\frac{5}{8\\pi}}\n              \\left(\\sin 2\\theta \\cos\\varphi-\\frac{i}{\\sqrt2}\\sin^2\\theta \\sin 2\\varphi\\right).\n              \\]","Sostituisco le due decomposizioni:\n              \\[\n                \\sqrt{\\frac{5}{8\\pi}}\n                \\left[\n                \\sqrt{\\frac{8\\pi}{15}}(Y_{2,-1}-Y_{2,1})\n                -\\frac{i}{\\sqrt2}\\left(\\sqrt{\\frac{32\\pi}{15}}\\cdot\\frac{1}{2i}\\right)(Y_{2,2}-Y_{2,-2})\n                \\right].\n              \\]":"I substitute the two decompositions: \\[\n                \\sqrt{\\frac{5}{8\\pi}}\n                \\left[\n                \\sqrt{\\frac{8\\pi}{15}}(Y_{2,-1}-Y_{2,1})\n                -\\frac{i}{\\sqrt2}\\left(\\sqrt{\\frac{32\\pi}{15}}\\cdot\\frac{1}{2i}\\right)(Y_{2,2}-Y_{2,-2})\n                \\right].\n              \\]","Semplificazione “banale” dei coefficienti:":"Simplification of the coefficients:","E \\(\\sqrt{\\frac{32\\pi}{15}} = 2\\sqrt{\\frac{8\\pi}{15}}\\), quindi con \\(\\frac{1}{2\\sqrt2}\\) rimane \\(\\frac{1}{\\sqrt2}\\sqrt{\\frac{8\\pi}{15}}\\),\n              e poi ancora \\(\\sqrt{\\frac{5}{8\\pi}}\\sqrt{\\frac{8\\pi}{15}}=\\frac{1}{\\sqrt3}\\), quindi totale \\(\\frac{1}{\\sqrt6}\\).":"And \\(\\sqrt{\\frac{32\\pi}{15}} = 2\\sqrt{\\frac{8\\pi}{15}}\\), so with \\(\\frac{1}{2\\sqrt2}\\) there remains \\(\\frac{1}{\\sqrt2}\\sqrt{\\frac{8\\pi}{15}}\\), and then again \\(\\sqrt{\\frac{5}{8\\pi}}\\sqrt{\\frac{8\\pi}{15}}=\\frac{1}{\\sqrt3}\\), so the total is \\(\\frac{1}{\\sqrt6}\\).","Risultato compatto:\n              \\[\n                \\boxed{\n                \\Psi(r,\\theta,\\varphi)= f(r)\\left[\n                \\frac{1}{\\sqrt3}(Y_{2,-1}-Y_{2,1})\n                -\\frac{1}{\\sqrt6}(Y_{2,2}-Y_{2,-2})\n                \\right].}\n              \\]":"Compact result: \\[\n                \\boxed{\n                \\Psi(r,\\theta,\\varphi)= f(r)\\left[\n                \\frac{1}{\\sqrt3}(Y_{2,-1}-Y_{2,1})\n                -\\frac{1}{\\sqrt6}(Y_{2,2}-Y_{2,-2})\n                \\right].}\n              \\]","Check di normalizzazione (solo parte angolare):":"Normalization check (angular part only):","i coefficienti hanno moduli:\n              \\(1/\\sqrt3\\) per \\(m=\\pm1\\) (quindi \\(1/3+1/3=2/3\\)) e\n              \\(1/\\sqrt6\\) per \\(m=\\pm2\\) (quindi \\(1/6+1/6=1/3\\)).":"the coefficients have moduli: \\(1/\\sqrt3\\) for \\(m=\\pm1\\) (so \\(1/3+1/3=2/3\\)) and \\(1/\\sqrt6\\) for \\(m=\\pm2\\) (so \\(1/6+1/6=1/3\\)).","(a) Probabilità richieste per \\(L_z\\)":"(a) Requested probabilities for \\(L_z\\)","Poiché \\(L_z Y_{\\ell m}=\\hbar m Y_{\\ell m}\\), la probabilità di ottenere \\(m\\hbar\\) è il modulo quadro del coefficiente di \\(Y_{\\ell m}\\).":"Since \\(L_z Y_{\\ell m}=\\hbar m Y_{\\ell m}\\), the probability of obtaining \\(m\\hbar\\) is the squared modulus of the coefficient of \\(Y_{\\ell m}\\).","\\(L_z=+2\\hbar\\) ↔ \\(m=+2\\). Coefficiente di \\(Y_{2,2}\\) è \\(-1/\\sqrt6\\).":"\\(L_z=+2\\hbar\\) ↔ \\(m=+2\\). The coefficient of \\(Y_{2,2}\\) is \\(-1/\\sqrt6\\).","non compare":"does not appear",". Quindi:\n                \\[\n                  P(0)=0.\n                \\]":". So: \\[\n                  P(0)=0.\n                \\]","(Extra - per completezza):":"(Extra - for completeness):","\\(P(+\\hbar)=1/3\\), \\(P(-2\\hbar)=1/6\\). La somma totale fa \\(1\\).":"\\(P(+\\hbar)=1/3\\), \\(P(-2\\hbar)=1/6\\). The total sum is \\(1\\).","(b) Valori medi \\(\\langle L^2\\rangle, \\langle L_z\\rangle, \\langle L_x\\rangle, \\langle L_y\\rangle\\)":"(b) Expectation values \\(\\langle L^2\\rangle, \\langle L_z\\rangle, \\langle L_x\\rangle, \\langle L_y\\rangle\\)","Tutti i termini sono con \\(\\ell=2\\), quindi \\(L^2\\) vale sempre \\(\\hbar^2\\ell(\\ell+1)=6\\hbar^2\\).":"All the terms have \\(\\ell=2\\), so \\(L^2\\) is always \\(\\hbar^2\\ell(\\ell+1)=6\\hbar^2\\).","Valore medio di \\(m\\hbar\\):\n                \\[\n                  \\langle L_z\\rangle=\\hbar\\sum_m m\\,|c_m|^2.\n                \\]\n                Con \\(P(2)=1/6\\), \\(P(1)=1/3\\), \\(P(-1)=1/3\\), \\(P(-2)=1/6\\):\n                \\[\n                  \\sum mP(m)=2\\cdot\\frac{1}{6}+1\\cdot\\frac{1}{3}+(-1)\\cdot\\frac{1}{3}+(-2)\\cdot\\frac{1}{6}=0.\n                \\]\n                Quindi:\n                \\[\n                  \\boxed{\\langle L_z\\rangle=0.}\n                \\]":"Expectation value of \\(m\\hbar\\): \\[\n                  \\langle L_z\\rangle=\\hbar\\sum_m m\\,|c_m|^2.\n                \\] With \\(P(2)=1/6\\), \\(P(1)=1/3\\), \\(P(-1)=1/3\\), \\(P(-2)=1/6\\): \\[\n                  \\sum mP(m)=2\\cdot\\frac{1}{6}+1\\cdot\\frac{1}{3}+(-1)\\cdot\\frac{1}{3}+(-2)\\cdot\\frac{1}{6}=0.\n                \\] So: \\[\n                  \\boxed{\\langle L_z\\rangle=0.}\n                \\]","Uso:\n                \\[\n                  L_x=\\frac{L_+ + L_-}{2},\\qquad\n                  L_y=\\frac{L_+ - L_-}{2i}.\n                \\]\n                Qui i coefficienti sono reali ⇒ \\(\\langle L_-\\rangle=\\langle L_+\\rangle\\) (quindi \\(\\langle L_y\\rangle=0\\)).":"I use: \\[\n                  L_x=\\frac{L_+ + L_-}{2},\\qquad\n                  L_y=\\frac{L_+ - L_-}{2i}.\n                \\] Here the coefficients are real ⇒ \\(\\langle L_-\\rangle=\\langle L_+\\rangle\\) (so \\(\\langle L_y\\rangle=0\\)).","Solo i prodotti “non nulli” (perché \\(c_0=0\\)):":"Only the “non-zero” products (because \\(c_0=0\\)):","da \\(m=-2\\) a \\(-1\\): coefficiente \\(2\\hbar\\), e \\(c_{-1}c_{-2}=\\frac{1}{\\sqrt3}\\frac{1}{\\sqrt6}=\\frac{1}{\\sqrt{18}}=\\frac{1}{3\\sqrt2}\\).\n                    Quindi contributo \\(2\\hbar\\cdot\\frac{1}{3\\sqrt2}=\\frac{2\\hbar}{3\\sqrt2}\\).":"from \\(m=-2\\) to \\(-1\\): coefficient \\(2\\hbar\\), and \\(c_{-1}c_{-2}=\\frac{1}{\\sqrt3}\\frac{1}{\\sqrt6}=\\frac{1}{\\sqrt{18}}=\\frac{1}{3\\sqrt2}\\). So the contribution is \\(2\\hbar\\cdot\\frac{1}{3\\sqrt2}=\\frac{2\\hbar}{3\\sqrt2}\\).","da \\(m=1\\) a \\(2\\): coefficiente \\(2\\hbar\\), e \\(c_2c_1=\\left(-\\frac{1}{\\sqrt6}\\right)\\left(-\\frac{1}{\\sqrt3}\\right)=\\frac{1}{\\sqrt{18}}=\\frac{1}{3\\sqrt2}\\).\n                    Quindi ancora \\(\\frac{2\\hbar}{3\\sqrt2}\\).":"from \\(m=1\\) to \\(2\\): coefficient \\(2\\hbar\\), and \\(c_2c_1=\\left(-\\frac{1}{\\sqrt6}\\right)\\left(-\\frac{1}{\\sqrt3}\\right)=\\frac{1}{\\sqrt{18}}=\\frac{1}{3\\sqrt2}\\). So again \\(\\frac{2\\hbar}{3\\sqrt2}\\).","Somma:\n                \\[\n                  \\langle L_+\\rangle=\\frac{2\\hbar}{3\\sqrt2}+\\frac{2\\hbar}{3\\sqrt2}=\\frac{4\\hbar}{3\\sqrt2}.\n                \\]\n                Allora:\n                \\[\n                  \\langle L_x\\rangle=\\frac{\\langle L_+\\rangle+\\langle L_-\\rangle}{2}=\\frac{\\frac{4\\hbar}{3\\sqrt2}+\\frac{4\\hbar}{3\\sqrt2}}{2}\n                  =\\frac{4\\hbar}{3\\sqrt2}.\n                \\]\n                E:\n                \\[\n                  \\boxed{\\langle L_x\\rangle=\\frac{4\\hbar}{3\\sqrt2}},\\qquad\n                  \\boxed{\\langle L_y\\rangle=0}.\n                \\]":"Sum: \\[\n                  \\langle L_+\\rangle=\\frac{2\\hbar}{3\\sqrt2}+\\frac{2\\hbar}{3\\sqrt2}=\\frac{4\\hbar}{3\\sqrt2}.\n                \\] Then: \\[\n                  \\langle L_x\\rangle=\\frac{\\langle L_+\\rangle+\\langle L_-\\rangle}{2}=\\frac{\\frac{4\\hbar}{3\\sqrt2}+\\frac{4\\hbar}{3\\sqrt2}}{2}\n                  =\\frac{4\\hbar}{3\\sqrt2}.\n                \\] And: \\[\n                  \\boxed{\\langle L_x\\rangle=\\frac{4\\hbar}{3\\sqrt2}},\\qquad\n                  \\boxed{\\langle L_y\\rangle=0}.\n                \\]","Set 8 (Operatori angolari) • Versione “f p”":"Set 8 (Angular momentum operators) • “f p” version","Esercizio 1":"Exercise 1","Esercizio 2":"Exercise 2","Esercizio 3":"Exercise 3","Esercizio 4":"Exercise 4","Testo":"Problem","Operatore \\(L_z\\).":"Operator \\(L_z\\).","Operatore \\(L^2\\).":"Operator \\(L^2\\).","Costruiamo \\(L_+\\).":"We construct \\(L_+\\).","Infine \\(L_x\\) e \\(L_y\\).":"Finally \\(L_x\\) and \\(L_y\\).","Stato \\(|\\Psi\\rangle=\\frac{1}{a}(2|1,1\\rangle+|1,0\\rangle+2i|1,-1\\rangle)\\)":"State \\(|\\Psi\\rangle=\\frac{1}{a}(2|1,1\\rangle+|1,0\\rangle+2i|1,-1\\rangle)\\)","Base: \\(|1,1\\rangle,|1,0\\rangle,|1,-1\\rangle\\)":"Basis: \\(|1,1\\rangle,|1,0\\rangle,|1,-1\\rangle\\)","Calcolo \\(L_y|\\Psi\\rangle\\).":"Calculation of \\(L_y|\\Psi\\rangle\\).","Dunque:\n                \\[\n                  L_y|\\Psi\\rangle=\n                  \\frac{\\hbar}{\\sqrt2}\n                  \\begin{pmatrix}\n                  -i/3\\\\\n                  \\frac{2}{3}(1+i)\\\\\n                  i/3\n                  \\end{pmatrix}.\n                \\]":"Therefore:\n                \\[\n                  L_y|\\Psi\\rangle=\n                  \\frac{\\hbar}{\\sqrt2}\n                  \\begin{pmatrix}\n                  -i/3\\\\\n                  \\frac{2}{3}(1+i)\\\\\n                  i/3\n                  \\end{pmatrix}.\n                \\]","Risposta:":"Answer:","Inoltre \\(-\\frac{i}{\\sqrt2}\\cdot\\frac{1}{2i}=-\\frac{1}{2\\sqrt2}\\).":"Moreover \\(-\\frac{i}{\\sqrt2}\\cdot\\frac{1}{2i}=-\\frac{1}{2\\sqrt2}\\).","Somma: \\(2/3+1/3=1\\). ✅":"Sum: \\(2/3+1/3=1\\). ✅","\\(L_z=0\\) ↔ \\(m=0\\). Qui \\(Y_{2,0}\\)":"\\(L_z=0\\) ↔ \\(m=0\\). Here \\(Y_{2,0}\\)","\\(L_z=-\\hbar\\) ↔ \\(m=-1\\). Coefficiente \\(+1/\\sqrt3\\).":"\\(L_z=-\\hbar\\) ↔ \\(m=-1\\). Coefficient \\(+1/\\sqrt3\\).","\\(\\langle L_x\\rangle\\) e \\(\\langle L_y\\rangle\\).":"\\(\\langle L_x\\rangle\\) and \\(\\langle L_y\\rangle\\).","Calcolo \\(\\langle L_+\\rangle=\\sum_{m=-2}^{1} c_{m+1}^*c_m\\,\\hbar\\sqrt{6-m(m+1)}\\).":"Calculation of \\(\\langle L_+\\rangle=\\sum_{m=-2}^{1} c_{m+1}^*c_m\\,\\hbar\\sqrt{6-m(m+1)}\\)."},"attrs":{},"title":{"it":"Set 8 - Operatori angolari in coordinate sferiche","en":"Set 8 - Angular operators in spherical coordinates"}}</script>
+<script id="cp-i18n-runtime">
+(function(){
+  const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
+  const storageKey = 'cp-language-v1';
+  let lang = data.source;
+  try { lang = localStorage.getItem(storageKey) || data.source; } catch(error) { lang = data.source; }
+  if(lang !== 'it' && lang !== 'en') lang = data.source;
+  document.documentElement.lang = lang;
+  const targetActive = lang === data.target;
+  const trimParts = value => {
+    const match = String(value).match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return match ? match.slice(1) : ['', String(value), ''];
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const parent = node.parentElement;
+    if(!parent || parent.closest('script,style,template,noscript,[data-i18n-skip]')) return;
+    const [prefix, core, suffix] = trimParts(node.nodeValue);
+    const translated = data.texts[core];
+    if(targetActive && translated) node.nodeValue = prefix + translated + suffix;
+  });
+  document.querySelectorAll('*').forEach(element => {
+    if(element.closest('[data-i18n-skip]')) return;
+    ['alt','title','placeholder','aria-label','aria-description'].forEach(attr => {
+      if(!element.hasAttribute(attr)) return;
+      const original = element.getAttribute(attr);
+      const translated = data.attrs[original];
+      if(targetActive && translated) element.setAttribute(attr, translated);
+    });
+  });
+  document.title = data.title[lang] || data.title[data.source] || document.title;
+  document.querySelectorAll('[data-language]').forEach(button => {
+    const active = button.dataset.language === lang;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+    button.addEventListener('click', () => {
+      const next = button.dataset.language;
+      if(next === lang) return;
+      try { localStorage.setItem(storageKey, next); } catch(error) {}
+      location.reload();
+    });
+  });
+  window.CP_LANGUAGE = lang;
+})();
+</script>
+</body>
+</html>
