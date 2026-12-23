@@ -2,7 +2,9 @@
 
 Static HTML/CSS/JS showroom for the FERS Project D Lorenz emulation work.
 
-## What is new in v14
+The current build is v25. The notes below that name v14 and v20 are the history of earlier builds.
+
+## What was new in v14
 
 - Keeps all v5 content intact.
 - Adds a new freestanding scientific concept display in the diagnostics quadrant.
@@ -13,7 +15,7 @@ Static HTML/CSS/JS showroom for the FERS Project D Lorenz emulation work.
 ## Local run
 
 ```powershell
-cd "C:\Users\Gysgh\Desktop\Fers\testLLL\reference_projects\Computational-Physics\Args\Phy\Struttura\DEMOL"
+cd "Args\Phy\Struttura\DEMOL"
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -47,7 +49,7 @@ Or double-click `run_server_ipv4.bat`.
 - CNN next real rollout
 - CNN tendency real rollout
 
-Visible v14 stations:
+Stations visible in v14:
 
 - Q1: physical RK4 truth
 - Q2: MLP next real rollout against physical ghost
@@ -57,7 +59,7 @@ Visible v14 stations:
 The other trajectories are already available for future toggles.
 
 
-Additional v14 display:
+Additional display in v14:
 
 - Diagnostics-side concept board: divergence / Lyapunov intuition figure placed next to Q4.
 
@@ -89,7 +91,7 @@ Adds a lightweight single-scene portal to a distant Project Annex. The annex con
 
 ## V20 cleanup
 
-The Project Annex now contains only one dynamic leaderboard panel. It updates during the shared 0-15 s rollout loop and ranks the models by live RMSE.
+In v20 the Project Annex contained only one dynamic leaderboard panel. It updates during the shared 0-15 s rollout loop and ranks the models by live RMSE.
 
 
-V20 cleanup: Project Annex contains only the dynamic leaderboard. Extra context panels and scientific comparison figure were removed; L63/FTLE simulation is reserved for the next build.
+V20 cleanup: Project Annex contains only the dynamic leaderboard. Extra context panels and scientific comparison figure were removed; the L63 and FTLE displays were added in v21.

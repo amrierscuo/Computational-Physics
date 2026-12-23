@@ -6,7 +6,7 @@ This folder contains the reproducible material for Project D: machine-learning e
 
 - src/: Lorenz systems and neural-network model definitions.
 - scripts/: reproducible Python scripts for data generation, training, rollout evaluation, Lyapunov/FTLE diagnostics, and spectra.
-- data/: small datasets used for local reproduction.
+- data/: small datasets used for local reproduction. The .npz files are in Git LFS: get them with `git lfs pull`, or write them again with `scripts/01_generate_small_datasets.py`.
 - models/: trained small MLP/CNN models.
 - results/: CSV/JSON/TXT metrics and diagnostic summaries.
 - figures/: selected diagnostic figures.

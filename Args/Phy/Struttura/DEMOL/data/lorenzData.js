@@ -16,7 +16,7 @@ export const L96_META = {
   "min": -7.706,
   "max": 13.045,
   "referenceLambda1": 1.68,
-  "physicalDoublingTime": 0.595238,
+  "physicalLyapunovTime": 0.595238,
   "cleanStats": {
     "l96Mean": 2.33290958,
     "l96Std": 3.63587904

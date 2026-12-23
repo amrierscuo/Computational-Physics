@@ -800,6 +800,7 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
   function drawReplayCanvasByTime(playbackMs=0, totalMs=1){
     const canvas = $("#replayCanvas"); if(!canvas) return;
     const ctx = canvas.getContext("2d"), w=canvas.width, h=canvas.height;
+    if(!ctx) return; // the 3D replay is already using this canvas
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle = "rgba(3,8,22,.86)"; ctx.fillRect(0,0,w,h);
     ctx.strokeStyle = "rgba(93,246,255,.16)"; ctx.lineWidth = 1;

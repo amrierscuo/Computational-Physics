@@ -5,7 +5,7 @@ Versione demo per test FDSDM Matter Game.
 ## Avvio locale IPv4
 
 ```powershell
-cd "C:\Users\Gysgh\Desktop\Computational-Physics\Args\Phy\Struttura\Demo_FDSDM_Pre-TrainedGPTV12"
+cd "Args\Phy\Struttura\Demo_FDSDM_Pre-TrainedGPTV12"
 python -m http.server 8000 --bind 127.0.0.1
 ```
 

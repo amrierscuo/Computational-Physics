@@ -584,7 +584,7 @@ function renderResults() {
   elements.backgroundSummary.textContent = `${r.background.length} windows | empirical p with +1 correction`;
   elements.detectorRows.innerHTML = r.results.map((result) => {
     const expected = EVENT_TIME + result.detector.offset;
-    const coherent = Math.abs(result.peak.time - expected) <= 0.012;
+    const coherent = Math.abs(result.peak.time - expected) <= 0.01;
     return `<tr><td><span class="ifo-dot" style="background:${result.detector.color}"></span>${result.detector.name}</td><td>${(result.detector.offset * 1000).toFixed(1)} ms</td><td>${result.peak.time.toFixed(5)} s</td><td>${result.snr[result.peak.index].toFixed(2)}</td><td>${result.reducedChi[result.peak.index].toFixed(2)}</td><td>${result.peak.value.toFixed(2)}</td><td class="${coherent ? 'ok' : 'no'}">${coherent ? 'YES' : 'NO'}</td></tr>`;
   }).join('');
   const h1 = r.results[0];
