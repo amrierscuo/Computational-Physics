@@ -6,40 +6,48 @@
 <meta name="description" content="Lessons, exercises and notes from a physics degree, with simulations that run in the browser.">
 <title>Computational Physics</title>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--fg:#1c1f23;--mu:#5d6670;--li:#e2e5e9;--ac:#1a5fb4;--sf:#f6f7f9}
-@media (prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e8eaed;--mu:#9aa4ae;--li:#2c3238;--ac:#8ab4f8;--sf:#1c2024}}
+/* The page is one sheet of chart paper, printed every 7, 35 and 70px.
+   Every line of text is 35px tall and starts on a printed line, so no strong line runs through the words. */
+:root{color-scheme:light;--paper:#fbfaf3;--ink:#1c2450;--soft:#333a50;--link:#153c94;--g:52,128,98;--rule:rgba(var(--g),.8)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:32px 20px 64px}
-.top{display:flex;justify-content:flex-end;font-size:14px}
-a{color:var(--ac);text-underline-offset:3px}
-h1{font-size:34px;line-height:1.2;margin:12px 0 8px;font-weight:650;letter-spacing:-.01em}
-h2{font-size:19px;margin:36px 0 8px;font-weight:650}
-.lead{color:var(--mu);margin:0;max-width:62ch}
-.lang button{border:0;background:none;color:var(--mu);font:inherit;padding:8px;min-width:40px;cursor:pointer}
-.lang button[aria-pressed=true]{color:var(--fg);font-weight:650}
-figure{margin:20px 0 0}
-canvas{display:block;width:100%;height:140px}
-figcaption{display:flex;flex-wrap:wrap;gap:0 18px;color:var(--mu);font-size:14px;margin-top:10px}
+html{background:var(--paper)}
+body{margin:0;position:relative;min-height:100vh;color:var(--ink);font:18px/35px "Times New Roman",Times,serif;
+text-shadow:0 0 2px var(--paper),0 0 2px var(--paper),0 0 3px var(--paper),0 0 4px var(--paper),0 0 5px var(--paper);
+background-image:linear-gradient(90deg,rgba(var(--g),.34) 1px,transparent 1px),linear-gradient(rgba(var(--g),.34) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--g),.16) 1px,transparent 1px),linear-gradient(rgba(var(--g),.16) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--g),.12) 1px,transparent 1px),linear-gradient(rgba(var(--g),.12) 1px,transparent 1px);
+background-size:70px 70px,70px 70px,35px 35px,35px 35px,7px 7px,7px 7px;
+background-position:var(--x,21px) 14px}
+body::before,body::after{content:"";position:absolute;left:0;right:0;height:14px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='35' height='14'%3E%3Cg fill='%23fff' stroke='%23000' stroke-opacity='.25' stroke-width='.8'%3E%3Ccircle cx='8.75' cy='7' r='2.7'/%3E%3Ccircle cx='26.25' cy='7' r='2.7'/%3E%3C/g%3E%3C/svg%3E") var(--x,21px) 0 repeat-x}
+body::before{top:0;box-shadow:0 1px 0 var(--rule)}
+body::after{bottom:0;box-shadow:0 -1px 0 var(--rule)}
+main{max-width:742px;margin:0 auto;padding:49px 21px 49px}
+.top{display:flex;justify-content:flex-end}
+a{color:var(--link);text-underline-offset:3px}
+h1{font-size:min(42px,8.4vw);line-height:70px;margin:0}
+h2{font-size:24px;line-height:35px;margin:35px 0 0}
+.lead,figure,#none{margin:0}
+.lead,figcaption,small,.n,#none{color:var(--soft)}
+button{border:0;background:none;padding:0;font:inherit;text-shadow:inherit;cursor:pointer}
+.lang button{color:var(--soft);min-width:42px}
+.lang button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#wave{position:absolute;left:0;width:100%;height:245px}
+figcaption{display:flex;flex-wrap:wrap;gap:0 21px;padding-top:245px}
 figcaption>span:first-child{flex:1 1 100%}
-.odds{font-variant-numeric:tabular-nums;white-space:nowrap}
-.odds b{color:var(--fg);font-weight:600}
-#again{margin-left:auto;border:0;background:none;padding:0;color:var(--ac);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#again{margin-left:auto;color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .after{visibility:hidden}
-.find{display:block;margin-top:32px}
-.find span{display:block;font-weight:600;margin-bottom:6px}
-.find input{width:100%;padding:11px 14px;border:1px solid var(--li);border-radius:8px;background:var(--sf);color:var(--fg);font:inherit}
-.find input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-ul.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--li)}
-ul.list li{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--li)}
-ul.list small{display:block;color:var(--mu);font-size:14px;max-width:58ch}
-.name{font-weight:550}
-.n{color:var(--mu);font-size:14px;line-height:26px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sub{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:4px;font-size:14px}
-#none{color:var(--mu);margin:16px 0}
-footer{margin-top:40px;font-size:14px}
+.find{display:block;padding:35px 0 27px}
+.find span{display:block;font-weight:700}
+.find input{display:block;width:100%;height:43px;padding:0 13px;border:1px solid var(--soft);border-radius:0;background:var(--paper);color:var(--ink);font:inherit}
+.find input::placeholder{color:#5b6173;opacity:1}
+.find input:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+ul.list{list-style:none;margin:0;padding:0;box-shadow:inset 0 1px 0 var(--rule)}
+ul.list li{display:grid;grid-template-columns:1fr auto;column-gap:14px;box-shadow:0 1px 0 var(--rule)}
+ul.list li>div{display:contents}
+.list small,.sub{grid-column:1/-1;font-size:17px}
+.name{justify-self:start;font-size:19px;font-weight:700}
+.n{grid-area:1/2;font-size:17px;white-space:nowrap}
+.sub{display:flex;flex-wrap:wrap;gap:0 18px}
+footer{margin-top:35px}
 [hidden]{display:none}
-@media (max-width:520px){main{padding-top:20px}h1{font-size:29px}canvas{height:110px}ul.list li{gap:14px}}
 </style>
 </head>
 <body>
@@ -48,8 +56,8 @@ footer{margin-top:40px;font-size:14px}
 <h1>Computational Physics</h1>
 <p class="lead">Lessons, exercises and notes from a physics degree, with simulations that run in the browser.</p>
 <figure>
-<canvas id="wave" role="img" aria-label="A wave packet that hits a barrier and splits in two: one part goes through, one comes back"></canvas>
-<figcaption><span><span>A quantum wave meets a barrier, computed live by your browser.</span> <a href="Args/Phy/MQ/lessons/barriera-potenziale.html">How it works</a></span><span class="odds after"><b id="through">0%</b> <span>through</span></span><span class="odds after"><b id="back">0%</b> <span>back</span></span><button type="button" id="again" class="after">Play again</button></figcaption>
+<canvas id="wave" role="img" aria-label="Chart recorder drawing a spin echo: a signal that dies out, a second pulse, and the signal that comes back"></canvas>
+<figcaption><span>600 spins fall out of step and their signal dies. A second pulse mirrors them, and it comes back.</span> <a href="Args/Phy/MQ/lessons/spinori-pauli.html">How spins turn</a><button type="button" id="again" class="after">Play again</button></figcaption>
 </figure>
 <label class="find"><span>Find a topic</span><input type="search" id="find" autocomplete="off" spellcheck="false" placeholder="For example: tunneling"></label>
 <div id="found" data-i18n-skip="true" aria-live="polite" hidden><p id="none"></p><ul class="list" id="hits"></ul></div>
@@ -75,7 +83,7 @@ footer{margin-top:40px;font-size:14px}
 </div>
 <footer><a href="https://github.com/amrierscuo/Computational-Physics">Source on GitHub</a></footer>
 </main>
-<script id="cp-i18n-data" type="application/json">{"source": "en", "target": "it", "texts": {"Lessons, exercises and notes from a physics degree, with simulations that run in the browser.": "Lezioni, esercizi e appunti di un corso di laurea in fisica, con simulazioni che girano nel browser.", "A quantum wave meets a barrier, computed live by your browser.": "Un'onda quantistica incontra una barriera, calcolata dal vivo dal tuo browser.", "How it works": "Come funziona", "Play again": "Rivedi", "through": "passa", "back": "torna", "Find a topic": "Cerca un argomento", "Source on GitHub": "Codice su GitHub", "Physics": "Fisica", "Physics I": "Fisica I", "163 exercises": "163 esercizi", "Mechanics, waves and thermodynamics, solved one by one.": "Meccanica, onde e termodinamica, risolti uno per uno.", "Physics II": "Fisica II", "176 pages": "176 pagine", "Electricity, magnetism and optics. Handwritten notes with a summary for every page, and questions for the oral exam.": "Elettricità, magnetismo e ottica. Appunti a mano con un riassunto per ogni pagina e domande per l'orale.", "Special relativity": "Relatività ristretta", "3 sheets": "3 fogli", "Exercise sheets with full solutions.": "Fogli di esercizi con le soluzioni complete.", "Quantum mechanics": "Meccanica quantistica", "90 lessons": "90 lezioni", "From black-body radiation to Fermi's golden rule.": "Dalla radiazione di corpo nero alla regola d'oro di Fermi.", "Lessons": "Lezioni", "Exercises": "Esercizi", "12 solved exams": "12 esami risolti", "Oral exam": "Orale", "Study as a game": "Studia giocando", "Structure of matter": "Struttura della materia", "36 lessons": "36 lezioni", "Atoms, molecules and solids. Handwritten notes, in Italian.": "Atomi, molecole e solidi. Appunti a mano.", "Formulas: theory": "Formulario: teoria", "Formulas: exercises": "Formulario: esercizi", "Computing": "Calcolo", "Computational physics": "Fisica computazionale", "3 exercises": "3 esercizi", "Planets, three bodies and heat, step by step in Python.": "Pianeti, tre corpi e calore, passo dopo passo in Python.", "Lorenz-96 and neural networks": "Lorenz-96 e reti neurali", "1 project": "1 progetto", "Can a small neural network imitate a chaotic system?": "Una piccola rete neurale sa imitare un sistema caotico?", "Mathematics": "Matematica", "Fractal Atlas": "Atlante dei frattali", "3 labs": "3 laboratori", "The Mandelbrot set and cells on a sphere, drawn live.": "L'insieme di Mandelbrot e le celle su una sfera, disegnati dal vivo.", "Prime Root Lab": "Laboratorio delle radici dei primi", "39,467 roots": "39.467 radici", "Square roots of prime numbers, worked out one digit at a time.": "Radici quadrate dei numeri primi, calcolate una cifra alla volta."}, "attrs": {"For example: tunneling": "Per esempio: effetto tunnel", "A wave packet that hits a barrier and splits in two: one part goes through, one comes back": "Un pacchetto d'onda urta una barriera e si divide in due: una parte passa, una torna indietro"}, "title": {"en": "Computational Physics", "it": "Computational Physics"}}</script>
+<script id="cp-i18n-data" type="application/json">{"source": "en", "target": "it", "texts": {"Lessons, exercises and notes from a physics degree, with simulations that run in the browser.": "Lezioni, esercizi e appunti di un corso di laurea in fisica, con simulazioni che girano nel browser.", "Play again": "Rivedi", "Find a topic": "Cerca un argomento", "Source on GitHub": "Codice su GitHub", "Physics": "Fisica", "Physics I": "Fisica I", "163 exercises": "163 esercizi", "Mechanics, waves and thermodynamics, solved one by one.": "Meccanica, onde e termodinamica, risolti uno per uno.", "Physics II": "Fisica II", "176 pages": "176 pagine", "Electricity, magnetism and optics. Handwritten notes with a summary for every page, and questions for the oral exam.": "Elettricità, magnetismo e ottica. Appunti a mano con un riassunto per ogni pagina e domande per l'orale.", "Special relativity": "Relatività ristretta", "3 sheets": "3 fogli", "Exercise sheets with full solutions.": "Fogli di esercizi con le soluzioni complete.", "Quantum mechanics": "Meccanica quantistica", "90 lessons": "90 lezioni", "From black-body radiation to Fermi's golden rule.": "Dalla radiazione di corpo nero alla regola d'oro di Fermi.", "Lessons": "Lezioni", "Exercises": "Esercizi", "12 solved exams": "12 esami risolti", "Oral exam": "Orale", "Study as a game": "Studia giocando", "Structure of matter": "Struttura della materia", "36 lessons": "36 lezioni", "Atoms, molecules and solids. Handwritten notes, in Italian.": "Atomi, molecole e solidi. Appunti a mano.", "Formulas: theory": "Formulario: teoria", "Formulas: exercises": "Formulario: esercizi", "Computing": "Calcolo", "Computational physics": "Fisica computazionale", "3 exercises": "3 esercizi", "Planets, three bodies and heat, step by step in Python.": "Pianeti, tre corpi e calore, passo dopo passo in Python.", "Lorenz-96 and neural networks": "Lorenz-96 e reti neurali", "1 project": "1 progetto", "Can a small neural network imitate a chaotic system?": "Una piccola rete neurale sa imitare un sistema caotico?", "Mathematics": "Matematica", "Fractal Atlas": "Atlante dei frattali", "3 labs": "3 laboratori", "The Mandelbrot set and cells on a sphere, drawn live.": "L'insieme di Mandelbrot e le celle su una sfera, disegnati dal vivo.", "Prime Root Lab": "Laboratorio delle radici dei primi", "39,467 roots": "39.467 radici", "Square roots of prime numbers, worked out one digit at a time.": "Radici quadrate dei numeri primi, calcolate una cifra alla volta.", "600 spins fall out of step and their signal dies. A second pulse mirrors them, and it comes back.": "600 spin perdono il passo e il segnale si spegne. Un secondo impulso li ribalta e lo fa tornare.", "How spins turn": "Come girano gli spin"}, "attrs": {"For example: tunneling": "Per esempio: effetto tunnel", "Chart recorder drawing a spin echo: a signal that dies out, a second pulse, and the signal that comes back": "Registratore a carta che disegna un'eco di spin: il segnale si spegne, arriva un secondo impulso e il segnale ritorna"}, "title": {"en": "Computational Physics", "it": "Computational Physics"}}</script>
 <script id="cp-i18n-runtime">
 (function(){
   const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
@@ -512,85 +520,102 @@ footer{margin-top:40px;font-size:14px}
 })();
 </script>
 <script>
-// Schrödinger equation in one dimension (hbar = m = 1), Crank-Nicolson method: total probability stays 1.
+// Spin echo on a chart recorder. A 90 degree pulse makes 600 spins turn together; each feels a slightly different
+// field, so they fall out of step and the signal dies. The 180 degree pulse mirrors their phases: they line up again.
 (function () {
-  const N = 1200, dx = 0.2, dt = 0.1, end = 128, wall = 120, thick = 2, V0 = 0.6, k0 = 1, x0 = 52, width = 9, speed = 17;
-  const a = -dt / (4 * dx * dx);                 // off-diagonal term is i*a
-  const re = new Float64Array(N), im = new Float64Array(N), d = new Float64Array(N);
-  const cr = new Float64Array(N), ci = new Float64Array(N), mr = new Float64Array(N), mi = new Float64Array(N);
-  const yr = new Float64Array(N), yi = new Float64Array(N);
-  const inWall = i => i * dx >= wall && i * dx < wall + thick;
-  for (let i = 0; i < N; i++) d[i] = dt / 2 * (1 / (dx * dx) + (inWall(i) ? V0 : 0));
-  for (let i = 0, pr = 0, pi = 0; i < N; i++) {  // forward sweep of the tridiagonal matrix, done once
-    const br = 1 + a * pi, bi = d[i] - a * pr, q = br * br + bi * bi;
-    mr[i] = br / q; mi[i] = -bi / q;
-    pr = cr[i] = -a * mi[i]; pi = ci[i] = a * mr[i];
-  }
-  let time = 0;
-  function reset() {
-    let sum = 0; time = 0;
-    for (let i = 0; i < N; i++) {
-      const x = i * dx - x0, g = Math.exp(-x * x / (4 * width * width));
-      re[i] = g * Math.cos(k0 * x); im[i] = g * Math.sin(k0 * x); sum += g * g * dx;
+  const SPINS = 600, TAU = 34, T2 = 110, OFFSET = 2.7, SPREAD = 0.24, START = -9, END = 93, STEP = 0.05; // ms, rad/ms
+  const size = Math.round((END - START) / STEP) + 1, signal = new Float32Array(size);
+  (function simulate() {
+    const speed = [], x = new Float64Array(SPINS).fill(1), y = new Float64Array(SPINS);
+    for (let i = 0; i < SPINS; i++) {            // field differences follow a Gaussian: two uniform numbers make one
+      const u = (i + 0.5) / SPINS, v = (i * 0.618034) % 1;
+      speed.push(OFFSET + SPREAD * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v));
     }
-    for (let i = 0; i < N; i++) { re[i] /= Math.sqrt(sum); im[i] /= Math.sqrt(sum); }
-  }
-  function step() {
-    for (let i = 0, pr = 0, pi = 0; i < N; i++) {
-      const lr = i ? re[i - 1] : 0, li = i ? im[i - 1] : 0, rr = i < N - 1 ? re[i + 1] : 0, ri = i < N - 1 ? im[i + 1] : 0;
-      const r = re[i] + d[i] * im[i] + a * (li + ri) + a * pi, s = im[i] - d[i] * re[i] - a * (lr + rr) - a * pr;
-      pr = yr[i] = r * mr[i] - s * mi[i]; pi = yi[i] = r * mi[i] + s * mr[i];
+    const c = speed.map(w => Math.cos(w * STEP)), s = speed.map(w => Math.sin(w * STEP));
+    for (let k = 0; k < size; k++) {
+      const t = START + k * STEP;
+      let sum = 0;
+      if (t >= 0) {
+        if (Math.abs(t - TAU) < STEP / 2) for (let i = 0; i < SPINS; i++) y[i] = -y[i];
+        for (let i = 0; i < SPINS; i++) {
+          sum += x[i];
+          const a = x[i] * c[i] - y[i] * s[i]; y[i] = x[i] * s[i] + y[i] * c[i]; x[i] = a;
+        }
+        sum *= Math.exp(-t / T2) / SPINS;
+      }
+      signal[k] = sum;
     }
-    for (let i = N - 1, pr = 0, pi = 0; i >= 0; i--) {
-      re[i] = yr[i] - (cr[i] * pr - ci[i] * pi); im[i] = yi[i] - (cr[i] * pi + ci[i] * pr);
-      pr = re[i]; pi = im[i];
-    }
-    time += dt;
-  }
-  function odds() {
-    let left = 0, right = 0;                     // probability of finding the particle before and after the barrier
-    for (let i = 0; i < N; i++) { const p = (re[i] * re[i] + im[i] * im[i]) * dx; if (i * dx < wall) left += p; else if (!inWall(i)) right += p; }
-    return [right, left];
-  }
+  })();
+
   const canvas = document.getElementById('wave'), pen = canvas.getContext('2d'), again = document.getElementById('again');
-  const through = document.getElementById('through'), back = document.getElementById('back');
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const words = window.CP_LANGUAGE === 'it' ? ['impulso 90°', 'impulso 180°', 'eco'] : ['90° pulse', '180° pulse', 'echo'];
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), column = document.querySelector('figcaption'), ink = '#26326f', red = '#8c2018';
+  const MID = 105, TALL = 84, LOW = 238, SECONDS = 10; // baseline, height of a full signal, second pen
+  const noise = k => { const v = Math.sin((k + 9999) * 12.9898) * 43758.5453; return v - Math.floor(v) - 0.5; }; // a real amplifier always adds a little
+  let done = 0; // 0: only the paper before the pulse, 1: the whole width
+  function text(words, x, y, color) {
+    pen.lineWidth = 4; pen.strokeStyle = '#fbfaf3'; pen.lineJoin = 'round'; pen.strokeText(words, x, y);
+    pen.fillStyle = color; pen.fillText(words, x, y);
+  }
   function draw() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, zoom = Math.min(devicePixelRatio || 1, 3), css = getComputedStyle(document.documentElement);
+    const w = canvas.clientWidth, h = canvas.clientHeight, zoom = Math.min(devicePixelRatio || 1, 3);
     if (!w) return;
     if (canvas.width !== Math.round(w * zoom) || canvas.height !== Math.round(h * zoom)) { canvas.width = Math.round(w * zoom); canvas.height = Math.round(h * zoom); }
+    // time zero sits on the left edge of the text; the printed squares of the page follow it
+    const box = canvas.getBoundingClientRect(), wide = w >= 700, ms = wide ? 7 : 3.5;
+    const zero = Math.round(column.getBoundingClientRect().left - box.left), at = t => zero + t * ms, last = (w - zero) / ms;
+    const from = Math.max(START, -zero / ms), now = from + (last + 1 - from) * done, tip = at(now);
+    const row = k => MID - ((signal[k] || 0) + 0.03 * noise(k)) * TALL, index = t => Math.round((t - START) / STEP);
     pen.setTransform(zoom, 0, 0, zoom, 0, 0); pen.clearRect(0, 0, w, h);
-    const sx = w / (N * dx), mid = h / 2, tall = (h / 2 - 2) / 0.365, colour = css.getPropertyValue('--ac').trim();
-    pen.fillStyle = css.getPropertyValue('--li').trim(); pen.fillRect(wall * sx, 0, thick * sx, h);
-    pen.beginPath();                             // light band: size of the wave; line: its real part
-    for (let i = 0; i < N; i++) pen.lineTo(i * dx * sx, mid - Math.hypot(re[i], im[i]) * tall);
-    for (let i = N - 1; i >= 0; i--) pen.lineTo(i * dx * sx, mid + Math.hypot(re[i], im[i]) * tall);
-    pen.fillStyle = colour; pen.globalAlpha = 0.13; pen.fill(); pen.globalAlpha = 1;
-    pen.beginPath();
-    for (let i = 0; i < N; i++) pen.lineTo(i * dx * sx, mid - re[i] * tall);
-    pen.strokeStyle = colour; pen.lineWidth = 1.5; pen.lineJoin = 'round'; pen.stroke();
+    // second pen: it jumps at each pulse
+    pen.strokeStyle = red; pen.lineWidth = 1.2; pen.lineJoin = 'miter'; pen.beginPath(); pen.moveTo(0, LOW);
+    for (const t of [0, TAU]) if (now >= t) { const a = at(t), b = Math.min(tip, at(t + 1.4)); pen.lineTo(a, LOW); pen.lineTo(a, LOW - 7); pen.lineTo(b, LOW - 7); if (b < tip) pen.lineTo(b, LOW); }
+    pen.lineTo(tip, [0, TAU].some(t => now >= t && now < t + 1.4) ? LOW - 7 : LOW); pen.stroke();
+    // ink: thinner where the pen runs fast
+    const end = index(now), jump = Math.max(1, Math.floor(0.7 / (ms * STEP)));
+    pen.strokeStyle = ink; pen.lineJoin = pen.lineCap = 'round';
+    for (let k = Math.floor(index(-zero / ms) / jump) * jump; k < end; k += jump) {
+      const n = Math.min(end, k + jump), x1 = at(START + k * STEP), x2 = at(START + n * STEP), y1 = row(k), y2 = row(n);
+      pen.lineWidth = Math.max(1.1, 1.6 - 0.14 * Math.abs(y2 - y1) / Math.max(0.3, x2 - x1)); pen.beginPath(); pen.moveTo(x1, y1); pen.lineTo(x2, y2); pen.stroke();
+    }
+    pen.font = '16px "Times New Roman", Times, serif';
+    const write = (words, x, y, color) => { if (x + pen.measureText(words).width < tip - 4) text(words, x, y, color); };
+    write(words[0], at(1.4) + 6, LOW - 9, red); write(words[1], at(TAU + 1.4) + 6, LOW - 9, red);
+    write(words[2], at(2 * TAU) - pen.measureText(words[2]).width / 2, MID - 52, ink); write(wide ? '10 ms / div' : '20 ms / div', at(wide ? 30 : 20) + 5, MID - 81, 'rgb(28,84,62)');
+    // the arm that carries the pen, only while it writes
+    if (done > 0 && done < 1) {
+      const y = row(end);
+      for (let i = 0; i < h; i++) { // it fades towards both ends
+        pen.globalAlpha = Math.min(1, (i + 1) / 35, (h - i) / 35);
+        pen.fillStyle = '#7f8790'; pen.fillRect(tip + 9, i, 7, 1); pen.fillStyle = '#eceef0'; pen.fillRect(tip + 10, i, 5, 1);
+      }
+      pen.globalAlpha = 1;
+      pen.fillStyle = ink; pen.beginPath(); pen.moveTo(tip, y); pen.lineTo(tip + 7, y - 2.6); pen.lineTo(tip + 7, y + 2.6); pen.fill();
+      pen.fillStyle = '#dfe2e6'; pen.strokeStyle = '#5f6770'; pen.lineWidth = 1; pen.beginPath(); pen.rect(tip + 5.5, y - 9.5, 14, 19); pen.fill(); pen.stroke();
+    }
   }
-  function finish() {
-    const p = Math.round(100 * odds()[0]);
-    through.textContent = p + '%'; back.textContent = 100 - p + '%'; show(true);
-  }
-  function show(yes) { for (const e of document.querySelectorAll('.after')) e.style.visibility = yes ? 'visible' : 'hidden'; }
-  let last = 0;
-  function frame(now) {
-    const until = Math.min(end, time + Math.min(0.05, (now - last) / 1000) * speed); last = now;
-    while (time < until - 1e-9) step();
+  // the wave runs along a strong line of the paper, and time zero falls on another one
+  function place() {
+    const figure = column.parentElement;
+    figure.style.marginTop = '';
+    if (Math.round((canvas.getBoundingClientRect().top + scrollY + MID - 14) / 35) % 2) figure.style.marginTop = '35px';
+    document.body.style.setProperty('--x', Math.round(column.getBoundingClientRect().left) + 'px');
     draw();
-    if (time < end - 1e-9) requestAnimationFrame(frame); else finish();
+  }
+  let started = 0;
+  function frame(clock) {
+    done = Math.min(1, (clock - started) / 1000 / SECONDS);
+    draw();
+    if (done < 1) requestAnimationFrame(frame); else again.style.visibility = 'visible';
   }
   function play() {
-    reset(); show(false);
-    if (still.matches) { while (time < end - 1e-9) step(); draw(); finish(); return; }
-    last = performance.now(); requestAnimationFrame(frame);
+    again.style.visibility = 'hidden';
+    if (still.matches) { done = 1; draw(); return; }
+    started = performance.now(); requestAnimationFrame(frame);
   }
   again.addEventListener('click', play);
-  window.addEventListener('resize', draw);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
-  play();
+  window.addEventListener('resize', place);
+  place(); play();
 })();
 </script>
 </body>
