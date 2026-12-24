@@ -214,8 +214,12 @@
   function pictures(list) {
     const box = make("div", "pictures");
     for (const [src, href, note] of list) {
-      const link = outside(href || src, "");
-      link.append(make("img", "", "", { src, alt: "", loading: "lazy", decoding: "async" }), note);
+      const link = outside(href || src, ""), image = make("img", "", "", { src, alt: "", loading: "lazy", decoding: "async" });
+      image.addEventListener("error", () => { // Old previews expire: keep the link only if it leads somewhere else.
+        if (!href || href === src) link.remove();
+        else image.replaceWith(note ? "" : say("Open", "Apri"));
+      });
+      link.append(image, note);
       box.append(link);
     }
     return box;
@@ -236,11 +240,16 @@
     const list = (FILES.google.records || []).filter((r) => (media === "all" || (r.submissionType === KINDS.video.type) === (media === "video"))
       && (where === "all" || placed(r) === (where === "mapped"))
       && `${r.title || ""} ${r.placeLabel || ""}`.toLowerCase().includes(words));
-    $("galleryStatus").textContent = `${say("Found:", "Trovate:")} ${list.length}.`;
+    const found = `${say("Found:", "Trovate:")} ${list.length}.`;
+    $("galleryStatus").textContent = found;
     $("galleryMore").hidden = list.length <= shown;
     $("galleryGrid").replaceChildren(...list.slice(0, shown).map((r) => {
-      const item = make("div"), link = outside(r.thumbnailUrl, "");
-      link.append(make("img", "", "", { src: r.thumbnailUrl, alt: r.title || "", loading: "lazy", decoding: "async" }));
+      const item = make("div"), link = outside(r.thumbnailUrl, ""), image = make("img", "", "", { src: r.thumbnailUrl, alt: r.title || "", loading: "lazy", decoding: "async" });
+      image.addEventListener("error", () => {
+        link.remove();
+        $("galleryStatus").textContent = `${found} ${say("Google no longer gives some of the previews.", "Google non dà più alcune anteprime.")}`;
+      });
+      link.append(image);
       item.append(link, make("p", "", `${r.placeLabel || r.title}${r.duration ? `, ${r.duration}` : ""}`));
       if (placed(r)) {
         const show = make("button", "link", say("On the map", "Sulla mappa"));
@@ -252,10 +261,9 @@
           choose(L.latLng(place(r)));
           $("map").scrollIntoView({ block: "center" });
         });
-        item.append(show);
-      } else {
-        item.append(outside(r.placeUrl || googlePlace(r), "Google Maps"));
+        item.append(show, " ");
       }
+      item.append(outside(r.placeUrl || googlePlace(r), "Google Maps"));
       return item;
     }));
   }
