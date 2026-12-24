@@ -1,1132 +1,329 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#050505" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-  <title>Appunti di Mirco · Fondamenti di Struttura della Materia</title>
-  <style>
-    :root{
-      --bg:#050505;
-      --bg-2:#090909;
-      --panel:#0d0d10;
-      --panel-2:#111116;
-      --panel-3:#0a0a0d;
-
-      --text:#ff8de1;
-      --muted:#d85cbc;
-      --faint:#8e3a7a;
-
-      --line:#ff2bbf;
-      --line-soft:rgba(255,43,191,.35);
-      --accent:#ff2bbf;
-      --accent-soft:rgba(255,43,191,.14);
-
-      --glow:rgba(255,43,191,.22);
-      --glow-strong:rgba(255,43,191,.5);
-
-      --radius:18px;
-      --shadow:0 0 10px var(--glow), 0 0 24px rgba(255,43,191,.08);
-      --scan-opacity:.22;
-      --safe-bottom:env(safe-area-inset-bottom, 0px);
-    }
-
-    *{box-sizing:border-box}
-    html{min-height:100%; scroll-behavior:smooth}
-    body{
-      min-height:100%;
-      margin:0;
-      background:
-        radial-gradient(circle at 20% 0%, rgba(255,43,191,.10), transparent 30%),
-        radial-gradient(circle at 100% 20%, rgba(255,43,191,.07), transparent 24%),
-        linear-gradient(180deg, var(--bg) 0%, #020202 100%);
-      color:var(--text);
-      font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-      letter-spacing:.15px;
-      overflow-x:hidden;
-    }
-
-    body.scanlines::before{
-      content:"";
-      position:fixed;
-      inset:0;
-      pointer-events:none;
-      background:repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 2px,
-        rgba(255,255,255,var(--scan-opacity)) 3px,
-        transparent 4px
-      );
-      opacity:.35;
-      mix-blend-mode:screen;
-      z-index:999;
-    }
-
-    body::after{
-      content:"";
-      position:fixed;
-      inset:0;
-      pointer-events:none;
-      background:radial-gradient(circle at center, transparent 60%, rgba(255,43,191,.04) 100%);
-      z-index:998;
-    }
-
-    a{color:inherit; text-decoration:none}
-    .app{
-      width:min(1220px, 100%);
-      margin:0 auto;
-      padding:18px;
-      padding-bottom:calc(22px + var(--safe-bottom));
-      position:relative;
-      z-index:1;
-    }
-
-    .panel{
-      background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--panel);
-      border:1px solid var(--line);
-      border-radius:var(--radius);
-      box-shadow:var(--shadow);
-      position:relative;
-      overflow:hidden;
-    }
-
-    .panel::before{
-      content:"";
-      position:absolute;
-      inset:0;
-      pointer-events:none;
-      background:linear-gradient(180deg, rgba(255,255,255,.06), transparent 24%);
-      opacity:.22;
-    }
-
-    .topbar{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:14px;
-      padding:14px;
-      margin-bottom:16px;
-    }
-
-    .brand{
-      position:relative;
-      z-index:1;
-      display:flex;
-      align-items:center;
-      gap:10px;
-      min-width:0;
-    }
-
-    .brand-mark{
-      width:12px;
-      height:12px;
-      border-radius:999px;
-      background:var(--accent);
-      box-shadow:0 0 18px var(--glow-strong);
-      flex:0 0 auto;
-    }
-
-    .brand-title{
-      font-size:13px;
-      color:var(--muted);
-      text-transform:uppercase;
-      letter-spacing:.11em;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-
-    .controls{
-      position:relative;
-      z-index:1;
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      justify-content:flex-end;
-    }
-
-    button,.btn{
-      appearance:none;
-      background:var(--panel-2);
-      color:var(--text);
-      border:1px solid var(--line);
-      border-radius:999px;
-      padding:9px 12px;
-      font:inherit;
-      font-size:12px;
-      cursor:pointer;
-      box-shadow:inset 0 0 10px rgba(0,0,0,.45);
-      transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
-      touch-action:manipulation;
-    }
-
-    button:hover,.btn:hover{transform:translateY(-1px); box-shadow:0 0 12px var(--glow)}
-    button.active,.btn.primary{
-      background:var(--accent);
-      color:#050505;
-      border-color:var(--accent);
-      font-weight:800;
-      text-shadow:none;
-      box-shadow:0 0 18px var(--glow-strong);
-    }
-
-    .hero{
-      display:grid;
-      grid-template-columns:minmax(0, 1.05fr) minmax(320px, .95fr);
-      gap:16px;
-      align-items:stretch;
-      margin-bottom:16px;
-    }
-
-    .hero-copy{
-      padding:clamp(20px, 4vw, 42px);
-      min-height:460px;
-      display:flex;
-      flex-direction:column;
-      justify-content:space-between;
-    }
-
-    .kicker{
-      margin:0 0 18px;
-      color:var(--faint);
-      font-size:12px;
-      text-transform:uppercase;
-      letter-spacing:.12em;
-      position:relative;
-      z-index:1;
-    }
-
-    h1{
-      margin:0;
-      position:relative;
-      z-index:1;
-      font-size:clamp(34px, 7vw, 82px);
-      line-height:.92;
-      letter-spacing:-.06em;
-      text-transform:uppercase;
-      text-shadow:0 0 10px var(--glow-strong);
-    }
-
-    .subtitle{
-      margin:20px 0 0;
-      max-width:680px;
-      position:relative;
-      z-index:1;
-      color:var(--muted);
-      line-height:1.7;
-      font-size:clamp(14px, 1.8vw, 16px);
-    }
-
-    .hero-actions{
-      display:flex;
-      flex-wrap:wrap;
-      gap:10px;
-      margin-top:28px;
-      position:relative;
-      z-index:1;
-    }
-
-    .cover-card{
-      padding:10px;
-      display:flex;
-      min-height:460px;
-    }
-
-    .cover-frame{
-      position:relative;
-      z-index:1;
-      width:100%;
-      border-radius:14px;
-      overflow:hidden;
-      border:1px solid var(--line-soft);
-      background:#050505;
-    }
-
-    .cover-track{
-      display:flex;
-      width:100%;
-      height:100%;
-      transform:translateX(0);
-      transition:transform .78s cubic-bezier(.22,.61,.36,1);
-      will-change:transform;
-    }
-
-    .cover-slide{
-      flex:0 0 100%;
-      width:100%;
-      height:100%;
-      margin:0;
-    }
-
-    .cover-frame img{
-      width:100%;
-      height:100%;
-      display:block;
-      object-fit:cover;
-      filter:contrast(1.05) saturate(.95);
-    }
-
-    .cover-pager{
-      position:absolute;
-      top:12px;
-      right:12px;
-      z-index:5;
-      display:flex;
-      align-items:center;
-      gap:7px;
-      padding:6px 9px;
-      border:1px solid rgba(255,255,255,.18);
-      border-radius:999px;
-      background:rgba(0,0,0,.52);
-      color:#fff;
-      font-size:10px;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      text-shadow:0 0 8px rgba(0,0,0,.9);
-      backdrop-filter:blur(6px);
-      pointer-events:none;
-    }
-
-    .cover-dots{
-      display:flex;
-      gap:5px;
-    }
-
-    .cover-dot{
-      width:6px;
-      height:6px;
-      border-radius:999px;
-      background:rgba(255,255,255,.34);
-      box-shadow:0 0 0 transparent;
-      transition:background .25s ease,box-shadow .25s ease,transform .25s ease;
-    }
-
-    .cover-dot.active{
-      background:var(--accent);
-      box-shadow:0 0 10px var(--glow-strong);
-      transform:scale(1.18);
-    }
-
-    .cover-frame::after{
-      content:"";
-      position:absolute;
-      inset:0;
-      background:linear-gradient(180deg, transparent 45%, rgba(0,0,0,.58));
-      pointer-events:none;
-    }
-
-    .cover-label{
-      position:absolute;
-      left:14px;
-      right:14px;
-      bottom:14px;
-      z-index:2;
-      display:flex;
-      justify-content:space-between;
-      gap:12px;
-      align-items:end;
-      color:#fff;
-      text-shadow:0 0 10px rgba(0,0,0,.9);
-      font-size:12px;
-      line-height:1.35;
-    }
-
-    h2{
-      margin:0 0 10px;
-      font-size:18px;
-      line-height:1.15;
-      text-transform:uppercase;
-      text-shadow:0 0 8px var(--glow);
-    }
-
-    p{margin:0; color:var(--muted); line-height:1.65; font-size:13px}
-
-    .section{
-      padding:20px;
-      margin-bottom:16px;
-    }
-
-    .section > *{position:relative; z-index:1}
-
-    code{
-      color:var(--text);
-      background:rgba(255,255,255,.04);
-      border:1px solid var(--line-soft);
-      padding:1px 6px;
-      border-radius:999px;
-    }
-
-    .wikimap-card{
-      display:grid;
-      grid-template-columns:1fr auto;
-      gap:16px;
-      align-items:center;
-      transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
-      isolation:isolate;
-      transform:translateZ(0);
-      animation:wikimapIdle 4.8s ease-in-out infinite;
-    }
-
-    .wikimap-card::after{
-      content:"";
-      position:absolute;
-      inset:-1px;
-      border-radius:inherit;
-      pointer-events:none;
-      z-index:0;
-      background:
-        linear-gradient(115deg, transparent 0%, transparent 38%, rgba(255,255,255,.14) 48%, transparent 58%, transparent 100%),
-        radial-gradient(circle at var(--wiki-x, 18%) var(--wiki-y, 50%), var(--accent-soft), transparent 34%);
-      background-size:250% 100%, 100% 100%;
-      opacity:.55;
-      mix-blend-mode:screen;
-      animation:wikimapSheen 5.2s linear infinite;
-    }
-
-    .wikimap-card:hover{
-      transform:translateY(-1px) scale(1.006);
-      box-shadow:0 0 18px var(--glow), 0 0 34px rgba(0,0,0,.22);
-      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)), var(--panel);
-      animation-play-state:paused;
-    }
-
-    .wikimap-card h2{
-      display:inline-block;
-      animation:wikimapTitle 3.6s ease-in-out infinite;
-    }
-
-    .wikimap-card p{
-      transition:filter .2s ease, opacity .2s ease;
-    }
-
-    .wikimap-card:hover p{
-      filter:brightness(1.12);
-    }
-
-    .wikimap-arrow{
-      width:54px;
-      height:54px;
-      display:grid;
-      place-items:center;
-      border-radius:16px;
-      background:var(--accent);
-      color:#050505;
-      font-size:28px;
-      font-weight:900;
-      box-shadow:0 0 18px var(--glow-strong);
-      position:relative;
-      z-index:1;
-      overflow:hidden;
-      transform-origin:center;
-      animation:wikimapArrow 2.45s cubic-bezier(.34,1.56,.64,1) infinite;
-    }
-
-    .wikimap-arrow::before{
-      content:"";
-      position:absolute;
-      inset:-40%;
-      background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.52) 48%, transparent 66%);
-      transform:translateX(-80%) rotate(8deg);
-      animation:wikimapArrowShine 2.8s ease-in-out infinite;
-    }
-
-    .wikimap-arrow::after{
-      content:"";
-      position:absolute;
-      inset:7px;
-      border:1px solid rgba(5,5,5,.38);
-      border-radius:12px;
-      opacity:.72;
-    }
-
-    @keyframes wikimapIdle{
-      0%,100%{box-shadow:var(--shadow);filter:brightness(1)}
-      45%{box-shadow:0 0 18px var(--glow), 0 0 38px rgba(255,43,191,.13);filter:brightness(1.045)}
-      52%{transform:translateY(-1px)}
-    }
-
-    @keyframes wikimapSheen{
-      0%{background-position:220% 0, 0 0;opacity:.38}
-      45%{opacity:.68}
-      100%{background-position:-80% 0, 0 0;opacity:.38}
-    }
-
-    @keyframes wikimapArrow{
-      0%,100%{transform:translateX(0) translateY(0) rotate(0deg)}
-      48%{transform:translateX(2px) translateY(-2px) rotate(4deg)}
-      56%{transform:translateX(0) translateY(0) rotate(0deg)}
-    }
-
-    @keyframes wikimapArrowShine{
-      0%,42%{transform:translateX(-90%) rotate(8deg)}
-      64%,100%{transform:translateX(90%) rotate(8deg)}
-    }
-
-    @keyframes wikimapTitle{
-      0%,100%{text-shadow:0 0 8px var(--glow);filter:brightness(1)}
-      50%{text-shadow:0 0 12px var(--glow-strong),0 0 22px var(--glow);filter:brightness(1.16)}
-    }
-
-    .carousel-section{
-      padding:18px;
-    }
-
-    .carousel-head{
-      display:flex;
-      justify-content:space-between;
-      gap:14px;
-      align-items:end;
-      margin-bottom:14px;
-    }
-
-    .carousel-counter{
-      color:var(--faint);
-      border:1px solid var(--line-soft);
-      border-radius:999px;
-      padding:8px 10px;
-      font-size:12px;
-      background:rgba(255,255,255,.02);
-      white-space:nowrap;
-    }
-
-    .carousel-window{
-      position:relative;
-      z-index:1;
-      overflow:hidden;
-      border:1px solid var(--line-soft);
-      border-radius:16px;
-      background:
-        radial-gradient(circle at 20% 0%, var(--accent-soft), transparent 34%),
-        rgba(255,255,255,.018);
-      padding:12px;
-    }
-
-    .carousel-track{
-      --page-w:clamp(170px, 22vw, 245px);
-      display:flex;
-      gap:12px;
-      align-items:stretch;
-      transform:translateX(0);
-      transition:transform .7s cubic-bezier(.22,.61,.36,1);
-      will-change:transform;
-    }
-
-    .page-card{
-      flex:0 0 var(--page-w);
-      border:1px solid var(--line-soft);
-      border-radius:14px;
-      background:#050505;
-      overflow:hidden;
-      box-shadow:0 0 14px rgba(0,0,0,.35);
-      position:relative;
-      aspect-ratio:3/4;
-    }
-
-    .page-card img{
-      width:100%;
-      height:100%;
-      object-fit:cover;
-      display:block;
-      filter:contrast(1.04) saturate(.92);
-    }
-
-    .page-card::after{
-      content:attr(data-page);
-      position:absolute;
-      left:10px;
-      bottom:10px;
-      color:#fff;
-      background:rgba(0,0,0,.62);
-      border:1px solid rgba(255,255,255,.18);
-      border-radius:999px;
-      padding:4px 8px;
-      font-size:11px;
-      text-shadow:0 0 8px rgba(0,0,0,.8);
-    }
-
-    .section-title{
-      margin:0;
-      font-size:20px;
-      text-transform:uppercase;
-      letter-spacing:.03em;
-    }
-
-    .strip{
-      display:grid;
-      grid-template-columns:1fr auto;
-      gap:14px;
-      align-items:center;
-      padding:16px 18px;
-    }
-
-    .status-line{
-      position:relative;
-      z-index:1;
-      color:var(--muted);
-      font-size:13px;
-    }
-
-    .prompt{color:var(--text); text-shadow:0 0 8px var(--glow-strong)}
-
-
-    .footer-actions{
-      position:relative;
-      z-index:1;
-      display:flex;
-      justify-content:flex-end;
-      align-items:center;
-      gap:10px;
-      flex-wrap:wrap;
-    }
-
-    .footer-link{
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      white-space:nowrap;
-    }
-
-    /* ===== Indice lezioni, dialog mobile-first ===== */
-    .indice-entry{display:flex;align-items:center;justify-content:space-between;gap:18px}
-    .indice-entry h2{margin:0 0 8px}
-    .indice-entry p{margin:0;color:var(--muted);line-height:1.6}
-    .indice-entry .btn{flex:0 0 auto}
-    #indiceDialog{width:min(1000px,calc(100vw - 32px));height:min(900px,90dvh);max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 0 34px var(--glow-strong),0 24px 80px rgba(0,0,0,.78)}
-    #indiceDialog::backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}
-    .indice-dialog-shell{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
-    .indice-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line-soft)}
-    .indice-dialog-head h2{margin:0;font-size:clamp(19px,3vw,26px)}
-    #chiudiIndice{flex:0 0 46px;width:46px;height:46px;padding:0;font-size:26px;line-height:1}
-    .indice-tabs{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line-soft)}
-    .indice-tabs button{min-height:44px}
-    .indice-tabs button[aria-pressed="true"]{background:var(--accent);color:#050505;font-weight:800}
-    .indice-copy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-    .indice-copy-actions button{min-height:44px}
-    .indice-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
-    #indiceContenuto,#indiceAsciiText{min-height:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;font-size:clamp(13px,1.15vw,16px);line-height:1.65}
-    #indiceStato{margin:0 0 12px;color:var(--muted);font-size:13px}
-    #indiceContenuto .katex{white-space:nowrap}
-    [hidden]{display:none!important}
-
-    @media (max-width: 980px){
-      .hero{grid-template-columns:1fr}
-      .hero-copy,.cover-card{min-height:auto}
-      .cover-card{height:min(76vh, 680px)}
-    }
-
-    @media (max-width: 640px){
-      .app{padding:10px; padding-bottom:calc(14px + var(--safe-bottom))}
-      .topbar{align-items:flex-start; flex-direction:column}
-      .controls{width:100%; justify-content:flex-start}
-      button,.btn{flex:1 1 auto; text-align:center; min-height:42px}
-      .hero{gap:10px; margin-bottom:10px}
-      .hero-copy{padding:22px 16px}
-      .cover-card{height:62vh; padding:8px}
-      .section{padding:16px; margin-bottom:10px}
-      .wikimap-card{grid-template-columns:1fr auto; gap:10px}
-      .wikimap-arrow{width:48px; height:48px; font-size:24px}
-      .carousel-head{align-items:flex-start; flex-direction:column}
-      .carousel-window{padding:10px}
-      .carousel-track{--page-w:72vw; gap:10px}
-      .strip{grid-template-columns:1fr; margin-bottom:0}
-
-      .footer-actions{
-        justify-content:flex-start;
-      }
-
-      .footer-actions .btn{
-        flex:1 1 auto;
-      }
-      h1{font-size:clamp(38px, 14vw, 64px)}
-      .indice-entry{align-items:stretch;flex-direction:column;gap:12px}
-      .indice-entry .btn{width:100%}
-      #indiceDialog{width:100%;height:100vh;height:100dvh;max-height:100dvh;margin:auto 0 0;border-radius:18px 18px 0 0;border-bottom:0}
-      .indice-dialog-head{padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px}
-      .indice-tabs{padding:10px 12px}
-      .indice-tabs button{flex:1 1 0;padding:8px 6px;font-size:12px}
-      .indice-copy-actions{display:grid;grid-template-columns:1fr 1fr}
-      .indice-copy-actions button{padding:8px 6px;font-size:12px}
-      .indice-copy-actions button:first-child{grid-column:1/-1}
-      .indice-scroll{padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px))}
-      #indiceContenuto{font-size:13px;line-height:1.7}
-    }
-
-    @media (prefers-reduced-motion: reduce){
-      html{scroll-behavior:auto}
-      *,*::before,*::after{transition:none !important}
-    }
-
-
-    /* ===== WOW layer: motion, glow, CRT, interactions ===== */
-    :root{--mx:50vw;--my:30vh;--tilt-x:0deg;--tilt-y:0deg;--glare-x:50%}
-    #fxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.44;mix-blend-mode:screen}
-    .cursor-glow{position:fixed;left:var(--mx);top:var(--my);width:430px;height:430px;transform:translate(-50%,-50%);pointer-events:none;z-index:0;background:radial-gradient(circle,var(--accent-soft),transparent 64%);filter:blur(14px);opacity:.75;transition:opacity .25s ease}
-    body::before{content:"";position:fixed;inset:-18%;pointer-events:none;z-index:0;opacity:.18;background:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);background-size:56px 56px;transform:perspective(700px) rotateX(62deg) translateY(18%);transform-origin:center bottom;mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 72%)}
-    .panel{isolation:isolate;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,filter .22s ease}
-    .panel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;background:linear-gradient(120deg,transparent,var(--accent),transparent 45%,var(--line-soft),transparent 75%);background-size:220% 220%;opacity:0;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:borderFlow 5.6s linear infinite}
-    .panel:hover::after{opacity:.55}@keyframes borderFlow{from{background-position:0% 50%}to{background-position:220% 50%}}
-    @keyframes pulseDot{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.55);filter:brightness(1.65)}}.brand-mark{animation:pulseDot 2.6s ease-in-out infinite}
-    button,.btn{position:relative;overflow:hidden;user-select:none;transform:translateZ(0)}
-    button::after,.btn::after{content:"";position:absolute;inset:0;opacity:0;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.22) 38%,transparent 60%);transform:translateX(-130%);transition:opacity .2s ease}
-    button:hover::after,.btn:hover::after{opacity:.8;animation:sheen .86s ease both}button:active,.btn:active{transform:translateY(1px) scale(.965)}@keyframes sheen{to{transform:translateX(135%)}}
-    .ripple{position:absolute;border-radius:999px;pointer-events:none;background:currentColor;opacity:.26;transform:translate(-50%,-50%) scale(0);animation:ripple .62s ease-out forwards;mix-blend-mode:screen}@keyframes ripple{to{transform:translate(-50%,-50%) scale(4.8);opacity:0}}
-    .hero-copy::after{content:"";position:absolute;inset:auto -8% -28% 8%;height:52%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,var(--glow-strong),transparent 64%);filter:blur(18px);opacity:.36;animation:breath 5.2s ease-in-out infinite}@keyframes breath{0%,100%{transform:scale(.96);opacity:.22}50%{transform:scale(1.06);opacity:.44}}
-    h1{transform:translateZ(0)}h1::before,h1::after{content:attr(data-glitch);position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}h1::before{color:var(--accent);transform:translate(2px,0)}h1::after{color:#fff;transform:translate(-2px,0)}body.glitching h1::before{animation:glitchA .36s steps(2,end) both;opacity:.58}body.glitching h1::after{animation:glitchB .36s steps(2,end) both;opacity:.38}
-    @keyframes glitchA{0%{clip-path:inset(0 0 86% 0)}20%{clip-path:inset(24% 0 56% 0)}40%{clip-path:inset(62% 0 20% 0)}60%{clip-path:inset(12% 0 68% 0)}100%{clip-path:inset(94% 0 0 0)}}@keyframes glitchB{0%{clip-path:inset(90% 0 0 0)}20%{clip-path:inset(58% 0 28% 0)}40%{clip-path:inset(18% 0 64% 0)}60%{clip-path:inset(72% 0 10% 0)}100%{clip-path:inset(0 0 92% 0)}}
-    .cover-card{perspective:950px}.cover-frame{transform-style:preserve-3d;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;will-change:transform}.cover-frame.tilt-on{transform:rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 32px var(--glow)}.cover-frame::before{content:"";position:absolute;inset:-40%;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.22) 48%,transparent 58%);transform:translateX(calc(var(--glare-x) - 50%));opacity:0;transition:opacity .18s ease;mix-blend-mode:screen}.cover-frame.tilt-on::before{opacity:.42}.cover-frame img{transition:transform .5s ease,filter .5s ease}.cover-frame:hover img{transform:scale(1.035);filter:contrast(1.09) saturate(1.02)}
-    .carousel-window{position:relative;touch-action:pan-y}.carousel-progress{position:absolute;left:12px;right:12px;bottom:7px;height:2px;z-index:3;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}.carousel-progress span{display:block;height:100%;width:0%;background:var(--accent);box-shadow:0 0 12px var(--glow-strong);border-radius:inherit}.page-card{transition:transform .28s ease,opacity .28s ease,filter .28s ease,box-shadow .28s ease;cursor:zoom-in}.page-card:hover{transform:translateY(-4px) scale(1.025);box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 22px var(--glow);filter:brightness(1.08)}.is-dragging .carousel-track{transition:none!important;cursor:grabbing}
-    .lightbox{position:fixed;inset:0;z-index:1200;display:none;place-items:center;padding:22px;background:rgba(0,0,0,.84);backdrop-filter:blur(10px)}.lightbox.open{display:grid;animation:fadeIn .18s ease both}@keyframes fadeIn{from{opacity:0}to{opacity:1}}.lightbox img{max-width:min(96vw,1180px);max-height:90vh;object-fit:contain;border:1px solid var(--line);border-radius:16px;box-shadow:0 0 28px var(--glow-strong),0 24px 70px rgba(0,0,0,.72);background:#000}.lightbox button{position:fixed;z-index:1201;width:46px;height:46px;display:grid;place-items:center;padding:0;font-size:24px;line-height:1}.lightbox-close{top:18px;right:18px}.lightbox-prev{left:18px;top:50%;transform:translateY(-50%)}.lightbox-next{right:18px;top:50%;transform:translateY(-50%)}.lightbox-prev:active,.lightbox-next:active{transform:translateY(-50%) scale(.96)}
-    .status-line::after{content:"▌";margin-left:4px;color:var(--text);animation:cursorBlink 1s steps(1) infinite}@keyframes cursorBlink{50%{opacity:0}}.fx-pop{animation:fxPop .42s ease both}@keyframes fxPop{0%{filter:brightness(1)}38%{filter:brightness(1.65) drop-shadow(0 0 16px var(--accent))}100%{filter:brightness(1)}}
-    @media (prefers-reduced-motion:reduce){#fxCanvas,.cursor-glow{display:none}body::before{display:none}.brand-mark,.hero-copy::after,.panel::after,.status-line::after,.wikimap-card,.wikimap-card::after,.wikimap-card h2,.wikimap-arrow,.wikimap-arrow::before{animation:none!important}h1::before,h1::after{display:none}}
-
-  
-    /* ===== Collegamenti bidirezionali FDSDM ↔ Formulari V7.1 ===== */
-    #formulari{scroll-margin-top:18px}
-    .formulari-hub{padding:20px}
-    .formulari-head{
-      display:flex;
-      justify-content:space-between;
-      align-items:end;
-      gap:16px;
-      margin-bottom:14px;
-      flex-wrap:wrap;
-    }
-    .formulari-head p{max-width:760px}
-    .formulari-grid{
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      gap:14px;
-    }
-    .formulari-card{
-      position:relative;
-      z-index:1;
-      padding:18px;
-      border:1px solid var(--line-soft);
-      border-radius:16px;
-      background:
-        linear-gradient(180deg,rgba(255,255,255,.035),transparent 48%),
-        var(--panel-2);
-      box-shadow:inset 0 0 18px rgba(0,0,0,.35);
-      min-height:220px;
-      display:flex;
-      flex-direction:column;
-      justify-content:space-between;
-    }
-    .formulari-card::before{
-      content:"";
-      position:absolute;
-      inset:0;
-      border-radius:inherit;
-      pointer-events:none;
-      background:radial-gradient(circle at 15% 10%,var(--accent-soft),transparent 42%);
-      opacity:.8;
-    }
-    .formulari-card > *{position:relative;z-index:1}
-    .formulari-tag{
-      display:inline-flex;
-      width:max-content;
-      align-items:center;
-      gap:8px;
-      padding:5px 9px;
-      border:1px solid var(--line-soft);
-      border-radius:999px;
-      color:var(--faint);
-      font-size:11px;
-      text-transform:uppercase;
-      letter-spacing:.08em;
-      margin-bottom:10px;
-    }
-    .formulari-card h3{
-      margin:0 0 8px;
-      font-size:18px;
-      text-transform:uppercase;
-      text-shadow:0 0 8px var(--glow);
-    }
-    .formulari-card p{margin-bottom:16px}
-    .formulari-actions{
-      display:flex;
-      flex-wrap:wrap;
-      gap:8px;
-      margin-top:auto;
-    }
-    .formulari-note{
-      margin-top:12px;
-      color:var(--faint);
-      font-size:11px;
-      line-height:1.5;
-    }
-    @media(max-width:760px){
-      .formulari-grid{grid-template-columns:1fr}
-    }
-
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Struttura della materia</title>
+<link rel="stylesheet" href="../../paper.css">
 </head>
-<body id="top" class="scanlines">
-  <canvas id="fxCanvas" aria-hidden="true"></canvas>
-  <div class="cursor-glow" aria-hidden="true"></div>
-  <div class="app">
-    <header class="panel topbar" aria-label="Barra superiore">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-title">FDSDM / appunti di Mirco</span>
-      </div>
-      <nav class="controls" aria-label="Controlli interfaccia">
-        <button class="theme-btn active" data-theme="magenta">Magenta</button>
-        <button class="theme-btn" data-theme="green">Verde</button>
-        <button class="theme-btn" data-theme="cyan">Ciano</button>
-        <button id="scanBtn" type="button">Scanlines ON</button>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero" aria-label="Copertina principale">
-        <article class="panel hero-copy">
-          <div>
-            <p class="kicker">[ appunti ] Mirco</p>
-            <h1>Fondamenti<br>di Struttura<br>della Materia</h1>
-            <p class="subtitle">
-              Appunti miei di Fondamenti di Struttura della Materia, raccolti in un unico PDF compresso.
-            </p>
-            <div class="hero-actions">
-              <a class="btn primary" href="https://github.com/amrierscuo/Computational-Physics/raw/main/Args/Phy/Struttura/pdf/appunti_unico_compresso.pdf" download>Scarica appunti</a>
-              <a class="btn" href="https://github.com/amrierscuo/Computational-Physics/raw/main/Args/Phy/Struttura/pdf/Esercizi_Struttura_Libro.pdf" download>Scarica esercizi</a>
-            </div>
-          </div>
-        </article>
-
-        <aside class="panel cover-card">
-          <figure class="cover-frame" id="coverCarousel" role="button" tabindex="0" aria-pressed="false" aria-label="Copertine degli appunti. Clicca per mettere in pausa o riprendere lo scorrimento automatico.">
-            <div class="cover-track" id="coverTrack">
-              <div class="cover-slide">
-                <img src="notes/cover-fondamenti.jpg" alt="Prima copertina fotografata degli appunti di Fondamenti di Struttura della Materia" loading="eager" />
-              </div>
-              <div class="cover-slide">
-                <img src="notes/cover-fondamenti2.jpg" alt="Seconda copertina fotografata degli appunti di Fondamenti di Struttura della Materia" loading="eager" />
-              </div>
-            </div>
-            <div class="cover-pager" aria-hidden="true">
-              <span id="coverPlaybackState">auto</span>
-              <span class="cover-dots">
-                <span class="cover-dot active" data-cover-dot="0"></span>
-                <span class="cover-dot" data-cover-dot="1"></span>
-              </span>
-            </div>
-            <figcaption class="cover-label">
-              <span>[cover] appunti di Mirco</span>
-              <span>mobile / desktop ready</span>
-            </figcaption>
-          </figure>
-        </aside>
-      </section>
-
-      <section class="panel section indice-entry" aria-labelledby="indice-entry-title">
-        <div>
-          <p class="kicker">[ programma ] 36 lezioni</p>
-          <h2 id="indice-entry-title">Indice delle lezioni</h2>
-          <p>Argomenti e pagine degli appunti, nella trascrizione concordata.</p>
-        </div>
-        <button class="btn primary" id="apriIndice" type="button" aria-haspopup="dialog" aria-controls="indiceDialog">Apri indice</button>
-      </section>
-
-      <a class="panel section wikimap-card" href="https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/formulary/Struttura_WikiMap.html" target="_blank" rel="noopener noreferrer" aria-label="Apri WikiMap degli argomenti">
-        <div>
-          <h2>WikiMap</h2>
-          <p>Decorazione: meglio in Inglese(select ENG). Link Wikipedia selezionati manualmente, incompleti e non adatti allo studio.</p>
-        </div>
-        <span class="wikimap-arrow" aria-hidden="true">↗</span>
-      </a>
-
-   <section aria-labelledby="formulari-title" class="panel section formulari-hub" id="formulari">
-    <div class="formulari-head">
-     <div>
-      <p class="kicker">[ studio ] teoria · formule · figure</p>
-      <h2 id="formulari-title">Formulari V7.1</h2>
-      <p>
-       Accesso rapido ai due formulari collegati. Il primo apre la parte teorica per l'orale;
-       il secondo parte dagli strumenti operativi per esercizi, unità e controlli.
-      </p>
-     </div>
-     <a class="btn" href="#top">Torna alla copertina ↑</a>
-    </div>
-    <div class="formulari-grid">
-     <article class="formulari-card">
-      <div>
-       <span class="formulari-tag">Teoria · orale · grafici</span>
-       <h3>Formulario 1 V7.1</h3>
-       <p>
-        Approssimazioni, significato fisico, derivazioni essenziali, collegamenti L1-L36
-        e atlante visuale con provenienza delle figure.
-       </p>
-      </div>
-      <div class="formulari-actions">
-       <a class="btn primary" href="./formulary/Formulario1_V7.1.html#p1">Apri dal primo argomento</a>
-       <a class="btn" href="./formulary/Formulario1_V7.1.html#v7-atlante">Vai all'atlante</a>
-      </div>
-     </article>
-     <article class="formulari-card">
-      <div>
-       <span class="formulari-tag">Scritto · calcolo · controlli</span>
-       <h3>Formulario 2 V7.1</h3>
-       <p>
-        Costanti, conversioni, formule operative, algebra rapida, analisi dimensionale,
-        pattern d'esame e checklist anti-errori.
-       </p>
-      </div>
-      <div class="formulari-actions">
-       <a class="btn primary" href="./formulary/Formulario2_V7.1.html#costanti">Apri dagli strumenti</a>
-       <a class="btn" href="./formulary/Formulario2_V7.1.html#atomica">Vai ai blocchi disciplinari</a>
-      </div>
-     </article>
-    </div>
-    <p class="formulari-note">
-     Dai formulari il pulsante “FDSDM” riporta esattamente a questo blocco.
-    </p>
-   </section>
-
-
-
-
-      <section class="panel section" aria-label="Demo gioco FDSDM">
-        <div>
-          <h2>Demo gioco FDSDM</h2>
-          <p>Prototype web interattivo con tre mappe, livelli 3D, timer interno da 10 minuti e replay top-camera. Versione di test: <code>Pre-TrainedGPTV12</code>.</p>
-          <div class="hero-actions">
-            <button id="gameDemoBtn" type="button" class="btn primary">Apri demo V12</button>
-            <a class="btn" href="./game/index.html" target="_blank" rel="noopener noreferrer">Apri senza audio</a>
-          </div>
-        </div>
-      </section>
-	  <section class="panel section" aria-label="Secret DEMOL Project D">
-	  <div>
-		<h2>Secret demo</h2>
-		<p>Supposed to be secret, but visible: Lorenz-96 Project D interactive showroom.</p>
-		<div class="hero-actions">
-		  <a class="btn primary" href="../Lorenz96/showroom/index.html" target="_blank" rel="noopener noreferrer">
-			Apri DEMOL v25
-		  </a>
-		</div>
-	  </div>
-	</section>
-
-      <section class="panel section carousel-section" aria-label="Anteprima pagine appunti">
-        <div class="carousel-head">
-          <div>
-            <h2>Show-off appunti</h2>
-            <p>Anteprima automatica del <code>PDF</code>.</p>
-          </div>
-          <div class="carousel-counter" id="carouselCounter">1 / 120</div>
-        </div>
-
-        <div class="carousel-window" id="notesCarouselWindow" aria-live="off">
-          <div class="carousel-track" id="pageCarousel"></div>
-          <div class="carousel-progress" aria-hidden="true"><span id="carouselProgress"></span></div>
-        </div>
-      </section>
-
-      <section class="panel section carousel-section" aria-label="Anteprima esercizi svolti">
-        <div class="carousel-head">
-          <div>
-            <h2>Show-off esercizi</h2>
-            <p>Anteprima automatica del <code>PDF</code>.</p>
-          </div>
-          <div class="carousel-counter" id="exerciseCarouselCounter">1 / 51</div>
-        </div>
-
-        <div class="carousel-window" id="exerciseCarouselWindow" aria-live="off">
-          <div class="carousel-track" id="exerciseCarousel"></div>
-          <div class="carousel-progress" aria-hidden="true"><span id="exerciseCarouselProgress"></span></div>
-        </div>
-      </section>
-
-      <footer class="panel strip">
-        <div class="status-line" id="terminalLine"><span class="prompt">[ready]</span> palette=magenta · appunti=Mirco</div>
-
-        <div class="footer-actions">
-          <a class="btn footer-link" href="../../../index.html">Tutte le materie</a>
-          <a class="btn footer-link" href="#top">Torna su</a>
-        </div>
-      </footer>
-    </main>
-  </div>
-
-
-  <dialog id="indiceDialog" aria-labelledby="indiceTitolo" aria-describedby="indiceStato">
-    <div class="indice-dialog-shell">
-      <header class="indice-dialog-head">
-        <h2 id="indiceTitolo">Indice delle lezioni</h2>
-        <button id="chiudiIndice" type="button" aria-label="Chiudi indice">×</button>
-      </header>
-      <nav class="indice-tabs" aria-label="Formato dell'indice">
-        <button type="button" data-indice-vista="notazione" aria-pressed="true">Vista matematica</button>
-        <button type="button" data-indice-vista="ascii" aria-pressed="false">ASCII da copiare</button>
-      </nav>
-      <div class="indice-scroll">
-        <p id="indiceStato" role="status" aria-live="polite">Caricamento dell'indice…</p>
-        <div id="indiceContenuto"></div>
-        <div id="indiceAscii" hidden>
-          <div class="indice-copy-actions" aria-label="Copia l'indice ASCII">
-            <button type="button" data-copia-indice="tutto">Copia tutto</button>
-            <button type="button" data-copia-indice="parte1">Copia lezioni 1-18</button>
-            <button type="button" data-copia-indice="parte2">Copia lezioni 19-36</button>
-          </div>
-          <div id="indiceAsciiText" tabindex="0" aria-label="Indice ASCII selezionabile"></div>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
-  <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Chiudi">×</button>
-    <button class="lightbox-prev" id="lightboxPrev" type="button" aria-label="Precedente">‹</button>
-    <img id="lightboxImg" alt="" />
-    <button class="lightbox-next" id="lightboxNext" type="button" aria-label="Successiva">›</button>
-  </div>
-
-  <script>
-
-    const themeMap = {
-      magenta:{text:'#ff8de1',muted:'#d85cbc',faint:'#8e3a7a',line:'#ff2bbf',lineSoft:'rgba(255,43,191,.35)',accent:'#ff2bbf',accentSoft:'rgba(255,43,191,.14)',glow:'rgba(255,43,191,.22)',glowStrong:'rgba(255,43,191,.5)'},
-      green:{text:'#8cff98',muted:'#4fd96c',faint:'#2c7b3f',line:'#28ff5a',lineSoft:'rgba(40,255,90,.35)',accent:'#28ff5a',accentSoft:'rgba(40,255,90,.14)',glow:'rgba(40,255,90,.22)',glowStrong:'rgba(40,255,90,.5)'},
-      cyan:{text:'#8df8ff',muted:'#56d6df',faint:'#317c82',line:'#1cefff',lineSoft:'rgba(28,239,255,.35)',accent:'#1cefff',accentSoft:'rgba(28,239,255,.14)',glow:'rgba(28,239,255,.22)',glowStrong:'rgba(28,239,255,.5)'}
-    };
-    const root=document.documentElement,terminalLine=document.getElementById('terminalLine'),scanBtn=document.getElementById('scanBtn');
-    const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;let currentTheme=localStorage.getItem('fdsdm-theme')||'magenta';
-    const indiceDialog=document.getElementById('indiceDialog'),indiceContenuto=document.getElementById('indiceContenuto'),indiceStato=document.getElementById('indiceStato'),indiceTrigger=document.getElementById('apriIndice');
-    const indiceSources={ascii:'./notes/indice_lezioni_FdSdM_compatto.txt',notazione:'./notes/indice_lezioni_FdSdM_notazione.md'};let indiceCache={};let indiceVista='notazione';
-    async function leggiIndice(vista){if(!indiceCache[vista]){const response=await fetch(indiceSources[vista]);if(!response.ok)throw new Error(`HTTP ${response.status}`);indiceCache[vista]=await response.text()}return indiceCache[vista].split(/\r?\n/).filter(line=>/^\d+\s/.test(line))}
-    async function caricaIndice(vista=indiceVista){
-      indiceVista=vista;document.querySelectorAll('[data-indice-vista]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.indiceVista===vista)));
-      indiceContenuto.hidden=vista!=='notazione';document.getElementById('indiceAscii').hidden=vista!=='ascii';indiceStato.textContent='Caricamento…';
-      try{
-        const rows=await leggiIndice(vista);if(!rows.length)throw new Error('Il file non contiene righe di lezione');
-        if(vista==='notazione'){indiceContenuto.textContent=rows.join('\n');if(typeof renderMathInElement==='function')renderMathInElement(indiceContenuto,{delimiters:[{left:'\\(',right:'\\)',display:false}],throwOnError:false})}
-        else document.getElementById('indiceAsciiText').textContent=rows.join('\n');
-        indiceStato.textContent='36 lezioni · trascrizione basata sull’indice manoscritto';
-      }catch(error){indiceStato.textContent='Non riesco a caricare il file dell’indice. Riprova quando la pagina è online.';indiceContenuto.textContent='';document.getElementById('indiceAsciiText').textContent='';console.error('Caricamento indice FdSdM fallito:',error)}
-    }
-    async function copiaIndice(parte){
-      try{
-        const rows=await leggiIndice('ascii');const selected=parte==='parte1'?rows.slice(0,18):parte==='parte2'?rows.slice(18):rows;const text=selected.join('\n');
-        try{await navigator.clipboard.writeText(text)}catch{const temporary=document.createElement('textarea');temporary.value=text;temporary.setAttribute('readonly','');temporary.style.position='fixed';temporary.style.opacity='0';document.body.appendChild(temporary);temporary.select();if(!document.execCommand('copy'))throw new Error('Copia non riuscita');temporary.remove()}
-        indiceStato.textContent=`Copiato negli appunti: ${parte==='parte1'?'lezioni 1-18':parte==='parte2'?'lezioni 19-36':'tutte le 36 lezioni'}.`;
-      }catch(error){indiceStato.textContent='Copia automatica non disponibile: seleziona il testo e copialo manualmente.';console.error('Copia indice FdSdM fallita:',error)}
-    }
-    indiceTrigger.addEventListener('click',()=>{indiceDialog.showModal();caricaIndice(indiceVista)});
-    document.getElementById('chiudiIndice').addEventListener('click',()=>indiceDialog.close());
-    indiceDialog.addEventListener('click',event=>{if(event.target===indiceDialog)indiceDialog.close()});
-    indiceDialog.addEventListener('close',()=>indiceTrigger.focus());
-    document.querySelectorAll('[data-indice-vista]').forEach(button=>button.addEventListener('click',()=>caricaIndice(button.dataset.indiceVista)));
-    document.querySelectorAll('[data-copia-indice]').forEach(button=>button.addEventListener('click',()=>copiaIndice(button.dataset.copiaIndice)));
-    const audio=(()=>{let ctx;function ensure(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}function tone(freq=520,dur=.045,type='sine',gain=.025){try{const c=ensure(),osc=c.createOscillator(),g=c.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,c.currentTime);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(gain,c.currentTime+.006);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);osc.connect(g).connect(c.destination);osc.start();osc.stop(c.currentTime+dur+.01)}catch(e){}}return{click(){tone(520,.055,'triangle',.018);tone(910,.04,'sine',.012)},theme(){tone(420,.05,'triangle',.018);setTimeout(()=>tone(760,.06,'triangle',.015),45)},scan(){tone(90,.08,'sawtooth',.014);setTimeout(()=>tone(160,.05,'square',.01),35)},open(){tone(260,.05,'sine',.014);setTimeout(()=>tone(620,.07,'triangle',.014),50)}}})();
-    function flash(el){if(!el||reduceMotion)return;el.classList.remove('fx-pop');void el.offsetWidth;el.classList.add('fx-pop')}function setTerminal(html){terminalLine.innerHTML=html}
-    function applyTheme(name,sound=false){const t=themeMap[name];if(!t)return;root.style.setProperty('--text',t.text);root.style.setProperty('--muted',t.muted);root.style.setProperty('--faint',t.faint);root.style.setProperty('--line',t.line);root.style.setProperty('--line-soft',t.lineSoft);root.style.setProperty('--accent',t.accent);root.style.setProperty('--accent-soft',t.accentSoft);root.style.setProperty('--glow',t.glow);root.style.setProperty('--glow-strong',t.glowStrong);root.style.setProperty('--shadow',`0 0 10px ${t.glow}, 0 0 24px rgba(0,0,0,.12)`);document.querySelectorAll('.theme-btn').forEach(btn=>btn.classList.toggle('active',btn.dataset.theme===name));setTerminal(`<span class="prompt">[ready]</span> palette=${name} · appunti=Mirco`);localStorage.setItem('fdsdm-theme',name);currentTheme=name;if(sound)audio.theme();flash(document.querySelector('.topbar'))}
-    function addRipple(target,ev){const r=document.createElement('span'),rect=target.getBoundingClientRect(),size=Math.max(rect.width,rect.height);r.className='ripple';r.style.width=r.style.height=`${size}px`;r.style.left=`${(ev?.clientX??rect.left+rect.width/2)-rect.left}px`;r.style.top=`${(ev?.clientY??rect.top+rect.height/2)-rect.top}px`;target.appendChild(r);r.addEventListener('animationend',()=>r.remove(),{once:true})}
-    document.addEventListener('click',ev=>{const target=ev.target.closest('button,.btn');if(!target)return;addRipple(target,ev);audio.click()},{capture:true});
-    document.querySelectorAll('.theme-btn').forEach(btn=>btn.addEventListener('click',()=>applyTheme(btn.dataset.theme,true)));
-    scanBtn.addEventListener('click',()=>{const on=document.body.classList.toggle('scanlines');scanBtn.textContent=on?'Scanlines ON':'Scanlines OFF';setTerminal(`<span class="prompt">[ready]</span> scanlines=${on?'on':'off'} · palette=${currentTheme}`);audio.scan()});
-    document.querySelectorAll('h1').forEach(h=>h.dataset.glitch=h.innerText);if(!reduceMotion){window.setInterval(()=>{document.body.classList.add('glitching');window.setTimeout(()=>document.body.classList.remove('glitching'),380)},5200)}
-    window.addEventListener('pointermove',ev=>{root.style.setProperty('--mx',`${ev.clientX}px`);root.style.setProperty('--my',`${ev.clientY}px`)},{passive:true});
-    const coverFrame=document.querySelector('.cover-frame');if(coverFrame&&!reduceMotion){coverFrame.addEventListener('pointermove',ev=>{const rect=coverFrame.getBoundingClientRect(),px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;root.style.setProperty('--tilt-y',`${(px-.5)*9}deg`);root.style.setProperty('--tilt-x',`${-(py-.5)*9}deg`);root.style.setProperty('--glare-x',`${px*100}%`);coverFrame.classList.add('tilt-on')},{passive:true});coverFrame.addEventListener('pointerleave',()=>{root.style.setProperty('--tilt-y','0deg');root.style.setProperty('--tilt-x','0deg');coverFrame.classList.remove('tilt-on')})}
-
-    const coverTrack=document.getElementById('coverTrack');
-    const coverPlaybackState=document.getElementById('coverPlaybackState');
-    const coverDots=[...document.querySelectorAll('[data-cover-dot]')];
-    let coverIndex=0;
-    let coverPaused=false;
-    let coverTimer=null;
-    const coverInterval=5600;
-
-    function renderCover(){
-      if(!coverTrack)return;
-      coverTrack.style.transform=`translateX(-${coverIndex*100}%)`;
-      coverDots.forEach((dot,i)=>dot.classList.toggle('active',i===coverIndex));
-    }
-
-    function setCoverPaused(paused){
-      coverPaused=paused;
-      coverFrame?.setAttribute('aria-pressed',String(paused));
-      if(coverPlaybackState)coverPlaybackState.textContent=paused?'pausa':'auto';
-      setTerminal(`<span class="prompt">[ready]</span> cover=${paused?'paused':'auto'} · palette=${currentTheme}`);
-    }
-
-    function advanceCover(){
-      if(coverPaused||document.hidden)return;
-      coverIndex=(coverIndex+1)%2;
-      renderCover();
-    }
-
-    function toggleCoverPlayback(){
-      setCoverPaused(!coverPaused);
-      audio.click();
-      flash(coverFrame);
-    }
-
-    if(coverFrame&&coverTrack){
-      renderCover();
-      coverTimer=window.setInterval(advanceCover,coverInterval);
-      coverFrame.addEventListener('click',toggleCoverPlayback);
-      coverFrame.addEventListener('keydown',ev=>{
-        if(ev.key==='Enter'||ev.key===' '){
-          ev.preventDefault();
-          toggleCoverPlayback();
-        }
-      });
-      document.addEventListener('visibilitychange',()=>{
-        if(!document.hidden&&!coverPaused)renderCover();
-      });
-    }
-    function visibleCards(){if(window.matchMedia('(max-width: 640px)').matches)return 1;if(window.matchMedia('(max-width: 980px)').matches)return 2;return 4}
-    const carouselControllers=[];
-    function setupCarousel({trackId,windowId,counterId,progressId,total,folder,altPrefix}){
-      const track=document.getElementById(trackId),win=document.getElementById(windowId),counter=document.getElementById(counterId),progress=document.getElementById(progressId);
-      const state={index:0,timer:null,paused:false,drag:{active:false,startX:0,dx:0}};
-      function build(){if(!track||track.childElementCount)return;const frag=document.createDocumentFragment();for(let i=1;i<=total;i++){const card=document.createElement('figure');card.className='page-card';card.dataset.page=`pag. ${i}`;card.dataset.carousel=trackId;card.dataset.localIndex=i-1;const img=document.createElement('img');img.src=`${folder}/${i}.webp`;img.alt=`${altPrefix} ${i}`;img.loading=i<=5?'eager':'lazy';img.decoding='async';img.onerror=()=>card.remove();card.appendChild(img);frag.appendChild(card)}track.appendChild(frag)}
-      function stepSize(){const first=track?.querySelector('.page-card');if(!first)return 0;const gap=parseFloat(getComputedStyle(track).gap||'0');return first.getBoundingClientRect().width+gap}
-      function maxIndex(){const cards=track?.querySelectorAll('.page-card')||[];return Math.max(0,cards.length-visibleCards())}
-      function render(extra=0){const cards=track?.querySelectorAll('.page-card')||[];if(!track||!cards.length)return;state.index=Math.max(0,Math.min(state.index,maxIndex()));const step=stepSize();track.style.transform=`translateX(${(-state.index*step)+extra}px)`;if(counter){const start=state.index+1,end=Math.min(cards.length,state.index+visibleCards());counter.textContent=`${start}-${end} / ${cards.length}`}}
-      function restartProgress(){if(!progress||reduceMotion)return;progress.style.transition='none';progress.style.width='0%';void progress.offsetWidth;progress.style.transition='width 2800ms linear';progress.style.width=state.paused?'0%':'100%'}
-      function next(){if(state.paused||state.drag.active)return;const m=maxIndex();state.index=state.index>=m?0:state.index+1;render();restartProgress()}
-      function pause(on){state.paused=on;if(progress)progress.style.transition='none';if(!on)restartProgress()}
-      win?.addEventListener('pointerenter',()=>pause(true));win?.addEventListener('pointerleave',()=>pause(false));
-      win?.addEventListener('pointerdown',ev=>{state.drag.active=true;state.drag.startX=ev.clientX;state.drag.dx=0;win.classList.add('is-dragging');pause(true);win.setPointerCapture?.(ev.pointerId)});
-      win?.addEventListener('pointermove',ev=>{if(!state.drag.active)return;state.drag.dx=ev.clientX-state.drag.startX;render(state.drag.dx)});
-      win?.addEventListener('pointerup',()=>{if(!state.drag.active)return;const threshold=Math.min(90,stepSize()*.28);if(state.drag.dx<-threshold)state.index+=1;if(state.drag.dx>threshold)state.index-=1;state.index=Math.max(0,Math.min(state.index,maxIndex()));state.drag.active=false;state.drag.dx=0;win.classList.remove('is-dragging');render();pause(false)});
-      win?.addEventListener('pointercancel',()=>{state.drag.active=false;win.classList.remove('is-dragging');render();pause(false)});
-      build();render();restartProgress();state.timer=window.setInterval(next,2800);const api={render,pause,drag:state.drag};carouselControllers.push(api);return api;
-    }
-    window.addEventListener('resize',()=>{window.clearTimeout(window.__carouselResize);window.__carouselResize=window.setTimeout(()=>carouselControllers.forEach(c=>c.render()),180)});
-    const notesController=setupCarousel({trackId:'pageCarousel',windowId:'notesCarouselWindow',counterId:'carouselCounter',progressId:'carouselProgress',total:120,folder:'./notes',altPrefix:'Pagina appunti'});
-    const exerciseController=setupCarousel({trackId:'exerciseCarousel',windowId:'exerciseCarouselWindow',counterId:'exerciseCarouselCounter',progressId:'exerciseCarouselProgress',total:51,folder:'./exercises',altPrefix:'Pagina esercizi svolti'});
-    const lightbox=document.getElementById('lightbox'),lightboxImg=document.getElementById('lightboxImg'),lightboxClose=document.getElementById('lightboxClose'),lightboxPrev=document.getElementById('lightboxPrev'),lightboxNext=document.getElementById('lightboxNext');let lightboxIndex=0;function lightboxCards(){return[...document.querySelectorAll('.page-card img')]}function openLightboxFromImg(img){const imgs=lightboxCards();const index=imgs.indexOf(img);if(index<0)return;lightboxIndex=index;lightboxImg.src=img.src;lightboxImg.alt=img.alt;lightbox.classList.add('open');lightbox.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';carouselControllers.forEach(c=>c.pause(true));audio.open()}function closeLightbox(){lightbox.classList.remove('open');lightbox.setAttribute('aria-hidden','true');document.body.style.overflow='';carouselControllers.forEach(c=>c.pause(false))}function moveLightbox(dir){const imgs=lightboxCards();lightboxIndex=(lightboxIndex+dir+imgs.length)%imgs.length;lightboxImg.src=imgs[lightboxIndex].src;lightboxImg.alt=imgs[lightboxIndex].alt;audio.click()}
-    document.addEventListener('click',ev=>{const card=ev.target.closest('.page-card');if(!card)return;const controller=card.dataset.carousel==='exerciseCarousel'?exerciseController:notesController;if(Math.abs(controller?.drag?.dx||0)>8)return;const img=card.querySelector('img');if(img)openLightboxFromImg(img)});lightboxClose?.addEventListener('click',closeLightbox);lightboxPrev?.addEventListener('click',()=>moveLightbox(-1));lightboxNext?.addEventListener('click',()=>moveLightbox(1));lightbox?.addEventListener('click',ev=>{if(ev.target===lightbox)closeLightbox()});window.addEventListener('keydown',ev=>{if(!lightbox?.classList.contains('open'))return;if(ev.key==='Escape')closeLightbox();if(ev.key==='ArrowLeft')moveLightbox(-1);if(ev.key==='ArrowRight')moveLightbox(1)});
-    function openPageFromHash(){const m=/^#page-(\d+)$/.exec(location.hash),img=m&&document.querySelectorAll('#pageCarousel .page-card img')[m[1]-1];if(img)openLightboxFromImg(img)}window.addEventListener('hashchange',openPageFromHash);openPageFromHash();
-    function initParticles(){if(reduceMotion)return;const canvas=document.getElementById('fxCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');let w=0,h=0,dpr=1,particles=[];const count=Math.min(88,Math.floor(window.innerWidth/18));function color(){return getComputedStyle(root).getPropertyValue('--accent').trim()||'#ff2bbf'}function resize(){dpr=Math.min(2,window.devicePixelRatio||1);w=canvas.width=Math.floor(innerWidth*dpr);h=canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';particles=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.18*dpr,vy:(Math.random()-.5)*.18*dpr,r:(Math.random()*1.4+.4)*dpr,a:Math.random()*.45+.15}))}function draw(){ctx.clearRect(0,0,w,h);ctx.fillStyle=color();ctx.strokeStyle=color();for(const p of particles){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;ctx.globalAlpha=p.a;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const a=particles[i],b=particles[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy);if(dist<120*dpr){ctx.globalAlpha=(1-dist/(120*dpr))*.08;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}ctx.globalAlpha=1;requestAnimationFrame(draw)}resize();window.addEventListener('resize',resize);draw()}
-    const wikimapCard=document.querySelector('.wikimap-card');if(wikimapCard&&!reduceMotion){wikimapCard.addEventListener('pointermove',ev=>{const r=wikimapCard.getBoundingClientRect();wikimapCard.style.setProperty('--wiki-x',`${((ev.clientX-r.left)/r.width)*100}%`);wikimapCard.style.setProperty('--wiki-y',`${((ev.clientY-r.top)/r.height)*100}%`)},{passive:true});wikimapCard.addEventListener('pointerleave',()=>{wikimapCard.style.setProperty('--wiki-x','18%');wikimapCard.style.setProperty('--wiki-y','50%')})}
-    document.querySelectorAll('.hero-actions .btn').forEach(btn=>btn.addEventListener('click',()=>setTerminal(`<span class="prompt">[ready]</span> download=pdf · palette=${currentTheme}`)));wikimapCard?.addEventListener('click',()=>setTerminal(`<span class="prompt">[ready]</span> wikimap=open · palette=${currentTheme}`));
-    applyTheme(currentTheme,false);initParticles();
-    // Demo FDSDM V12 button: play first second of glitch-transition.mp3, then open the local prototype folder.
-    const gameDemoBtn=document.getElementById('gameDemoBtn');
-    if(gameDemoBtn){
-      gameDemoBtn.addEventListener('click',()=>{
-        setTerminal(`<span class="prompt">[ready]</span> demo=V12 · opening · palette=${currentTheme}`);
-        try{
-          const a=new Audio('../audio/glitch-sound-effect-96251.mp3');
-          a.volume=.55;
-          a.currentTime=0;
-          a.play().catch(()=>{});
-          setTimeout(()=>{try{a.pause();a.currentTime=0;}catch(e){}},1000);
-          setTimeout(()=>{window.open('./game/index.html','_blank','noopener,noreferrer');},230);
-        }catch(e){
-          window.open('./game/index.html','_blank','noopener,noreferrer');
-        }
-      });
-    }
-
-
-  </script>
+<body>
+<main>
+<div class="top"><a href="../../../index.html">Tutte le materie</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="false">EN</button><button type="button" data-language="it" aria-pressed="true">IT</button></div></div>
+<h1>Struttura della materia</h1>
+<p class="lead">Atomi, molecole e solidi. Il quaderno di Mirco, scritto a mano durante le 36 lezioni, da marzo a maggio 2026.</p>
+<ul class="list">
+<li><p><a href="formulary/Formulario1_V7.1.html">Formulario: la teoria</a>, con 190 figure</p></li>
+<li><p><a href="formulary/Formulario2_V7.1.html">Formulario: gli esercizi</a>, con costanti e unità</p></li>
+<li><p><a href="formulary/Struttura_WikiMap.html">Il programma del corso</a></p></li>
+<li><p>In PDF: <a href="https://github.com/amrierscuo/Computational-Physics/raw/main/Args/Phy/Struttura/pdf/appunti_unico_compresso.pdf">gli appunti</a> (79 MB) e <a href="https://github.com/amrierscuo/Computational-Physics/raw/main/Args/Phy/Struttura/pdf/Esercizi_Struttura_Libro.pdf">gli esercizi</a> (60 MB)</p></li>
+</ul>
+<div class="cols">
+<div><a class="sheet" href="notes/cover-fondamenti.jpg"><img src="notes/cover-fondamenti.jpg" width="1538" height="2000" loading="lazy" alt="La copertina del quaderno"></a></div>
+<div><a class="sheet" href="notes/cover-fondamenti2.jpg"><img src="notes/cover-fondamenti2.jpg" width="1414" height="2000" loading="lazy" alt="La seconda copertina"></a></div>
+</div>
+<label class="find"><span>Cerca una lezione</span><b><input type="search" autocomplete="off" placeholder="per esempio: laser, fononi, Bloch"></b></label>
+<nav class="index">
+<details open><summary>Atomi <span class="n">1–13</span></summary>
+<ul class="list">
+<li><a href="#l1"><span class="no">1</span> Atomi idrogenoidi: equazione di Schrödinger, numeri quantici, momento angolare orbitale</a></li>
+<li><a href="#l2"><span class="no">2</span> Atomi idrogenoidi: orbitali, distribuzioni radiali, spettro di Rydberg</a></li>
+<li><a href="#l3"><span class="no">3</span> Notazione spettroscopica, massa ridotta, momento magnetico orbitale</a></li>
+<li><a href="#l4"><span class="no">4</span> Effetto Zeeman, spin elettronico, interazione spin-orbita</a></li>
+<li><a href="#l5"><span class="no">5</span> Zeeman anomalo, struttura fine e iperfine, effetto Stark, fattore di Landé</a></li>
+<li><a href="#l6"><span class="no">6</span> Radiazione e materia: coefficienti di Einstein, corpo nero, dipolo elettrico</a></li>
+<li><a href="#l7"><span class="no">7</span> Teoria microscopica dell'interazione radiazione-materia</a></li>
+<li><a href="#l8"><span class="no">8</span> Regole di selezione, larghezza di riga e laser</a></li>
+<li><a href="#l9"><span class="no">9</span> Atomo di elio: antisimmetria, singoletto e tripletto</a></li>
+<li><a href="#l10"><span class="no">10</span> Elio eccitato, integrale di scambio, atomi alcalini</a></li>
+<li><a href="#l11"><span class="no">11</span> Atomi a molti elettroni: campo centrale e metodo autoconsistente</a></li>
+<li><a href="#l12"><span class="no">12</span> Determinante di Slater, principio di Pauli, configurazioni elettroniche</a></li>
+<li><a href="#l13"><span class="no">13</span> Hartree-Fock, accoppiamento LS e jj, termini spettroscopici</a></li>
+</ul></details>
+<details open><summary>Molecole <span class="n">14–20</span></summary>
+<ul class="list">
+<li><a href="#l14"><span class="no">14</span> Molecole: approssimazione di Born-Oppenheimer, legame ionico e covalente</a></li>
+<li><a href="#l15"><span class="no">15</span> Molecole biatomiche: rotore rigido e spettro rotazionale</a></li>
+<li><a href="#l16"><span class="no">16</span> Vibrazioni molecolari, scattering Rayleigh e Raman</a></li>
+<li><a href="#l17"><span class="no">17</span> Struttura elettronica delle molecole: metodo LCAO per \(H_2^+\)</a></li>
+<li><a href="#l18"><span class="no">18</span> Orbitali molecolari: simmetrie, stati sigma, pi e delta</a></li>
+<li><a href="#l19"><span class="no">19</span> Metodo LCAO generale: equazioni secolari</a></li>
+<li><a href="#l20"><span class="no">20</span> Ibridazione degli orbitali, idrocarburi, benzene</a></li>
+</ul></details>
+<details open><summary>Solidi <span class="n">21–36</span></summary>
+<ul class="list">
+<li><a href="#l21"><span class="no">21</span> Introduzione ai solidi: ordine e condizioni periodiche</a></li>
+<li><a href="#l22"><span class="no">22</span> Cristallografia: reticolo, base, cella unitaria, reticoli di Bravais</a></li>
+<li><a href="#l23"><span class="no">23</span> Strutture cristalline reali, inizio della dinamica reticolare</a></li>
+<li><a href="#l24"><span class="no">24</span> Vibrazioni del reticolo: catena monoatomica e biatomica</a></li>
+<li><a href="#l25"><span class="no">25</span> Vibrazioni del reticolo in 3D: rami acustici e ottici, reticolo reciproco</a></li>
+<li><a href="#l26"><span class="no">26</span> Solidi cristallini in approssimazione armonica</a></li>
+<li><a href="#l27"><span class="no">27</span> Fononi e calore specifico del reticolo</a></li>
+<li><a href="#l28"><span class="no">28</span> Modelli di Einstein e Debye, trasporto termico nei cristalli</a></li>
+<li><a href="#l29"><span class="no">29</span> Elettroni nei solidi: teorema di Bloch, Kronig-Penney, bande</a></li>
+<li><a href="#l30"><span class="no">30</span> Metalli: modello di Drude, conducibilità, elettroni liberi</a></li>
+<li><a href="#l31"><span class="no">31</span> Elettroni nei metalli: statistica di Fermi-Dirac, energia di Fermi</a></li>
+<li><a href="#l32"><span class="no">32</span> Moto degli elettroni nelle bande, massa efficace, risposta ottica dei metalli</a></li>
+<li><a href="#l33"><span class="no">33</span> Modello di Sommerfeld: densità degli stati, calore specifico elettronico, Wiedemann-Franz</a></li>
+<li><a href="#l34"><span class="no">34</span> Modello tight-binding, bande di valenza e conduzione, gap</a></li>
+<li><a href="#l35"><span class="no">35</span> Semiconduttori: elettroni, buche, gap diretto e indiretto</a></li>
+<li><a href="#l36"><span class="no">36</span> Semiconduttori drogati: donatori, accettori, assorbimento ottico</a></li>
+</ul></details>
+<p id="none" hidden>Nessuna lezione trovata.</p>
+</nav>
+<h2 class="part" id="appunti">Il quaderno</h2>
+<a class="sheet" id="page-1" href="notes/1.webp"><img src="notes/1.webp" width="1231" height="1600" loading="lazy" alt="p. 1"></a>
+<h2 id="l1">Atomi idrogenoidi: equazione di Schrödinger, numeri quantici, momento angolare orbitale</h2>
+<p>Lezione 1, 3 marzo 2026</p>
+<a class="sheet" id="page-2" href="notes/2.webp"><img src="notes/2.webp" width="1203" height="1600" loading="lazy" alt="p. 2"></a>
+<a class="sheet" id="page-3" href="notes/3.webp"><img src="notes/3.webp" width="1291" height="1600" loading="lazy" alt="p. 3"></a>
+<h2 id="l2">Atomi idrogenoidi: orbitali, distribuzioni radiali, spettro di Rydberg</h2>
+<p>Lezione 2, 5 marzo 2026</p>
+<a class="sheet" id="page-4" href="notes/4.webp"><img src="notes/4.webp" width="1206" height="1600" loading="lazy" alt="p. 4"></a>
+<a class="sheet" id="page-5" href="notes/5.webp"><img src="notes/5.webp" width="1208" height="1600" loading="lazy" alt="p. 5"></a>
+<a class="sheet" id="page-6" href="notes/6.webp"><img src="notes/6.webp" width="1184" height="1600" loading="lazy" alt="p. 6"></a>
+<h2 id="l3">Notazione spettroscopica, massa ridotta, momento magnetico orbitale</h2>
+<p>Lezione 3, 6 marzo 2026</p>
+<a class="sheet" id="page-7" href="notes/7.webp"><img src="notes/7.webp" width="1210" height="1600" loading="lazy" alt="p. 7"></a>
+<a class="sheet" id="page-8" href="notes/8.webp"><img src="notes/8.webp" width="1200" height="1600" loading="lazy" alt="p. 8"></a>
+<a class="sheet" id="page-9" href="notes/9.webp"><img src="notes/9.webp" width="1252" height="1600" loading="lazy" alt="p. 9"></a>
+<h2 id="l4">Effetto Zeeman, spin elettronico, interazione spin-orbita</h2>
+<p>Lezione 4, 10 marzo 2026</p>
+<a class="sheet" id="page-10" href="notes/10.webp"><img src="notes/10.webp" width="1203" height="1600" loading="lazy" alt="p. 10"></a>
+<a class="sheet" id="page-11" href="notes/11.webp"><img src="notes/11.webp" width="1203" height="1600" loading="lazy" alt="p. 11"></a>
+<a class="sheet" id="page-12" href="notes/12.webp"><img src="notes/12.webp" width="1192" height="1600" loading="lazy" alt="p. 12"></a>
+<h2 id="l5">Zeeman anomalo, struttura fine e iperfine, effetto Stark, fattore di Landé</h2>
+<p>Lezione 5, 12 marzo 2026</p>
+<a class="sheet" id="page-13" href="notes/13.webp"><img src="notes/13.webp" width="1208" height="1600" loading="lazy" alt="p. 13"></a>
+<a class="sheet" id="page-14" href="notes/14.webp"><img src="notes/14.webp" width="1186" height="1600" loading="lazy" alt="p. 14"></a>
+<a class="sheet" id="page-15" href="notes/15.webp"><img src="notes/15.webp" width="1202" height="1600" loading="lazy" alt="p. 15"></a>
+<h2 id="l6">Radiazione e materia: coefficienti di Einstein, corpo nero, dipolo elettrico</h2>
+<p>Lezione 6, 12 marzo 2026</p>
+<a class="sheet" id="page-16" href="notes/16.webp"><img src="notes/16.webp" width="1190" height="1600" loading="lazy" alt="p. 16"></a>
+<a class="sheet" id="page-17" href="notes/17.webp"><img src="notes/17.webp" width="1194" height="1600" loading="lazy" alt="p. 17"></a>
+<a class="sheet" id="page-18" href="notes/18.webp"><img src="notes/18.webp" width="1190" height="1600" loading="lazy" alt="p. 18"></a>
+<a class="sheet" id="page-19" href="notes/19.webp"><img src="notes/19.webp" width="1200" height="1600" loading="lazy" alt="p. 19"></a>
+<a class="sheet" id="page-20" href="notes/20.webp"><img src="notes/20.webp" width="1194" height="1600" loading="lazy" alt="p. 20"></a>
+<h2 id="l7">Teoria microscopica dell'interazione radiazione-materia</h2>
+<p>Lezione 7, 17 marzo 2026</p>
+<a class="sheet" id="page-21" href="notes/21.webp"><img src="notes/21.webp" width="1205" height="1600" loading="lazy" alt="p. 21"></a>
+<a class="sheet" id="page-22" href="notes/22.webp"><img src="notes/22.webp" width="1185" height="1600" loading="lazy" alt="p. 22"></a>
+<a class="sheet" id="page-23" href="notes/23.webp"><img src="notes/23.webp" width="1200" height="1600" loading="lazy" alt="p. 23"></a>
+<h2 id="l8">Regole di selezione, larghezza di riga e laser</h2>
+<p>Lezione 8, 19 marzo 2026</p>
+<a class="sheet" id="page-24" href="notes/24.webp"><img src="notes/24.webp" width="1191" height="1600" loading="lazy" alt="p. 24"></a>
+<a class="sheet" id="page-25" href="notes/25.webp"><img src="notes/25.webp" width="1199" height="1600" loading="lazy" alt="p. 25"></a>
+<a class="sheet" id="page-26" href="notes/26.webp"><img src="notes/26.webp" width="1193" height="1600" loading="lazy" alt="p. 26"></a>
+<a class="sheet" id="page-27" href="notes/27.webp"><img src="notes/27.webp" width="1190" height="1600" loading="lazy" alt="p. 27"></a>
+<h2 id="l9">Atomo di elio: antisimmetria, singoletto e tripletto</h2>
+<p>Lezione 9, 20 marzo 2026</p>
+<a class="sheet" id="page-28" href="notes/28.webp"><img src="notes/28.webp" width="1198" height="1600" loading="lazy" alt="p. 28"></a>
+<a class="sheet" id="page-29" href="notes/29.webp"><img src="notes/29.webp" width="1197" height="1600" loading="lazy" alt="p. 29"></a>
+<a class="sheet" id="page-30" href="notes/30.webp"><img src="notes/30.webp" width="1132" height="1600" loading="lazy" alt="p. 30"></a>
+<h2 id="l10">Elio eccitato, integrale di scambio, atomi alcalini</h2>
+<p>Lezione 10, 24 marzo 2026</p>
+<a class="sheet" id="page-31" href="notes/31.webp"><img src="notes/31.webp" width="1197" height="1600" loading="lazy" alt="p. 31"></a>
+<a class="sheet" id="page-32" href="notes/32.webp"><img src="notes/32.webp" width="1188" height="1600" loading="lazy" alt="p. 32"></a>
+<a class="sheet" id="page-33" href="notes/33.webp"><img src="notes/33.webp" width="1202" height="1600" loading="lazy" alt="p. 33"></a>
+<h2 id="l11">Atomi a molti elettroni: campo centrale e metodo autoconsistente</h2>
+<p>Lezione 11, 26 marzo 2026</p>
+<a class="sheet" id="page-34" href="notes/34.webp"><img src="notes/34.webp" width="1169" height="1600" loading="lazy" alt="p. 34"></a>
+<a class="sheet" id="page-35" href="notes/35.webp"><img src="notes/35.webp" width="1189" height="1600" loading="lazy" alt="p. 35"></a>
+<a class="sheet" id="page-36" href="notes/36.webp"><img src="notes/36.webp" width="1175" height="1600" loading="lazy" alt="p. 36"></a>
+<a class="sheet" id="page-37" href="notes/37.webp"><img src="notes/37.webp" width="1190" height="1600" loading="lazy" alt="p. 37"></a>
+<a class="sheet" id="page-38" href="notes/38.webp"><img src="notes/38.webp" width="1181" height="1600" loading="lazy" alt="p. 38"></a>
+<h2 id="l12">Determinante di Slater, principio di Pauli, configurazioni elettroniche</h2>
+<p>Lezione 12, 27 marzo 2026</p>
+<a class="sheet" id="page-39" href="notes/39.webp"><img src="notes/39.webp" width="1192" height="1600" loading="lazy" alt="p. 39"></a>
+<a class="sheet" id="page-40" href="notes/40.webp"><img src="notes/40.webp" width="1184" height="1600" loading="lazy" alt="p. 40"></a>
+<a class="sheet" id="page-41" href="notes/41.webp"><img src="notes/41.webp" width="1189" height="1600" loading="lazy" alt="p. 41"></a>
+<h2 id="l13">Hartree-Fock, accoppiamento LS e jj, termini spettroscopici</h2>
+<p>Lezione 13, 31 marzo 2026</p>
+<a class="sheet" id="page-42" href="notes/42.webp"><img src="notes/42.webp" width="1188" height="1600" loading="lazy" alt="p. 42"></a>
+<a class="sheet" id="page-43" href="notes/43.webp"><img src="notes/43.webp" width="1201" height="1600" loading="lazy" alt="p. 43"></a>
+<a class="sheet" id="page-44" href="notes/44.webp"><img src="notes/44.webp" width="1197" height="1600" loading="lazy" alt="p. 44"></a>
+<h2 id="l14">Molecole: approssimazione di Born-Oppenheimer, legame ionico e covalente</h2>
+<p>Lezione 14, 9 aprile 2026</p>
+<a class="sheet" id="page-45" href="notes/45.webp"><img src="notes/45.webp" width="1203" height="1600" loading="lazy" alt="p. 45"></a>
+<a class="sheet" id="page-46" href="notes/46.webp"><img src="notes/46.webp" width="1192" height="1600" loading="lazy" alt="p. 46"></a>
+<a class="sheet" id="page-47" href="notes/47.webp"><img src="notes/47.webp" width="1180" height="1600" loading="lazy" alt="p. 47"></a>
+<a class="sheet" id="page-48" href="notes/48.webp"><img src="notes/48.webp" width="1196" height="1600" loading="lazy" alt="p. 48"></a>
+<a class="sheet" id="page-49" href="notes/49.webp"><img src="notes/49.webp" width="1179" height="1600" loading="lazy" alt="p. 49"></a>
+<a class="sheet" id="page-50" href="notes/50.webp"><img src="notes/50.webp" width="1206" height="1600" loading="lazy" alt="p. 50"></a>
+<a class="sheet" id="page-51" href="notes/51.webp"><img src="notes/51.webp" width="1190" height="1600" loading="lazy" alt="p. 51"></a>
+<a class="sheet" id="page-52" href="notes/52.webp"><img src="notes/52.webp" width="1168" height="1600" loading="lazy" alt="p. 52"></a>
+<h2 id="l15">Molecole biatomiche: rotore rigido e spettro rotazionale</h2>
+<p>Lezione 15, 10 aprile 2026</p>
+<a class="sheet" id="page-53" href="notes/53.webp"><img src="notes/53.webp" width="1188" height="1600" loading="lazy" alt="p. 53"></a>
+<a class="sheet" id="page-54" href="notes/54.webp"><img src="notes/54.webp" width="1132" height="1600" loading="lazy" alt="p. 54"></a>
+<a class="sheet" id="page-55" href="notes/55.webp"><img src="notes/55.webp" width="1192" height="1600" loading="lazy" alt="p. 55"></a>
+<a class="sheet" id="page-56" href="notes/56.webp"><img src="notes/56.webp" width="1186" height="1600" loading="lazy" alt="p. 56"></a>
+<h2 id="l16">Vibrazioni molecolari, scattering Rayleigh e Raman</h2>
+<p>Lezione 16, 13 aprile 2026. Continua alle pagine 62, 66, 70–71</p>
+<h2 id="l17">Struttura elettronica delle molecole: metodo LCAO per \(H_2^+\)</h2>
+<p>Lezione 17, 14 aprile 2026</p>
+<a class="sheet" id="page-57" href="notes/57.webp"><img src="notes/57.webp" width="1197" height="1600" loading="lazy" alt="p. 57"></a>
+<a class="sheet" id="page-58" href="notes/58.webp"><img src="notes/58.webp" width="1214" height="1600" loading="lazy" alt="p. 58"></a>
+<a class="sheet" id="page-59" href="notes/59.webp"><img src="notes/59.webp" width="1182" height="1600" loading="lazy" alt="p. 59"></a>
+<a class="sheet" id="page-60" href="notes/60.webp"><img src="notes/60.webp" width="1181" height="1600" loading="lazy" alt="p. 60"></a>
+<a class="sheet" id="page-61" href="notes/61.webp"><img src="notes/61.webp" width="1175" height="1600" loading="lazy" alt="p. 61"></a>
+<h2 id="l18">Orbitali molecolari: simmetrie, stati sigma, pi e delta</h2>
+<p>Lezione 18, 16 aprile 2026</p>
+<a class="sheet" id="page-62" href="notes/62.webp"><img src="notes/62.webp" width="1186" height="1600" loading="lazy" alt="p. 62"></a>
+<a class="sheet" id="page-63" href="notes/63.webp"><img src="notes/63.webp" width="1132" height="1600" loading="lazy" alt="p. 63"></a>
+<a class="sheet" id="page-64" href="notes/64.webp"><img src="notes/64.webp" width="1164" height="1600" loading="lazy" alt="p. 64"></a>
+<a class="sheet" id="page-65" href="notes/65.webp"><img src="notes/65.webp" width="1184" height="1600" loading="lazy" alt="p. 65"></a>
+<h2 id="l19">Metodo LCAO generale: equazioni secolari</h2>
+<p>Lezione 19, 17 aprile 2026</p>
+<a class="sheet" id="page-66" href="notes/66.webp"><img src="notes/66.webp" width="1186" height="1600" loading="lazy" alt="p. 66"></a>
+<a class="sheet" id="page-67" href="notes/67.webp"><img src="notes/67.webp" width="1132" height="1600" loading="lazy" alt="p. 67"></a>
+<a class="sheet" id="page-68" href="notes/68.webp"><img src="notes/68.webp" width="1199" height="1600" loading="lazy" alt="p. 68"></a>
+<a class="sheet" id="page-69" href="notes/69.webp"><img src="notes/69.webp" width="1189" height="1600" loading="lazy" alt="p. 69"></a>
+<a class="sheet" id="page-70" href="notes/70.webp"><img src="notes/70.webp" width="1202" height="1600" loading="lazy" alt="p. 70"></a>
+<h2 id="l20">Ibridazione degli orbitali, idrocarburi, benzene</h2>
+<p>Lezione 20, 21 aprile 2026</p>
+<a class="sheet" id="page-71" href="notes/71.webp"><img src="notes/71.webp" width="1288" height="1600" loading="lazy" alt="p. 71"></a>
+<a class="sheet" id="page-72" href="notes/72.webp"><img src="notes/72.webp" width="1179" height="1600" loading="lazy" alt="p. 72"></a>
+<a class="sheet" id="page-73" href="notes/73.webp"><img src="notes/73.webp" width="1186" height="1600" loading="lazy" alt="p. 73"></a>
+<a class="sheet" id="page-74" href="notes/74.webp"><img src="notes/74.webp" width="1151" height="1600" loading="lazy" alt="p. 74"></a>
+<h2 id="l21">Introduzione ai solidi: ordine e condizioni periodiche</h2>
+<p>Lezione 21, 23 aprile 2026</p>
+<a class="sheet" id="page-75" href="notes/75.webp"><img src="notes/75.webp" width="1168" height="1600" loading="lazy" alt="p. 75"></a>
+<a class="sheet" id="page-76" href="notes/76.webp"><img src="notes/76.webp" width="1203" height="1600" loading="lazy" alt="p. 76"></a>
+<a class="sheet" id="page-77" href="notes/77.webp"><img src="notes/77.webp" width="1185" height="1600" loading="lazy" alt="p. 77"></a>
+<h2 id="l22">Cristallografia: reticolo, base, cella unitaria, reticoli di Bravais</h2>
+<p>Lezione 22, 24 aprile 2026</p>
+<a class="sheet" id="page-78" href="notes/78.webp"><img src="notes/78.webp" width="1180" height="1600" loading="lazy" alt="p. 78"></a>
+<a class="sheet" id="page-79" href="notes/79.webp"><img src="notes/79.webp" width="1188" height="1600" loading="lazy" alt="p. 79"></a>
+<a class="sheet" id="page-80" href="notes/80.webp"><img src="notes/80.webp" width="1187" height="1600" loading="lazy" alt="p. 80"></a>
+<a class="sheet" id="page-81" href="notes/81.webp"><img src="notes/81.webp" width="1174" height="1600" loading="lazy" alt="p. 81"></a>
+<a class="sheet" id="page-82" href="notes/82.webp"><img src="notes/82.webp" width="1153" height="1600" loading="lazy" alt="p. 82"></a>
+<h2 id="l23">Strutture cristalline reali, inizio della dinamica reticolare</h2>
+<p>Lezione 23, 28 aprile 2026</p>
+<a class="sheet" id="page-83" href="notes/83.webp"><img src="notes/83.webp" width="1196" height="1600" loading="lazy" alt="p. 83"></a>
+<a class="sheet" id="page-84" href="notes/84.webp"><img src="notes/84.webp" width="1198" height="1600" loading="lazy" alt="p. 84"></a>
+<a class="sheet" id="page-85" href="notes/85.webp"><img src="notes/85.webp" width="1203" height="1600" loading="lazy" alt="p. 85"></a>
+<a class="sheet" id="page-86" href="notes/86.webp"><img src="notes/86.webp" width="1198" height="1600" loading="lazy" alt="p. 86"></a>
+<h2 id="l24">Vibrazioni del reticolo: catena monoatomica e biatomica</h2>
+<p>Lezione 24, 30 aprile 2026</p>
+<a class="sheet" id="page-87" href="notes/87.webp"><img src="notes/87.webp" width="1208" height="1600" loading="lazy" alt="p. 87"></a>
+<a class="sheet" id="page-88" href="notes/88.webp"><img src="notes/88.webp" width="1189" height="1600" loading="lazy" alt="p. 88"></a>
+<a class="sheet" id="page-89" href="notes/89.webp"><img src="notes/89.webp" width="1197" height="1600" loading="lazy" alt="p. 89"></a>
+<a class="sheet" id="page-90" href="notes/90.webp"><img src="notes/90.webp" width="1181" height="1600" loading="lazy" alt="p. 90"></a>
+<h2 id="l25">Vibrazioni del reticolo in 3D: rami acustici e ottici, reticolo reciproco</h2>
+<p>Lezione 25, 5 maggio 2026</p>
+<a class="sheet" id="page-91" href="notes/91.webp"><img src="notes/91.webp" width="1205" height="1600" loading="lazy" alt="p. 91"></a>
+<a class="sheet" id="page-92" href="notes/92.webp"><img src="notes/92.webp" width="1174" height="1600" loading="lazy" alt="p. 92"></a>
+<h2 id="l26">Solidi cristallini in approssimazione armonica</h2>
+<p>Lezione 26, 7 maggio 2026</p>
+<a class="sheet" id="page-93" href="notes/93.webp"><img src="notes/93.webp" width="1201" height="1600" loading="lazy" alt="p. 93"></a>
+<a class="sheet" id="page-94" href="notes/94.webp"><img src="notes/94.webp" width="1179" height="1600" loading="lazy" alt="p. 94"></a>
+<a class="sheet" id="page-95" href="notes/95.webp"><img src="notes/95.webp" width="1195" height="1600" loading="lazy" alt="p. 95"></a>
+<h2 id="l27">Fononi e calore specifico del reticolo</h2>
+<p>Lezione 27, 7 maggio 2026</p>
+<a class="sheet" id="page-96" href="notes/96.webp"><img src="notes/96.webp" width="1193" height="1600" loading="lazy" alt="p. 96"></a>
+<a class="sheet" id="page-97" href="notes/97.webp"><img src="notes/97.webp" width="1132" height="1600" loading="lazy" alt="p. 97"></a>
+<a class="sheet" id="page-98" href="notes/98.webp"><img src="notes/98.webp" width="1195" height="1600" loading="lazy" alt="p. 98"></a>
+<h2 id="l28">Modelli di Einstein e Debye, trasporto termico nei cristalli</h2>
+<p>Lezione 28, 12 maggio 2026</p>
+<a class="sheet" id="page-99" href="notes/99.webp"><img src="notes/99.webp" width="1206" height="1600" loading="lazy" alt="p. 99"></a>
+<a class="sheet" id="page-100" href="notes/100.webp"><img src="notes/100.webp" width="1192" height="1600" loading="lazy" alt="p. 100"></a>
+<h2 id="l29">Elettroni nei solidi: teorema di Bloch, Kronig-Penney, bande</h2>
+<p>Lezione 29, 14 maggio 2026</p>
+<a class="sheet" id="page-101" href="notes/101.webp"><img src="notes/101.webp" width="1204" height="1600" loading="lazy" alt="p. 101"></a>
+<a class="sheet" id="page-102" href="notes/102.webp"><img src="notes/102.webp" width="1182" height="1600" loading="lazy" alt="p. 102"></a>
+<a class="sheet" id="page-103" href="notes/103.webp"><img src="notes/103.webp" width="1208" height="1600" loading="lazy" alt="p. 103"></a>
+<h2 id="l30">Metalli: modello di Drude, conducibilità, elettroni liberi</h2>
+<p>Lezione 30, 15 maggio 2026</p>
+<a class="sheet" id="page-104" href="notes/104.webp"><img src="notes/104.webp" width="1157" height="1600" loading="lazy" alt="p. 104"></a>
+<a class="sheet" id="page-105" href="notes/105.webp"><img src="notes/105.webp" width="1132" height="1600" loading="lazy" alt="p. 105"></a>
+<h2 id="l31">Elettroni nei metalli: statistica di Fermi-Dirac, energia di Fermi</h2>
+<p>Lezione 31, 19 maggio 2026</p>
+<a class="sheet" id="page-106" href="notes/106.webp"><img src="notes/106.webp" width="1200" height="1600" loading="lazy" alt="p. 106"></a>
+<a class="sheet" id="page-107" href="notes/107.webp"><img src="notes/107.webp" width="1199" height="1600" loading="lazy" alt="p. 107"></a>
+<h2 id="l32">Moto degli elettroni nelle bande, massa efficace, risposta ottica dei metalli</h2>
+<p>Lezione 32, 21 maggio 2026</p>
+<a class="sheet" id="page-108" href="notes/108.webp"><img src="notes/108.webp" width="1189" height="1600" loading="lazy" alt="p. 108"></a>
+<a class="sheet" id="page-109" href="notes/109.webp"><img src="notes/109.webp" width="1196" height="1600" loading="lazy" alt="p. 109"></a>
+<a class="sheet" id="page-110" href="notes/110.webp"><img src="notes/110.webp" width="1193" height="1600" loading="lazy" alt="p. 110"></a>
+<h2 id="l33">Modello di Sommerfeld: densità degli stati, calore specifico elettronico, Wiedemann-Franz</h2>
+<p>Lezione 33, 22 maggio 2026</p>
+<a class="sheet" id="page-111" href="notes/111.webp"><img src="notes/111.webp" width="1208" height="1600" loading="lazy" alt="p. 111"></a>
+<a class="sheet" id="page-112" href="notes/112.webp"><img src="notes/112.webp" width="1231" height="1600" loading="lazy" alt="p. 112"></a>
+<h2 id="l34">Modello tight-binding, bande di valenza e conduzione, gap</h2>
+<p>Lezione 34, 26 maggio 2026</p>
+<a class="sheet" id="page-113" href="notes/113.webp"><img src="notes/113.webp" width="1217" height="1600" loading="lazy" alt="p. 113"></a>
+<a class="sheet" id="page-114" href="notes/114.webp"><img src="notes/114.webp" width="1182" height="1600" loading="lazy" alt="p. 114"></a>
+<h2 id="l35">Semiconduttori: elettroni, buche, gap diretto e indiretto</h2>
+<p>Lezione 35, 27 maggio 2026</p>
+<a class="sheet" id="page-115" href="notes/115.webp"><img src="notes/115.webp" width="1194" height="1600" loading="lazy" alt="p. 115"></a>
+<a class="sheet" id="page-116" href="notes/116.webp"><img src="notes/116.webp" width="1207" height="1600" loading="lazy" alt="p. 116"></a>
+<h2 id="l36">Semiconduttori drogati: donatori, accettori, assorbimento ottico</h2>
+<p>Lezione 36, 29 maggio 2026</p>
+<a class="sheet" id="page-117" href="notes/117.webp"><img src="notes/117.webp" width="1191" height="1600" loading="lazy" alt="p. 117"></a>
+<a class="sheet" id="page-118" href="notes/118.webp"><img src="notes/118.webp" width="1201" height="1600" loading="lazy" alt="p. 118"></a>
+<a class="sheet" id="page-119" href="notes/119.webp"><img src="notes/119.webp" width="1184" height="1600" loading="lazy" alt="p. 119"></a>
+<a class="sheet" id="page-120" href="notes/120.webp"><img src="notes/120.webp" width="1192" height="1600" loading="lazy" alt="p. 120"></a>
+<h2 class="part" id="esercizi">Esercizi</h2>
+<details><summary>51 pagine di esercizi svolti</summary>
+<a class="sheet" id="ex-1" href="exercises/1.webp"><img src="exercises/1.webp" width="1273" height="1800" loading="lazy" alt="1"></a>
+<a class="sheet" id="ex-2" href="exercises/2.webp"><img src="exercises/2.webp" width="1346" height="1800" loading="lazy" alt="2"></a>
+<a class="sheet" id="ex-3" href="exercises/3.webp"><img src="exercises/3.webp" width="1349" height="1800" loading="lazy" alt="3"></a>
+<a class="sheet" id="ex-4" href="exercises/4.webp"><img src="exercises/4.webp" width="1330" height="1800" loading="lazy" alt="4"></a>
+<a class="sheet" id="ex-5" href="exercises/5.webp"><img src="exercises/5.webp" width="1378" height="1800" loading="lazy" alt="5"></a>
+<a class="sheet" id="ex-6" href="exercises/6.webp"><img src="exercises/6.webp" width="1328" height="1800" loading="lazy" alt="6"></a>
+<a class="sheet" id="ex-7" href="exercises/7.webp"><img src="exercises/7.webp" width="1363" height="1800" loading="lazy" alt="7"></a>
+<a class="sheet" id="ex-8" href="exercises/8.webp"><img src="exercises/8.webp" width="1343" height="1800" loading="lazy" alt="8"></a>
+<a class="sheet" id="ex-9" href="exercises/9.webp"><img src="exercises/9.webp" width="1349" height="1800" loading="lazy" alt="9"></a>
+<a class="sheet" id="ex-10" href="exercises/10.webp"><img src="exercises/10.webp" width="1341" height="1800" loading="lazy" alt="10"></a>
+<a class="sheet" id="ex-11" href="exercises/11.webp"><img src="exercises/11.webp" width="1359" height="1800" loading="lazy" alt="11"></a>
+<a class="sheet" id="ex-12" href="exercises/12.webp"><img src="exercises/12.webp" width="1343" height="1800" loading="lazy" alt="12"></a>
+<a class="sheet" id="ex-13" href="exercises/13.webp"><img src="exercises/13.webp" width="1376" height="1800" loading="lazy" alt="13"></a>
+<a class="sheet" id="ex-14" href="exercises/14.webp"><img src="exercises/14.webp" width="1322" height="1800" loading="lazy" alt="14"></a>
+<a class="sheet" id="ex-15" href="exercises/15.webp"><img src="exercises/15.webp" width="1365" height="1800" loading="lazy" alt="15"></a>
+<a class="sheet" id="ex-16" href="exercises/16.webp"><img src="exercises/16.webp" width="1337" height="1800" loading="lazy" alt="16"></a>
+<a class="sheet" id="ex-17" href="exercises/17.webp"><img src="exercises/17.webp" width="1338" height="1800" loading="lazy" alt="17"></a>
+<a class="sheet" id="ex-18" href="exercises/18.webp"><img src="exercises/18.webp" width="1335" height="1800" loading="lazy" alt="18"></a>
+<a class="sheet" id="ex-19" href="exercises/19.webp"><img src="exercises/19.webp" width="1357" height="1800" loading="lazy" alt="19"></a>
+<a class="sheet" id="ex-20" href="exercises/20.webp"><img src="exercises/20.webp" width="1305" height="1800" loading="lazy" alt="20"></a>
+<a class="sheet" id="ex-21" href="exercises/21.webp"><img src="exercises/21.webp" width="1360" height="1800" loading="lazy" alt="21"></a>
+<a class="sheet" id="ex-22" href="exercises/22.webp"><img src="exercises/22.webp" width="1328" height="1800" loading="lazy" alt="22"></a>
+<a class="sheet" id="ex-23" href="exercises/23.webp"><img src="exercises/23.webp" width="1360" height="1800" loading="lazy" alt="23"></a>
+<a class="sheet" id="ex-24" href="exercises/24.webp"><img src="exercises/24.webp" width="1326" height="1800" loading="lazy" alt="24"></a>
+<a class="sheet" id="ex-25" href="exercises/25.webp"><img src="exercises/25.webp" width="1377" height="1800" loading="lazy" alt="25"></a>
+<a class="sheet" id="ex-26" href="exercises/26.webp"><img src="exercises/26.webp" width="1305" height="1800" loading="lazy" alt="26"></a>
+<a class="sheet" id="ex-27" href="exercises/27.webp"><img src="exercises/27.webp" width="1355" height="1800" loading="lazy" alt="27"></a>
+<a class="sheet" id="ex-28" href="exercises/28.webp"><img src="exercises/28.webp" width="1320" height="1800" loading="lazy" alt="28"></a>
+<a class="sheet" id="ex-29" href="exercises/29.webp"><img src="exercises/29.webp" width="1320" height="1800" loading="lazy" alt="29"></a>
+<a class="sheet" id="ex-30" href="exercises/30.webp"><img src="exercises/30.webp" width="1318" height="1800" loading="lazy" alt="30"></a>
+<a class="sheet" id="ex-31" href="exercises/31.webp"><img src="exercises/31.webp" width="1339" height="1800" loading="lazy" alt="31"></a>
+<a class="sheet" id="ex-32" href="exercises/32.webp"><img src="exercises/32.webp" width="1334" height="1800" loading="lazy" alt="32"></a>
+<a class="sheet" id="ex-33" href="exercises/33.webp"><img src="exercises/33.webp" width="1365" height="1800" loading="lazy" alt="33"></a>
+<a class="sheet" id="ex-34" href="exercises/34.webp"><img src="exercises/34.webp" width="1341" height="1800" loading="lazy" alt="34"></a>
+<a class="sheet" id="ex-35" href="exercises/35.webp"><img src="exercises/35.webp" width="1341" height="1800" loading="lazy" alt="35"></a>
+<a class="sheet" id="ex-36" href="exercises/36.webp"><img src="exercises/36.webp" width="1323" height="1800" loading="lazy" alt="36"></a>
+<a class="sheet" id="ex-37" href="exercises/37.webp"><img src="exercises/37.webp" width="1342" height="1800" loading="lazy" alt="37"></a>
+<a class="sheet" id="ex-38" href="exercises/38.webp"><img src="exercises/38.webp" width="1329" height="1800" loading="lazy" alt="38"></a>
+<a class="sheet" id="ex-39" href="exercises/39.webp"><img src="exercises/39.webp" width="1331" height="1800" loading="lazy" alt="39"></a>
+<a class="sheet" id="ex-40" href="exercises/40.webp"><img src="exercises/40.webp" width="1328" height="1800" loading="lazy" alt="40"></a>
+<a class="sheet" id="ex-41" href="exercises/41.webp"><img src="exercises/41.webp" width="1435" height="1800" loading="lazy" alt="41"></a>
+<a class="sheet" id="ex-42" href="exercises/42.webp"><img src="exercises/42.webp" width="1306" height="1800" loading="lazy" alt="42"></a>
+<a class="sheet" id="ex-43" href="exercises/43.webp"><img src="exercises/43.webp" width="1341" height="1800" loading="lazy" alt="43"></a>
+<a class="sheet" id="ex-44" href="exercises/44.webp"><img src="exercises/44.webp" width="1342" height="1800" loading="lazy" alt="44"></a>
+<a class="sheet" id="ex-45" href="exercises/45.webp"><img src="exercises/45.webp" width="1352" height="1800" loading="lazy" alt="45"></a>
+<a class="sheet" id="ex-46" href="exercises/46.webp"><img src="exercises/46.webp" width="1340" height="1800" loading="lazy" alt="46"></a>
+<a class="sheet" id="ex-47" href="exercises/47.webp"><img src="exercises/47.webp" width="1338" height="1800" loading="lazy" alt="47"></a>
+<a class="sheet" id="ex-48" href="exercises/48.webp"><img src="exercises/48.webp" width="1317" height="1800" loading="lazy" alt="48"></a>
+<a class="sheet" id="ex-49" href="exercises/49.webp"><img src="exercises/49.webp" width="1340" height="1800" loading="lazy" alt="49"></a>
+<a class="sheet" id="ex-50" href="exercises/50.webp"><img src="exercises/50.webp" width="1269" height="1800" loading="lazy" alt="50"></a>
+<a class="sheet" id="ex-51" href="exercises/51.webp"><img src="exercises/51.webp" width="1331" height="1800" loading="lazy" alt="51"></a>
+</details>
+<p><a href="game/index.html">Tre mappe, dieci minuti</a></p>
+<footer>
+<p class="turn"><a href="../MQ/index.html">← Meccanica quantistica</a><a href="formulary/Formulario1_V7.1.html">Formulario: la teoria →</a></p>
+</footer>
+</main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Atomi idrogenoidi: equazione di Schrödinger, numeri quantici, momento angolare orbitale":"Hydrogen-like atoms: Schrödinger equation, quantum numbers, orbital angular momentum","Lezione 1, 3 marzo 2026":"Lecture 1, 3 March 2026","Atomi idrogenoidi: orbitali, distribuzioni radiali, spettro di Rydberg":"Hydrogen-like atoms: orbitals, radial distributions, Rydberg spectrum","Lezione 2, 5 marzo 2026":"Lecture 2, 5 March 2026","Notazione spettroscopica, massa ridotta, momento magnetico orbitale":"Spectroscopic notation, reduced mass, orbital magnetic moment","Lezione 3, 6 marzo 2026":"Lecture 3, 6 March 2026","Effetto Zeeman, spin elettronico, interazione spin-orbita":"Zeeman effect, electron spin, spin-orbit interaction","Lezione 4, 10 marzo 2026":"Lecture 4, 10 March 2026","Zeeman anomalo, struttura fine e iperfine, effetto Stark, fattore di Landé":"Anomalous Zeeman effect, fine and hyperfine structure, Stark effect, Landé factor","Lezione 5, 12 marzo 2026":"Lecture 5, 12 March 2026","Radiazione e materia: coefficienti di Einstein, corpo nero, dipolo elettrico":"Radiation and matter: Einstein coefficients, black body, electric dipole","Lezione 6, 12 marzo 2026":"Lecture 6, 12 March 2026","Teoria microscopica dell'interazione radiazione-materia":"Microscopic theory of radiation and matter","Lezione 7, 17 marzo 2026":"Lecture 7, 17 March 2026","Regole di selezione, larghezza di riga e laser":"Selection rules, linewidth and laser","Lezione 8, 19 marzo 2026":"Lecture 8, 19 March 2026","Atomo di elio: antisimmetria, singoletto e tripletto":"Helium atom: antisymmetry, singlet and triplet","Lezione 9, 20 marzo 2026":"Lecture 9, 20 March 2026","Elio eccitato, integrale di scambio, atomi alcalini":"Excited helium, exchange integral, alkali atoms","Lezione 10, 24 marzo 2026":"Lecture 10, 24 March 2026","Atomi a molti elettroni: campo centrale e metodo autoconsistente":"Many-electron atoms: central field and self-consistent method","Lezione 11, 26 marzo 2026":"Lecture 11, 26 March 2026","Determinante di Slater, principio di Pauli, configurazioni elettroniche":"Slater determinant, Pauli principle, electron configurations","Lezione 12, 27 marzo 2026":"Lecture 12, 27 March 2026","Hartree-Fock, accoppiamento LS e jj, termini spettroscopici":"Hartree-Fock, LS and jj coupling, spectroscopic terms","Lezione 13, 31 marzo 2026":"Lecture 13, 31 March 2026","Molecole: approssimazione di Born-Oppenheimer, legame ionico e covalente":"Molecules: Born-Oppenheimer approximation, ionic and covalent bonds","Lezione 14, 9 aprile 2026":"Lecture 14, 9 April 2026","Molecole biatomiche: rotore rigido e spettro rotazionale":"Diatomic molecules: rigid rotor and rotational spectrum","Lezione 15, 10 aprile 2026":"Lecture 15, 10 April 2026","Vibrazioni molecolari, scattering Rayleigh e Raman":"Molecular vibrations, Rayleigh and Raman scattering","Lezione 16, 13 aprile 2026. Continua alle pagine 62, 66, 70–71":"Lecture 16, 13 April 2026. It goes on at pages 62, 66, 70–71","Struttura elettronica delle molecole: metodo LCAO per \\(H_2^+\\)":"Electronic structure of molecules: LCAO method for \\(H_2^+\\)","Lezione 17, 14 aprile 2026":"Lecture 17, 14 April 2026","Orbitali molecolari: simmetrie, stati sigma, pi e delta":"Molecular orbitals: symmetries, sigma, pi and delta states","Lezione 18, 16 aprile 2026":"Lecture 18, 16 April 2026","Metodo LCAO generale: equazioni secolari":"General LCAO method: secular equations","Lezione 19, 17 aprile 2026":"Lecture 19, 17 April 2026","Ibridazione degli orbitali, idrocarburi, benzene":"Hybrid orbitals, hydrocarbons, benzene","Lezione 20, 21 aprile 2026":"Lecture 20, 21 April 2026","Introduzione ai solidi: ordine e condizioni periodiche":"Introduction to solids: order and periodic conditions","Lezione 21, 23 aprile 2026":"Lecture 21, 23 April 2026","Cristallografia: reticolo, base, cella unitaria, reticoli di Bravais":"Crystallography: lattice, basis, unit cell, Bravais lattices","Lezione 22, 24 aprile 2026":"Lecture 22, 24 April 2026","Strutture cristalline reali, inizio della dinamica reticolare":"Real crystal structures, start of lattice dynamics","Lezione 23, 28 aprile 2026":"Lecture 23, 28 April 2026","Vibrazioni del reticolo: catena monoatomica e biatomica":"Lattice vibrations: monatomic and diatomic chain","Lezione 24, 30 aprile 2026":"Lecture 24, 30 April 2026","Vibrazioni del reticolo in 3D: rami acustici e ottici, reticolo reciproco":"Lattice vibrations in 3D: acoustic and optical branches, reciprocal lattice","Lezione 25, 5 maggio 2026":"Lecture 25, 5 May 2026","Solidi cristallini in approssimazione armonica":"Crystalline solids in the harmonic approximation","Lezione 26, 7 maggio 2026":"Lecture 26, 7 May 2026","Fononi e calore specifico del reticolo":"Phonons and lattice specific heat","Lezione 27, 7 maggio 2026":"Lecture 27, 7 May 2026","Modelli di Einstein e Debye, trasporto termico nei cristalli":"Einstein and Debye models, heat transport in crystals","Lezione 28, 12 maggio 2026":"Lecture 28, 12 May 2026","Elettroni nei solidi: teorema di Bloch, Kronig-Penney, bande":"Electrons in solids: Bloch theorem, Kronig-Penney, bands","Lezione 29, 14 maggio 2026":"Lecture 29, 14 May 2026","Metalli: modello di Drude, conducibilità, elettroni liberi":"Metals: Drude model, conductivity, free electrons","Lezione 30, 15 maggio 2026":"Lecture 30, 15 May 2026","Elettroni nei metalli: statistica di Fermi-Dirac, energia di Fermi":"Electrons in metals: Fermi-Dirac statistics, Fermi energy","Lezione 31, 19 maggio 2026":"Lecture 31, 19 May 2026","Moto degli elettroni nelle bande, massa efficace, risposta ottica dei metalli":"Electron motion in bands, effective mass, optical response of metals","Lezione 32, 21 maggio 2026":"Lecture 32, 21 May 2026","Modello di Sommerfeld: densità degli stati, calore specifico elettronico, Wiedemann-Franz":"Sommerfeld model: density of states, electronic specific heat, Wiedemann-Franz","Lezione 33, 22 maggio 2026":"Lecture 33, 22 May 2026","Modello tight-binding, bande di valenza e conduzione, gap":"Tight-binding model, valence and conduction bands, gap","Lezione 34, 26 maggio 2026":"Lecture 34, 26 May 2026","Semiconduttori: elettroni, buche, gap diretto e indiretto":"Semiconductors: electrons, holes, direct and indirect gap","Lezione 35, 27 maggio 2026":"Lecture 35, 27 May 2026","Semiconduttori drogati: donatori, accettori, assorbimento ottico":"Doped semiconductors: donors, acceptors, optical absorption","Lezione 36, 29 maggio 2026":"Lecture 36, 29 May 2026","Atomi":"Atoms","Molecole":"Molecules","Solidi":"Solids","La copertina del quaderno":"The cover of the notebook","La seconda copertina":"The second cover","Tutte le materie":"All subjects","Struttura della materia":"Structure of matter","Atomi, molecole e solidi. Il quaderno di Mirco, scritto a mano durante le 36 lezioni, da marzo a maggio 2026.":"Atoms, molecules and solids. Mirco’s notebook, written by hand during the 36 lectures, March to May 2026, in Italian.","Formulario: la teoria":"Formula sheet: theory",", con 190 figure":", with 190 drawings","Formulario: gli esercizi":"Formula sheet: exercises",", con costanti e unità":", with constants and units","Il programma del corso":"The course syllabus","gli appunti":"the notes","(79 MB) e":"(79 MB) and","gli esercizi":"the exercises","Cerca una lezione":"Find a lecture","per esempio: laser, fononi, Bloch":"for example: laser, phonons, Bloch","Nessuna lezione trovata.":"No lecture found.","Il quaderno":"The notebook","Esercizi":"Exercises","51 pagine di esercizi svolti":"51 pages of solved exercises","Tre mappe, dieci minuti":"Three maps, ten minutes","← Meccanica quantistica":"← Quantum mechanics","Formulario: la teoria →":"Formula sheet: theory →"},"attrs":{},"title":{"it":"Struttura della materia","en":"Structure of matter"}}</script>
+<script id="cp-i18n-runtime" src="../../paper.js"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </body>
 </html>

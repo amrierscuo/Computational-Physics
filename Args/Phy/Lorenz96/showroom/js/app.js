@@ -3222,12 +3222,12 @@ function onControlsUnlock() {
   }
   lockOverlay.classList.remove('hidden');
   lockOverlay.classList.add('returning');
-  if (lockKicker) lockKicker.textContent = state.firstEntryDone ? 'Menu reopened  -  synchronized loop paused' : 'Showroom v25 ready - English UI and Android touch look loaded';
+  if (lockKicker) lockKicker.textContent = state.firstEntryDone ? 'Paused' : 'Lorenz-96';
   if (lockTitle) lockTitle.textContent = state.firstEntryDone ? 'Return to menu' : 'Click to enter';
   if (lockText) lockText.textContent = state.firstEntryDone
     ? 'The 15 s loop is paused in the background. Press START to resume from the same synchronized time, or press R after entering to restart from t=0.'
     : 'WASD to move - mouse to look - F fly mode - O map - Space up - Ctrl/C down. On mobile use joystick, FLY, UP/DOWN, MAP.';
-  enterBtn.textContent = state.firstEntryDone ? 'RESUME SHOWROOM' : 'START SYNCHRONIZED LOOP';
+  enterBtn.textContent = state.firstEntryDone ? 'RESUME' : 'ENTER';
   showSyncToast(state.firstEntryDone ? 'Menu opened  -  loop paused' : 'Pointer unlocked');
   setTimeout(() => transitionOverlay.classList.remove('active'), 220);
 }
@@ -3539,13 +3539,13 @@ function updateHud(elapsed, phase) {
   if (dPhysical < 26) {
     note.innerHTML = '<b>Physical RK4:</b> reference truth. Q2/Q3 use real rollouts exported from the 100k checkpoints.';
   } else if (pos.x > 18 && pos.z > 18) {
-    note.innerHTML = '<b>Clean Q4:</b> Hovmoller 3D terrain only, without diagnostic walls or green signboards.';
+    note.innerHTML = '<b>Landscape:</b> the values along the ring over time, drawn as hills (Hovmöller diagram).';
   } else if (pos.x > 18 && pos.z < -18) {
     note.innerHTML = '<b>Real MLP next:</b> checkpoint rollout loaded. Compare the orange ring with the blue physical ghost.';
   } else if (pos.x < -18 && pos.z > 18) {
     note.innerHTML = '<b>Real CNN tendency:</b> checkpoint rollout loaded, dx/dt target, and periodic CNN. This is the main comparison.';
   } else {
-    note.innerHTML = '<b>Center:</b> DEMOL v25 synchronizes physical RK4, MLP next, CNN tendency, and L63 diagnostics in both 3D and animated 2D panels.';
+    note.innerHTML = '<b>Center:</b> the equations, the two networks and the Lorenz-63 checks all run on the same clock.';
   }
 }
 

@@ -1,97 +1,27 @@
 'use strict';
 
-const CLASS_ORDER = ['A', 'B', 'C', 'D'];
+const say = (en, it) => window.CP_LANGUAGE === 'it' ? it : en;
+const $ = (id) => document.getElementById(id);
 const ARM_LENGTH = 4000;
 const LASER_WAVELENGTH = 1064e-9;
 const MAX_DISPLAY_FREQUENCY = 500;
-const VIDEO_DURATION = 54.166667;
-const VIDEO_SYNC_TOLERANCE = 0.002;
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INSPIRAL_END = 0.78, MERGER_END = 0.86; // where the wave changes, as a share of its length
 
 const state = {
   primes: [], bins: [], signal: new Float64Array(), spectrogram: null, psd: null,
   duration: 12, sampleRate: 4096, fftSize: 512, binSize: 256,
-  signalMode: 'prime', noiseMode: 'ideal', whitened: false,
-  elapsed: 0, lastFrame: 0, playing: !reducedMotion, ready: false,
-  audioOn: false, audioContext: null, audioSource: null, audioGain: null
+  signalMode: 'prime', noiseMode: 'ideal', whitened: false, elapsed: 0
 };
 
-const elements = {
-  loading: document.getElementById('loadingScreen'),
-  loadingPercent: document.getElementById('loadingPercent'),
-  loadingProgress: document.getElementById('loadingProgress'),
-  loadingBar: document.getElementById('loadingBar'),
-  loadingText: document.getElementById('loadingText'),
-  playButton: document.getElementById('playButton'),
-  audioButton: document.getElementById('audioButton'),
-  whitenButton: document.getElementById('whitenButton'),
-  syncVideoButton: document.getElementById('syncVideoButton'),
-  sampleRate: document.getElementById('sampleRateSelect'),
-  fft: document.getElementById('fftSelect'),
-  bin: document.getElementById('binSelect'),
-  signalMode: document.getElementById('signalModeSelect'),
-  noiseMode: document.getElementById('noiseModeSelect'),
-  duration: document.getElementById('durationRange'),
-  durationOutput: document.getElementById('durationOutput'),
-  timeValue: document.getElementById('timeValue'),
-  deltaValue: document.getElementById('deltaValue'),
-  strainValue: document.getElementById('strainValue'),
-  frequencyValue: document.getElementById('frequencyValue'),
-  audioStatus: document.getElementById('audioStatus'),
-  cbcPhaseValue: document.getElementById('cbcPhaseValue'),
-  videoSyncStatus: document.getElementById('videoSyncStatus'),
-  phaseValue: document.getElementById('phaseValue'),
-  samplingSummary: document.getElementById('samplingSummary'),
-  mappingSummary: document.getElementById('mappingSummary'),
-  psdSummary: document.getElementById('psdSummary'),
-  qualityStatus: document.getElementById('qualityStatus'),
-  classValues: Object.fromEntries(CLASS_ORDER.map((name) => [name, document.getElementById(`class${name}Value`)])),
-  interferometer: document.getElementById('interferometerCanvas'),
-  spectrogram: document.getElementById('spectrogramCanvas'),
-  deviation: document.getElementById('deviationCanvas'),
-  psd: document.getElementById('psdCanvas'),
-  videoPanel: document.getElementById('referenceVideoPanel'),
-  video: document.getElementById('referenceVideo'),
-  videoTimeValue: document.getElementById('videoTimeValue')
-};
+// --- the model ---------------------------------------------------------
 
-function classFromPrime(prime) {
-  return ({ 1: 'A', 3: 'B', 7: 'C', 9: 'D' })[prime % 10];
-}
-
-function updateLoading(percent, message) {
-  const safe = Math.max(0, Math.min(100, Number(percent) || 0));
-  elements.loadingBar.style.width = `${safe}%`;
-  elements.loadingPercent.textContent = `${Math.round(safe)}%`;
-  elements.loadingProgress.setAttribute('aria-valuenow', String(Math.round(safe)));
-  elements.loadingText.textContent = message;
-}
-
-async function loadDataset() {
-  try {
-    state.primes = (await PrimeArchive.open()).primes;
-    rebuildModel();
-    state.ready = true;
-    updateLoading(100, 'Simulation ready.');
-    window.setTimeout(() => elements.loading.classList.add('complete'), 180);
-    requestAnimationFrame(animate);
-  } catch (error) {
-    elements.loadingText.textContent = `Error: ${error.message}`;
-  }
-}
-
-function buildBins() {
+function buildBins() { // how far the last digits are from an even split, window by window
   state.bins = [];
   for (let start = 0; start < state.primes.length; start += state.binSize) {
-    const chunk = state.primes.slice(start, Math.min(state.primes.length, start + state.binSize));
+    const chunk = state.primes.slice(start, start + state.binSize), counts = { 1: 0, 3: 0, 7: 0, 9: 0 };
     if (chunk.length < Math.max(16, state.binSize / 4)) continue;
-    const counts = { A: 0, B: 0, C: 0, D: 0 };
-    chunk.forEach((prime) => {
-      const className = classFromPrime(prime);
-      if (className) counts[className] += 1;
-    });
-    const delta = (counts.A + counts.C - counts.B - counts.D) / chunk.length;
-    state.bins.push({ delta, counts, startVersion: start + 1, endVersion: start + chunk.length });
+    chunk.forEach((prime) => { counts[prime % 10] += 1; });
+    state.bins.push({ delta: (counts[1] + counts[7] - counts[3] - counts[9]) / chunk.length, counts });
   }
 }
 
@@ -108,38 +38,24 @@ function maxDelta() {
   return Math.max(1e-12, ...state.bins.map((bin) => Math.abs(bin.delta)));
 }
 
-function phaseBoundaries() {
-  return videoIsSynchronized() ? { inspiralEnd: 0.38, mergerEnd: 0.52 } : { inspiralEnd: 0.78, mergerEnd: 0.86 };
-}
-
-function cbcPhase(unitTime) {
-  const { inspiralEnd, mergerEnd } = phaseBoundaries();
-  if (unitTime < inspiralEnd) return 'INSPIRAL';
-  if (unitTime < mergerEnd) return 'MERGER';
-  return 'RINGDOWN';
-}
-
 function chirpFrequency(unitTime) {
   const u = Math.max(0, Math.min(1, unitTime));
-  const { inspiralEnd, mergerEnd } = phaseBoundaries();
-  if (u < inspiralEnd) {
-    const x = u / inspiralEnd;
+  if (u < INSPIRAL_END) {
+    const x = u / INSPIRAL_END;
     const regularized = Math.pow(1 - 0.94 * x, -3 / 8);
     const start = Math.pow(1, -3 / 8);
     const end = Math.pow(0.06, -3 / 8);
     return 30 + 190 * (regularized - start) / (end - start);
   }
-  if (u < mergerEnd) return 220 + 90 * (u - inspiralEnd) / (mergerEnd - inspiralEnd);
+  if (u < MERGER_END) return 220 + 90 * (u - INSPIRAL_END) / (MERGER_END - INSPIRAL_END);
   return 250;
 }
 
 function cbcEnvelope(unitTime) {
   const u = Math.max(0, Math.min(1, unitTime));
-  const { inspiralEnd, mergerEnd } = phaseBoundaries();
-  if (u < inspiralEnd) return 0.06 + 0.74 * Math.pow(u / inspiralEnd, 1.8);
-  if (u < mergerEnd) return 0.8 + 0.2 * Math.sin((u - inspiralEnd) / (mergerEnd - inspiralEnd) * Math.PI / 2);
-  const decay = videoIsSynchronized() ? 0.18 : 0.055;
-  return Math.exp(-(u - mergerEnd) / decay);
+  if (u < INSPIRAL_END) return 0.06 + 0.74 * Math.pow(u / INSPIRAL_END, 1.8);
+  if (u < MERGER_END) return 0.8 + 0.2 * Math.sin((u - INSPIRAL_END) / (MERGER_END - INSPIRAL_END) * Math.PI / 2);
+  return Math.exp(-(u - MERGER_END) / 0.055);
 }
 
 function seededNoise(seed) {
@@ -268,394 +184,151 @@ function buildSpectrogram() {
   state.spectrogram = { values: powers, frameCount, frequencyBins, minimum, maximum, hop, raster: null };
 }
 
-function videoIsSynchronized() {
-  return Math.abs(state.duration - VIDEO_DURATION) <= VIDEO_SYNC_TOLERANCE;
-}
+// --- the drawings ----------------------------------------------------------
 
-function updateVideoVisibility() {
-  const synchronized = videoIsSynchronized();
-  elements.videoPanel.hidden = !synchronized;
-  elements.videoSyncStatus.textContent = synchronized ? 'video synchronized 1:1' : 'video not synchronized';
-  if (!synchronized) {
-    elements.video.pause();
-  } else {
-    elements.video.currentTime = Math.min(state.elapsed, VIDEO_DURATION - 0.001);
-    if (state.playing) elements.video.play().catch(() => {});
+const seconds = (value) => `${value} s`;
+
+function cursor(c, X, box) { Ink.curve(c, [[X(state.elapsed), box.t], [X(state.elapsed), box.b]], Ink.red, 1.4); }
+
+function drawArms(h) { // h goes from -1 to 1: the drawing stretches it to be seen
+  const { c, w, h: tall } = Ink.sheet($('arms')), x0 = w / 2, y0 = tall / 2 + 35, sx = 1 + h * 0.09, sy = 1 - h * 0.09;
+  const place = (x, y) => [x0 + x * sx, y0 + y * sy], arm = Math.min(w, tall) * 0.4, half = Math.min(245, Math.floor((w / 2 - 14) / 35 / 1.09) * 35);
+  c.globalAlpha = 0.35;
+  for (let k = -half; k <= half; k += 35) {
+    Ink.curve(c, [place(-half, k), place(half, k)], Ink.green, 1);
+    Ink.curve(c, [place(k, -Math.min(half, 245)), place(k, Math.min(half, 210))], Ink.green, 1);
   }
+  c.globalAlpha = 1;
+  const right = place(arm, 0), top = place(0, -arm);
+  Ink.curve(c, [[x0, y0], right], Ink.ink, 2);
+  Ink.curve(c, [[x0, y0], top], Ink.ink, 2);
+  Ink.curve(c, [[x0 - arm * 0.45, y0], [x0, y0], [x0, y0 + arm * 0.3]], Ink.ink, 1.2, [6, 4]);
+  Ink.curve(c, [[x0 - 11, y0 + 11], [x0 + 11, y0 - 11]], Ink.ink, 3);
+  Ink.curve(c, [[right[0], y0 - 18], [right[0], y0 + 18]], Ink.ink, 5);
+  Ink.curve(c, [[x0 - 18, top[1]], [x0 + 18, top[1]]], Ink.ink, 5);
+  c.textAlign = 'center';
+  c.fillText(say('laser', 'laser'), x0 - arm * 0.45, y0 - 11);
+  c.fillText(say('photodiode', 'fotodiodo'), x0, y0 + arm * 0.3 + 20);
+  c.textAlign = 'left';
+  c.fillText(say('mirror', 'specchio'), x0 + 25, top[1] + 5);
 }
 
-function stopAudioSource() {
-  if (!state.audioSource) return;
-  try { state.audioSource.stop(); } catch (error) { void error; }
-  state.audioSource.disconnect();
-  state.audioSource = null;
+function drawSpectrogram() {
+  const spec = state.spectrogram;
+  const { c, X, Y, box } = Ink.axes($('spectrogram'), { x: [0, state.duration], y: [0, MAX_DISPLAY_FREQUENCY], xText: seconds, yName: say('frequency (Hz)', 'frequenza (Hz)'), xName: say('time', 'tempo') });
+  if (!spec.raster) {
+    const raster = document.createElement('canvas');
+    raster.width = spec.frameCount;
+    raster.height = spec.frequencyBins;
+    const pen = raster.getContext('2d'), image = pen.createImageData(raster.width, raster.height), span = Math.max(1, spec.maximum - spec.minimum);
+    for (let frame = 0; frame < spec.frameCount; frame += 1) for (let bin = 0; bin < spec.frequencyBins; bin += 1) {
+      const level = Math.max(0, (spec.values[frame * spec.frequencyBins + bin] - spec.minimum) / span) ** 1.9; // darker ink, more power
+      image.data.set([24, 35, 95, 255 * level], ((spec.frequencyBins - 1 - bin) * spec.frameCount + frame) * 4);
+    }
+    pen.putImageData(image, 0, 0);
+    spec.raster = raster;
+  }
+  c.drawImage(spec.raster, box.l + 1, box.t, box.r - box.l, box.b - box.t);
+  cursor(c, X, box);
 }
 
-function startAudioSource() {
-  if (!state.audioOn || !state.audioContext || !state.playing || !state.signal.length) return;
-  stopAudioSource();
-  const buffer = state.audioContext.createBuffer(1, state.signal.length, state.sampleRate);
-  const channel = buffer.getChannelData(0);
-  for (let index = 0; index < state.signal.length; index += 1) channel[index] = state.signal[index];
-  const source = state.audioContext.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  source.connect(state.audioGain);
-  source.start(0, Math.min(state.elapsed, state.duration - 0.001));
-  state.audioSource = source;
+function drawPrimes() {
+  const peak = Math.ceil(maxDelta() * 20) / 20;
+  const { c, X, Y, box } = Ink.axes($('primes'), { x: [0, state.duration], y: [-peak, peak], xText: seconds, yText: (v) => v.toFixed(2), yName: say('(1 and 7) − (3 and 9)', '(1 e 7) − (3 e 9)'), xName: say('time', 'tempo') });
+  Ink.curve(c, [[box.l, Y(0)], [box.r, Y(0)]], Ink.ink, 1, [5, 5]);
+  Ink.curve(c, state.bins.map((bin, k) => [X(k / (state.bins.length - 1) * state.duration), Y(bin.delta)]));
+  cursor(c, X, box);
 }
 
-function rebuildModel() {
+function drawSpectrum() {
+  const level = Array.from(state.psd, (value) => 10 * Math.log10(Math.max(1e-20, value))), low = Math.floor(Math.min(...level) / 10) * 10, high = Math.ceil(Math.max(...level) / 10) * 10;
+  const { c, X, Y } = Ink.axes($('psd'), { x: [0, MAX_DISPLAY_FREQUENCY], y: [low, high], yName: say('power (dB)', 'potenza (dB)'), xName: say('frequency (Hz)', 'frequenza (Hz)') });
+  Ink.curve(c, level.map((value, bin) => [X(bin * state.sampleRate / state.fftSize), Y(value)]));
+}
+
+function draw() {
+  const unit = Math.min(1, state.elapsed / state.duration), delta = interpolateDelta(unit), h = delta / maxDelta();
+  const bin = state.bins[Math.round(unit * (state.bins.length - 1))], total = Object.values(bin.counts).reduce((sum, value) => sum + value, 0);
+  drawArms(h);
+  drawSpectrogram();
+  drawPrimes();
+  $('time').textContent = `${state.elapsed.toFixed(1)} s`;
+  $('stretch').textContent = `${h < 0 ? '−' : ''}${Math.abs(h).toFixed(2)}`;
+  $('light').textContent = `${(4 * Math.PI * ARM_LENGTH / LASER_WAVELENGTH * Math.abs(h) * 1e-21 * 1e11).toFixed(2)}`;
+  $('pitch').textContent = `${chirpFrequency(unit).toFixed(0)} Hz`;
+  $('phase').textContent = unit < INSPIRAL_END ? say('spiralling in', 'spirale') : unit < MERGER_END ? say('merging', 'fusione') : say('ringing down', 'smorzamento');
+  $('shares').textContent = [1, 3, 7, 9].map((digit) => `${digit}: ${(bin.counts[digit] / total * 100).toFixed(1)}%`).join(', ');
+}
+
+function rebuild() {
   buildBins();
   buildSignal();
   buildSpectrogram();
   state.elapsed = Math.min(state.elapsed, state.duration);
-  elements.durationOutput.textContent = `${state.duration.toFixed(3)} s`;
-  const deltaFrequency = state.sampleRate / state.fftSize;
-  const deltaTime = (state.fftSize / 4) / state.sampleRate;
-  elements.samplingSummary.textContent = `fs=${state.sampleRate} Hz | Nyquist=${state.sampleRate / 2} Hz | Delta f=${deltaFrequency.toFixed(2)} Hz | Delta t=${deltaTime.toFixed(4)} s | overlap=75%`;
-  elements.mappingSummary.textContent = `${state.primes.length.toLocaleString('en-GB')} primes -> ${state.bins.length} windows -> ${state.duration.toFixed(3)} simulated s`;
-  elements.psdSummary.textContent = `Welch/Hann | 75% overlap | ASD = square root of PSD | ${state.whitened ? 'whitened view' : 'raw view'}`;
-  elements.qualityStatus.className = 'quality-status';
-  if (state.noiseMode === 'ideal') elements.qualityStatus.textContent = 'IDEAL - no added noise';
-  if (state.noiseMode === 'noise') {
-    elements.qualityStatus.textContent = 'NOISE - synthetic Gaussian floor, no real nonstationarity';
-    elements.qualityStatus.classList.add('warning-state');
-  }
-  if (state.noiseMode === 'glitch') {
-    elements.qualityStatus.textContent = 'GLITCH - synthetic transient at 56% of the duration, to be distinguished from the chirp';
-    elements.qualityStatus.classList.add('glitch-state');
-  }
-  updateVideoVisibility();
-  if (state.audioOn) startAudioSource();
-  drawStaticViews();
+  $('sampling').textContent = `${say('Highest frequency', 'Frequenza massima')} ${state.sampleRate / 2} Hz, ${say('steps of', 'passi di')} ${state.sampleRate / state.fftSize} Hz ${say('and', 'e')} ${(state.fftSize / 4 / state.sampleRate * 1000).toFixed(1)} ms.`;
+  drawSpectrum();
+  draw();
+  if (audio.on) startSound();
 }
 
-function prepareCanvas(canvas, cssHeight) {
-  const width = Math.max(300, canvas.clientWidth);
-  const height = cssHeight;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-  }
-  const context = canvas.getContext('2d');
-  context.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { context, width, height };
+// --- time and sound ----------------------------------------------------------
+
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, before = 0;
+const audio = { on: false, context: null, gain: null, source: null };
+
+function stopSound() {
+  if (audio.source) { audio.source.stop(); audio.source.disconnect(); audio.source = null; }
 }
 
-function palette(value) {
-  const t = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
-  const stops = [[4,5,12],[48,18,91],[131,42,141],[235,77,57],[255,226,111]];
-  const scaled = t * (stops.length - 1);
-  const low = Math.floor(scaled);
-  const high = Math.min(stops.length - 1, low + 1);
-  const mix = scaled - low;
-  const lowStop = stops[low] || stops[0];
-  const highStop = stops[high] || lowStop;
-  return lowStop.map((part, index) => Math.round(part * (1 - mix) + highStop[index] * mix));
+function startSound() {
+  stopSound();
+  if (!audio.on || !playing) return;
+  const buffer = audio.context.createBuffer(1, state.signal.length, state.sampleRate);
+  buffer.copyToChannel(Float32Array.from(state.signal), 0);
+  audio.source = Object.assign(audio.context.createBufferSource(), { buffer, loop: true });
+  audio.source.connect(audio.gain);
+  audio.source.start(0, Math.min(state.elapsed, state.duration - 0.001));
 }
 
-function drawSpectrogram() {
-  if (!state.spectrogram) return;
-  const { context, width, height } = prepareCanvas(elements.spectrogram, 380);
-  const margin = { left: 58, right: 14, top: 18, bottom: 42 };
-  const plotW = width - margin.left - margin.right;
-  const plotH = height - margin.top - margin.bottom;
-  context.clearRect(0, 0, width, height);
-  const spec = state.spectrogram;
-  if (!spec.raster) {
-    const offscreen = document.createElement('canvas');
-    offscreen.width = spec.frameCount;
-    offscreen.height = spec.frequencyBins;
-    const offContext = offscreen.getContext('2d');
-    const image = offContext.createImageData(offscreen.width, offscreen.height);
-    const span = Math.max(1, spec.maximum - spec.minimum);
-    for (let frame = 0; frame < spec.frameCount; frame += 1) {
-      for (let bin = 0; bin < spec.frequencyBins; bin += 1) {
-        const db = spec.values[frame * spec.frequencyBins + bin];
-        const normalized = Math.pow(Math.max(0, Math.min(1, (db - spec.minimum) / span)), 1.55);
-        const [red, green, blue] = palette(normalized);
-        const pixel = ((spec.frequencyBins - 1 - bin) * spec.frameCount + frame) * 4;
-        image.data[pixel] = red;
-        image.data[pixel + 1] = green;
-        image.data[pixel + 2] = blue;
-        image.data[pixel + 3] = 255;
-      }
-    }
-    offContext.putImageData(image, 0, 0);
-    spec.raster = offscreen;
-  }
-  context.imageSmoothingEnabled = true;
-  context.drawImage(spec.raster, margin.left, margin.top, plotW, plotH);
-  context.strokeStyle = 'rgba(158,101,255,0.45)';
-  context.strokeRect(margin.left + 0.5, margin.top + 0.5, plotW - 1, plotH - 1);
-  context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
-  context.textAlign = 'center';
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const x = margin.left + tick / 4 * plotW;
-    context.fillText(`${(tick / 4 * state.duration).toFixed(1)} s`, x, height - 18);
-  }
-  context.textAlign = 'right';
-  for (let frequency = 0; frequency <= MAX_DISPLAY_FREQUENCY; frequency += 100) {
-    const y = margin.top + plotH - frequency / MAX_DISPLAY_FREQUENCY * plotH;
-    context.fillText(`${frequency} Hz`, margin.left - 7, y + 3);
-  }
-  const cursorX = margin.left + Math.min(1, state.elapsed / state.duration) * plotW;
-  context.strokeStyle = '#55e8ef';
-  context.lineWidth = 1.5;
-  context.beginPath(); context.moveTo(cursorX, margin.top); context.lineTo(cursorX, margin.top + plotH); context.stroke();
-}
-
-function drawDeviation() {
-  const { context, width, height } = prepareCanvas(elements.deviation, 230);
-  const margin = { left: 54, right: 14, top: 16, bottom: 38 };
-  const plotW = width - margin.left - margin.right;
-  const plotH = height - margin.top - margin.bottom;
-  const peak = maxDelta();
-  context.clearRect(0, 0, width, height);
-  context.strokeStyle = 'rgba(158,101,255,0.3)';
-  context.strokeRect(margin.left + 0.5, margin.top + 0.5, plotW - 1, plotH - 1);
-  const zeroY = margin.top + plotH / 2;
-  context.strokeStyle = 'rgba(255,225,106,0.45)';
-  context.setLineDash([5,5]);
-  context.beginPath(); context.moveTo(margin.left, zeroY); context.lineTo(margin.left + plotW, zeroY); context.stroke();
-  context.setLineDash([]);
-  context.strokeStyle = '#ff7b39';
-  context.lineWidth = 1.5;
-  context.beginPath();
-  state.bins.forEach((bin, index) => {
-    const x = margin.left + index / Math.max(1, state.bins.length - 1) * plotW;
-    const y = zeroY - bin.delta / peak * plotH * 0.45;
-    if (index === 0) context.moveTo(x, y); else context.lineTo(x, y);
-  });
-  context.stroke();
-  context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
-  context.textAlign = 'right';
-  context.fillText(`+${peak.toFixed(3)}`, margin.left - 7, margin.top + 4);
-  context.fillText('0', margin.left - 7, zeroY + 3);
-  context.fillText(`-${peak.toFixed(3)}`, margin.left - 7, margin.top + plotH);
-  context.textAlign = 'center';
-  context.fillText('dataset start', margin.left + 38, height - 14);
-  context.fillText('dataset end', margin.left + plotW - 34, height - 14);
-  const cursorX = margin.left + Math.min(1, state.elapsed / state.duration) * plotW;
-  context.strokeStyle = '#55e8ef';
-  context.beginPath(); context.moveTo(cursorX, margin.top); context.lineTo(cursorX, margin.top + plotH); context.stroke();
-}
-
-function drawPsd() {
-  if (!state.psd) return;
-  const { context, width, height } = prepareCanvas(elements.psd, 300);
-  const margin = { left: 58, right: 14, top: 18, bottom: 42 };
-  const plotW = width - margin.left - margin.right;
-  const plotH = height - margin.top - margin.bottom;
-  const dbValues = Array.from(state.psd, (value) => 10 * Math.log10(Math.max(1e-20, value)));
-  const minDb = Math.min(...dbValues);
-  const maxDb = Math.max(...dbValues);
-  const span = Math.max(1, maxDb - minDb);
-  context.clearRect(0, 0, width, height);
-  context.strokeStyle = 'rgba(158,101,255,0.3)';
-  context.strokeRect(margin.left + 0.5, margin.top + 0.5, plotW - 1, plotH - 1);
-  context.strokeStyle = '#55e8ef';
-  context.lineWidth = 1.5;
-  context.beginPath();
-  dbValues.forEach((db, bin) => {
-    const x = margin.left + bin / Math.max(1, dbValues.length - 1) * plotW;
-    const y = margin.top + (maxDb - db) / span * plotH;
-    if (bin === 0) context.moveTo(x, y); else context.lineTo(x, y);
-  });
-  context.stroke();
-  context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
-  context.textAlign = 'center';
-  for (let frequency = 0; frequency <= MAX_DISPLAY_FREQUENCY; frequency += 100) {
-    const x = margin.left + frequency / MAX_DISPLAY_FREQUENCY * plotW;
-    context.fillText(`${frequency}`, x, height - 17);
-  }
-  context.textAlign = 'right';
-  context.fillText(`${maxDb.toFixed(0)} dB`, margin.left - 7, margin.top + 4);
-  context.fillText(`${minDb.toFixed(0)} dB`, margin.left - 7, margin.top + plotH);
-}
-
-function drawInterferometer(normalized, time) {
-  const { context, width, height } = prepareCanvas(elements.interferometer, 380);
-  context.clearRect(0, 0, width, height);
-  const centerX = width / 2;
-  const centerY = height / 2 + 20;
-  const scaleX = 1 + normalized * 0.075;
-  const scaleY = 1 - normalized * 0.075;
-  const transform = (x, y) => [centerX + (x - centerX) * scaleX, centerY + (y - centerY) * scaleY];
-  context.strokeStyle = 'rgba(158,101,255,0.18)';
-  context.lineWidth = 1;
-  for (let offset = -180; offset <= 180; offset += 30) {
-    context.beginPath();
-    for (let step = -180; step <= 180; step += 6) {
-      const [x, y] = transform(centerX + step, centerY + offset);
-      if (step === -180) context.moveTo(x, y); else context.lineTo(x, y);
-    }
-    context.stroke();
-    context.beginPath();
-    for (let step = -180; step <= 180; step += 6) {
-      const [x, y] = transform(centerX + offset, centerY + step);
-      if (step === -180) context.moveTo(x, y); else context.lineTo(x, y);
-    }
-    context.stroke();
-  }
-  const arm = Math.min(width, height) * 0.34;
-  const [mirrorX, mirrorXY] = transform(centerX + arm, centerY);
-  const [mirrorYX, mirrorY] = transform(centerX, centerY - arm);
-  context.strokeStyle = '#55e8ef';
-  context.lineWidth = 3;
-  context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(mirrorX, mirrorXY); context.stroke();
-  context.strokeStyle = '#ff7b39';
-  context.beginPath(); context.moveTo(centerX, centerY); context.lineTo(mirrorYX, mirrorY); context.stroke();
-  context.fillStyle = '#ffe16a';
-  context.fillRect(centerX - 6, centerY - 6, 12, 12);
-  context.fillStyle = '#f3f1ff';
-  context.fillRect(mirrorX - 4, mirrorXY - 15, 8, 30);
-  context.fillRect(mirrorYX - 15, mirrorY - 4, 30, 8);
-  const unitTime = Math.min(1, time / state.duration);
-  const pulse = (time * chirpFrequency(unitTime) * 0.08) % 1;
-  context.fillStyle = '#ffe16a';
-  context.beginPath(); context.arc(centerX + (mirrorX - centerX) * pulse, centerY, 5, 0, Math.PI * 2); context.fill();
-  context.beginPath(); context.arc(centerX, centerY + (mirrorY - centerY) * pulse, 5, 0, Math.PI * 2); context.fill();
-  context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
-  context.fillText('x arm | A+C', centerX + 18, centerY + 19);
-  context.fillText('y arm | B+D', centerX + 10, centerY - 16);
-  context.fillText(`geometric zoom = ${(Math.abs(normalized) * 7.5).toFixed(2)}%`, 12, 20);
-  context.fillStyle = normalized >= 0 ? '#55e8ef' : '#ff7b39';
-  context.fillText(normalized >= 0 ? 'x expands | y contracts' : 'x contracts | y expands', 12, 36);
-}
-
-function currentValues() {
-  const unitTime = Math.min(1, state.elapsed / state.duration);
-  const delta = interpolateDelta(unitTime);
-  const normalized = delta / maxDelta();
-  const strain = normalized * 1e-21;
-  const frequency = chirpFrequency(unitTime);
-  const opticalPhase = 4 * Math.PI * ARM_LENGTH / LASER_WAVELENGTH * strain;
-  return { unitTime, delta, normalized, strain, frequency, opticalPhase, phaseName: cbcPhase(unitTime) };
-}
-
-function updateReadouts(values) {
-  elements.timeValue.textContent = `${state.elapsed.toFixed(3)} s`;
-  elements.deltaValue.textContent = `${values.delta >= 0 ? '+' : ''}${values.delta.toFixed(5)}`;
-  elements.strainValue.textContent = values.strain.toExponential(3);
-  elements.frequencyValue.textContent = `${values.frequency.toFixed(1)} Hz`;
-  elements.phaseValue.textContent = `Delta Phi = ${values.opticalPhase.toExponential(3)} rad`;
-  elements.cbcPhaseValue.textContent = values.phaseName;
-  const binIndex = Math.min(state.bins.length - 1, Math.round(values.unitTime * (state.bins.length - 1)));
-  const currentBin = state.bins[binIndex];
-  if (currentBin) {
-    const total = Object.values(currentBin.counts).reduce((sum, value) => sum + value, 0);
-    CLASS_ORDER.forEach((className) => {
-      const percent = currentBin.counts[className] / total * 100;
-      const deviation = percent - 25;
-      elements.classValues[className].textContent = `${percent.toFixed(2)}% (${deviation >= 0 ? '+' : ''}${deviation.toFixed(2)} pp)`;
-    });
-  }
-  elements.audioStatus.textContent = state.audioOn ? 'synchronized synthetic buffer' : 'audio off';
-  if (videoIsSynchronized()) {
-    elements.videoTimeValue.textContent = `${state.elapsed.toFixed(3)} / ${VIDEO_DURATION.toFixed(3)} s`;
-    if (Math.abs(elements.video.currentTime - state.elapsed) > 0.12 && elements.video.readyState >= 1) {
-      elements.video.currentTime = Math.min(state.elapsed, VIDEO_DURATION - 0.001);
-    }
-  }
-}
-
-function drawStaticViews() {
-  drawSpectrogram();
-  drawDeviation();
-  drawPsd();
-  const values = currentValues();
-  drawInterferometer(values.normalized, state.elapsed);
-  updateReadouts(values);
-}
-
-function animate(timestamp) {
-  if (!state.ready) return;
-  if (!state.lastFrame) state.lastFrame = timestamp;
-  const elapsedMs = Math.min(100, timestamp - state.lastFrame);
-  state.lastFrame = timestamp;
-  if (state.playing) {
-    state.elapsed += elapsedMs / 1000;
-    if (state.elapsed >= state.duration) {
-      state.elapsed %= state.duration;
-      if (videoIsSynchronized()) elements.video.currentTime = state.elapsed;
-    }
-  }
-  drawStaticViews();
+function animate(now) {
   requestAnimationFrame(animate);
+  const passed = Math.min(100, now - before) / 1000;
+  before = now;
+  if (!playing || document.hidden) return;
+  state.elapsed = (state.elapsed + passed) % state.duration;
+  draw();
 }
 
-async function toggleAudio() {
-  if (!state.audioOn) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    state.audioContext = state.audioContext || new AudioContext();
-    await state.audioContext.resume();
-    if (!state.audioGain) {
-      state.audioGain = state.audioContext.createGain();
-      state.audioGain.gain.value = 0.13;
-      state.audioGain.connect(state.audioContext.destination);
-    }
-    state.audioOn = true;
-    elements.audioButton.textContent = 'Audio ON';
-    elements.audioButton.setAttribute('aria-pressed', 'true');
-    startAudioSource();
-  } else {
-    stopAudioSource();
-    state.audioOn = false;
-    elements.audioButton.textContent = 'Audio OFF';
-    elements.audioButton.setAttribute('aria-pressed', 'false');
-    elements.audioStatus.textContent = 'audio off';
+$('play').addEventListener('click', () => {
+  playing = !playing;
+  $('play').textContent = playing ? say('Stop', 'Ferma') : say('Go on', 'Riprendi');
+  if (playing) startSound(); else stopSound();
+});
+$('sound').addEventListener('click', async () => {
+  audio.on = !audio.on;
+  $('sound').textContent = audio.on ? say('Turn the sound off', 'Spegni il suono') : say('Listen', 'Ascolta');
+  if (!audio.on) { stopSound(); return; }
+  if (!audio.context) {
+    audio.context = new AudioContext();
+    audio.gain = audio.context.createGain();
+    audio.gain.gain.value = 0.13;
+    audio.gain.connect(audio.context.destination);
   }
+  await audio.context.resume();
+  startSound();
+});
+$('whiten').addEventListener('change', () => { state.whitened = $('whiten').checked; buildSpectrogram(); draw(); });
+for (const [id, name] of [['rate', 'sampleRate'], ['fft', 'fftSize'], ['window', 'binSize'], ['duration', 'duration']]) {
+  $(id).addEventListener('change', () => { state[name] = Number($(id).value); rebuild(); });
 }
+for (const [id, name] of [['signal', 'signalMode'], ['noise', 'noiseMode']]) $(id).addEventListener('change', () => { state[name] = $(id).value; rebuild(); });
+$('duration').addEventListener('input', () => { $('length').textContent = `${$('duration').value} s`; });
+addEventListener('pagehide', stopSound);
 
-elements.playButton.addEventListener('click', () => {
-  state.playing = !state.playing;
-  elements.playButton.textContent = state.playing ? 'Pause' : 'Resume';
-  if (state.playing) {
-    if (state.audioOn) startAudioSource();
-    if (videoIsSynchronized()) elements.video.play().catch(() => {});
-  } else {
-    stopAudioSource();
-    elements.video.pause();
-  }
-});
-elements.audioButton.addEventListener('click', toggleAudio);
-elements.whitenButton.addEventListener('click', () => {
-  state.whitened = !state.whitened;
-  elements.whitenButton.textContent = state.whitened ? 'Whitening ON' : 'Whitening OFF';
-  elements.whitenButton.setAttribute('aria-pressed', String(state.whitened));
-  buildSpectrogram();
-  elements.psdSummary.textContent = `Welch/Hann | 75% overlap | ASD = square root of PSD | ${state.whitened ? 'whitened view' : 'raw view'}`;
-  drawStaticViews();
-});
-elements.syncVideoButton.addEventListener('click', () => {
-  state.duration = VIDEO_DURATION;
-  elements.duration.value = String(VIDEO_DURATION);
-  state.elapsed = 0;
-  rebuildModel();
-});
-elements.sampleRate.addEventListener('change', () => { state.sampleRate = Number(elements.sampleRate.value); rebuildModel(); });
-elements.fft.addEventListener('change', () => { state.fftSize = Number(elements.fft.value); rebuildModel(); });
-elements.bin.addEventListener('change', () => { state.binSize = Number(elements.bin.value); rebuildModel(); });
-elements.signalMode.addEventListener('change', () => { state.signalMode = elements.signalMode.value; rebuildModel(); });
-elements.noiseMode.addEventListener('change', () => { state.noiseMode = elements.noiseMode.value; rebuildModel(); });
-elements.duration.addEventListener('input', () => {
-  state.duration = Number(elements.duration.value);
-  elements.durationOutput.textContent = `${state.duration.toFixed(1)} s`;
-  updateVideoVisibility();
-});
-elements.duration.addEventListener('change', rebuildModel);
-window.addEventListener('resize', drawStaticViews);
-window.addEventListener('pagehide', () => {
-  stopAudioSource();
-  elements.video.pause();
-});
-
-loadDataset();
+PrimeArchive.open().then((archive) => {
+  state.primes = archive.primes;
+  rebuild();
+  addEventListener('resize', () => { drawSpectrum(); draw(); });
+  if (!playing) $('play').textContent = say('Go on', 'Riprendi');
+  requestAnimationFrame(animate);
+}).catch(() => { $('sampling').textContent = say('The list of primes could not load.', 'L\'elenco dei primi non si è caricato.'); });

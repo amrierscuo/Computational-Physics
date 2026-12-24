@@ -1,85 +1,31 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="it">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07100f">
-  <meta name="description" content="An interactive cube-to-sphere quadtree explorer inspired by the geometric foundation of S2 cells.">
-  <title>Sphere Cell Hierarchy - Fractal Atlas</title>
-  <link rel="stylesheet" href="../fractals.css">
-  <link rel="stylesheet" href="../lab.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sfera divisa in celle</title>
+<link rel="stylesheet" href="../../../paper.css">
 </head>
-<body class="lab-page sphere-page">
-  <header class="site-header">
-    <a class="brand" href="../" aria-label="Fractal Atlas home">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span>Fractal Atlas</span>
-    </a>
-    <nav class="site-nav" aria-label="Primary navigation">
-      <a href="../../../../index.html">Home</a>
-      <a href="../">Atlas</a>
-      <a href="../mandelbrot.html">Complex plane</a>
-      <a aria-current="page" href="globe_levels.html">Sphere cells</a>
-      <a href="map.html">Field map</a>
-    </nav>
-  </header>
-
-  <main class="lab-workspace">
-    <aside class="control-panel" aria-label="Sphere hierarchy controls">
-      <p class="eyebrow">Lab 02 - recursive geometry</p>
-      <h1>Sphere cell hierarchy</h1>
-      <p class="panel-intro">Six cube faces are projected onto a sphere. Every level divides each cell into four children, forming a quadtree over the whole surface.</p>
-
-      <section class="control-group" aria-labelledby="depthLabel">
-        <div class="group-label" id="depthLabel">Hierarchy depth</div>
-        <label class="field">
-          <span class="field-row"><span class="field-label">Level</span><output class="field-output" id="levelValue">3</output></span>
-          <input id="level" type="range" min="0" max="7" step="1" value="3">
-        </label>
-        <div class="segmented field">
-          <button class="lab-button" id="parentCell" type="button">Parent level</button>
-          <button class="lab-button primary" id="subdivideCell" type="button">Subdivide x4</button>
-        </div>
-      </section>
-
-      <section class="control-group" aria-labelledby="viewLabel">
-        <div class="group-label" id="viewLabel">View</div>
-        <div class="segmented field">
-          <button class="lab-button is-active" id="spinToggle" type="button">Pause rotation</button>
-          <button class="lab-button" id="resetSphere" type="button">Reset angle</button>
-        </div>
-        <label class="field">
-          <span class="field-row"><span class="field-label">Globe size</span><output class="field-output" id="sizeValue">86%</output></span>
-          <input id="globeSize" type="range" min="58" max="105" step="1" value="86">
-        </label>
-      </section>
-
-      <section class="control-group" aria-labelledby="measureLabel">
-        <div class="group-label" id="measureLabel">Selected cell</div>
-        <div class="stat-grid">
-          <div class="stat"><span>Total cells</span><output id="cellCount">384</output></div>
-          <div class="stat"><span>Mean area</span><output id="meanArea">1.33M km2</output></div>
-          <div class="stat"><span>Face</span><output id="faceValue">+Z</output></div>
-          <div class="stat"><span>Cell address</span><output id="cellAddress">L3 / 4 / 4</output></div>
-        </div>
-        <button class="lab-button wide field" id="copyCell" type="button">Copy cell address</button>
-      </section>
-
-      <div class="note-box"><strong>What this models.</strong> The cube-to-sphere quadtree is the geometric idea behind S2. Production S2 additionally uses a quadratic face projection, Hilbert ordering and 64-bit cell identifiers. The levels here are recursive levels, not latitude-longitude degree bands.</div>
-      <a class="lab-button wide field" href="map.html">Open L14 and L17 on a map</a>
-    </aside>
-
-    <section class="render-panel" id="spherePanel" aria-label="Interactive sphere cell rendering">
-      <canvas id="sphereCanvas" aria-label="Projected cube cell hierarchy. Drag to rotate and click to select a cell."></canvas>
-      <div class="canvas-overlay canvas-badge">Drag to rotate - click to select - wheel or pinch to resize</div>
-      <div class="canvas-overlay canvas-coordinate" id="hoverCell">6 faces x 4^3 = 384 cells</div>
-      <div class="canvas-actions" aria-label="Hierarchy controls">
-        <button class="lab-button" id="levelUp" type="button" aria-label="Increase subdivision level">+</button>
-        <button class="lab-button" id="levelDown" type="button" aria-label="Decrease subdivision level">-</button>
-      </div>
-    </section>
-  </main>
-
-  <script src="globe.js" defer></script>
+<body>
+<main>
+<div class="top"><a href="../">Frattali</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="false">EN</button><button type="button" data-language="it" aria-pressed="true">IT</button></div></div>
+<h1>Sfera divisa in celle</h1>
+<p>Le sei facce di un cubo sono proiettate sulla sfera. A ogni livello ciascuna cella si divide in quattro.</p>
+<div class="print" id="spherePanel"><canvas class="hold" id="sphereCanvas" aria-label="Sfera divisa in celle"></canvas></div>
+<p>Trascina per girarla, tocca una cella per sceglierla. <output id="hoverCell"></output></p>
+<div class="knobs">
+<label>Livello <input id="level" type="range" min="0" max="7" step="1" value="3"> <output id="levelValue">3</output></label><button id="levelDown" type="button">Meno</button><button id="levelUp" type="button">Dividi ancora</button>
+<label>Grandezza <input id="globeSize" type="range" min="58" max="105" step="1" value="86"> <output id="sizeValue">86%</output></label><button id="spinToggle" type="button">Ferma</button><button id="resetSphere" type="button">Raddrizza</button>
+</div>
+<p>Celle in tutto <output id="cellCount">384</output>, area media <output id="meanArea"></output>.</p>
+<p>Cella scelta: faccia <output id="faceValue">+Z</output>, indirizzo <output id="cellAddress">L3 / 4 / 4</output> <button class="link" id="copyCell" type="button">Copia l'indirizzo</button></p>
+<p>È l'idea geometrica delle celle S2, il sistema usato da Google per dividere la Terra. Quello vero aggiunge una proiezione quadratica, che rende le celle più uguali tra loro, e un numero a 64 bit per ogni cella.</p>
+<footer>
+<p class="turn"><a href="../mandelbrot.html">← Insieme di Mandelbrot</a><a href="map.html">Celle S2 sulla mappa →</a></p>
+</footer>
+</main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Frattali":"Fractals","Sfera divisa in celle":"Sphere divided into cells","Le sei facce di un cubo sono proiettate sulla sfera. A ogni livello ciascuna cella si divide in quattro.":"The six faces of a cube are projected onto the sphere. At every level each cell splits into four.","Trascina per girarla, tocca una cella per sceglierla.":"Drag to turn it, tap a cell to choose it.","Livello":"Level","Meno":"Fewer","Dividi ancora":"Split again","Grandezza":"Size","Ferma":"Stop","Raddrizza":"Straighten","Celle in tutto":"Cells in all",", area media":", mean area","Cella scelta: faccia":"Chosen cell: face",", indirizzo":", address","Copia l'indirizzo":"Copy the address","È l'idea geometrica delle celle S2, il sistema usato da Google per dividere la Terra. Quello vero aggiunge una proiezione quadratica, che rende le celle più uguali tra loro, e un numero a 64 bit per ogni cella.":"This is the geometric idea behind S2 cells, the system Google uses to divide the Earth. The real one adds a quadratic projection, which makes the cells more alike, and a 64-bit number for every cell.","← Insieme di Mandelbrot":"← Mandelbrot set","Celle S2 sulla mappa →":"S2 cells on the map →"},"attrs":{},"title":{"it":"Sfera divisa in celle","en":"Sphere divided into cells"}}</script>
+<script id="cp-i18n-runtime" src="../../../paper.js"></script>
+<script src="globe.js"></script>
 </body>
 </html>

@@ -1,44 +1,20 @@
 'use strict';
 
+const say = (en, it) => window.CP_LANGUAGE === 'it' ? it : en;
+const $ = (id) => document.getElementById(id);
 const FS = 1024;
 const DURATION = 8;
 const N = FS * DURATION;
 const EVENT_TIME = 4;
 const LOW_FREQUENCY = 20;
 const HIGH_FREQUENCY = 450;
-const DETECTORS = [
-  { name: 'H1', color: '#ff7b39', offset: 0, gain: 1, seed: 114 },
-  { name: 'L1', color: '#58e5ed', offset: 0.007, gain: 0.92, seed: 170 },
-  { name: 'V1', color: '#a56cff', offset: 0.019, gain: 0.56, seed: 814 }
+const DETECTORS = [ // Hanford, Livingston, Virgo: when the wave arrives and how loud it is
+  { name: 'H1', color: Ink.ink, dash: [], offset: 0, gain: 1, seed: 114 },
+  { name: 'L1', color: Ink.red, dash: [7, 3], offset: 0.007, gain: 0.92, seed: 170 },
+  { name: 'V1', color: Ink.green, dash: [2, 3], offset: 0.019, gain: 0.56, seed: 814 }
 ];
 
-const state = { running: false, results: null };
-
-const elements = {
-  preset: document.getElementById('presetSelect'), injectionMass: document.getElementById('injectionMass'),
-  templateMass: document.getElementById('templateMass'), amplitude: document.getElementById('amplitude'),
-  noise: document.getElementById('noise'), chiBins: document.getElementById('chiBins'), glitch: document.getElementById('glitchToggle'),
-  injectionMassOutput: document.getElementById('injectionMassOutput'), templateMassOutput: document.getElementById('templateMassOutput'),
-  amplitudeOutput: document.getElementById('amplitudeOutput'), noiseOutput: document.getElementById('noiseOutput'),
-  runButton: document.getElementById('runButton'), progressBar: document.getElementById('progressBar'), statusText: document.getElementById('statusText'),
-  networkSnr: document.getElementById('networkSnr'), reducedChi: document.getElementById('reducedChi'),
-  reweightedSnr: document.getElementById('reweightedSnr'), candidateTime: document.getElementById('candidateTime'),
-  backgroundRank: document.getElementById('backgroundRank'), detectorRows: document.getElementById('detectorRows'),
-  chiSummary: document.getElementById('chiSummary'), snrSummary: document.getElementById('snrSummary'),
-  coincidenceSummary: document.getElementById('coincidenceSummary'), backgroundSummary: document.getElementById('backgroundSummary'),
-  strain: document.getElementById('strainCanvas'), psd: document.getElementById('psdNetworkCanvas'),
-  snr: document.getElementById('snrCanvas'), chi: document.getElementById('chiCanvas'),
-  coincidence: document.getElementById('coincidenceCanvas'), background: document.getElementById('backgroundCanvas')
-};
-
-function setProgress(percent, text) {
-  elements.progressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
-  elements.statusText.textContent = text;
-}
-
-function yieldFrame() {
-  return new Promise((resolve) => requestAnimationFrame(resolve));
-}
+// --- the calculation -----------------------------------------------------
 
 function seededRandom(seed) {
   let value = seed >>> 0;
@@ -331,297 +307,175 @@ function alignedTemplate(whiteTemplate, whiteData, lagSamples) {
   return shifted;
 }
 
-async function runAnalysis() {
-  if (state.running) return;
-  state.running = true;
-  elements.runButton.disabled = true;
-  try {
-    const injectionMass = Number(elements.injectionMass.value);
-    const templateMass = Number(elements.templateMass.value);
-    const amplitude = Number(elements.amplitude.value);
-    const noiseLevel = Number(elements.noise.value);
-    const bandCount = Number(elements.chiBins.value);
-    const glitchOn = elements.glitch.checked;
-    setProgress(4, 'Generating the synthetic CBC signal...');
-    await yieldFrame();
-    const injection = waveform(injectionMass, EVENT_TIME, 0.35);
-    const template = waveform(templateMass, EVENT_TIME, 0);
-    const results = [];
-    for (let detectorIndex = 0; detectorIndex < DETECTORS.length; detectorIndex += 1) {
-      const detector = DETECTORS[detectorIndex];
-      setProgress(12 + detectorIndex * 24, `${detector.name}: noise, Welch PSD and whitening...`);
-      await yieldFrame();
-      const data = makeDetectorData(detector, injection, amplitude, noiseLevel, glitchOn);
-      const psd = estimatePsd(data);
-      const whiteData = whiten(data, psd);
-      const whiteTemplate = whiten(template, psd);
-      setProgress(22 + detectorIndex * 24, `${detector.name}: matched filter and ${bandCount} χ² bands...`);
-      await yieldFrame();
-      const filter = matchedFilter(data, template, psd, bandCount);
-      const peak = peakInWindow(filter.reweighted, EVENT_TIME + detector.offset, 0.25);
-      const aligned = alignedTemplate(whiteTemplate, whiteData, signedLag(peak.index));
-      results.push({ detector, data, psd, whiteData, aligned, ...filter, peak });
-    }
-    setProgress(88, 'Network consistency and off-source background...');
-    await yieldFrame();
-    const networkSnr = new Float64Array(N);
-    const networkReweighted = new Float64Array(N);
-    const networkChi = new Float64Array(N);
-    for (let index = 0; index < N; index += 1) {
-      let rawSquare = 0;
-      let weightedSquare = 0;
-      let chiSum = 0;
-      results.forEach((result) => {
-        const alignedIndex = (index + Math.round(result.detector.offset * FS) + N) % N;
-        rawSquare += result.snr[alignedIndex] ** 2;
-        weightedSquare += result.reweighted[alignedIndex] ** 2;
-        chiSum += result.reducedChi[alignedIndex];
-      });
-      networkSnr[index] = Math.sqrt(rawSquare);
-      networkReweighted[index] = Math.sqrt(weightedSquare);
-      networkChi[index] = chiSum / results.length;
-    }
-    const candidate = peakInWindow(networkReweighted, EVENT_TIME, 0.25);
-    const rawCandidate = networkSnr[candidate.index];
-    const candidateChi = networkChi[candidate.index];
-    const background = [];
-    const windowSamples = Math.round(0.18 * FS);
-    for (let start = Math.round(0.5 * FS); start + windowSamples < N - 0.5 * FS; start += windowSamples) {
-      const time = candidateTimeForIndex(start);
-      if (Math.abs(time - EVENT_TIME) < 0.5) continue;
-      let maximum = 0;
-      for (let offset = 0; offset < windowSamples; offset += 1) maximum = Math.max(maximum, networkReweighted[(start + offset) % N]);
-      background.push(maximum);
-    }
-    const exceedances = background.filter((value) => value >= candidate.value).length;
-    const empiricalP = (exceedances + 1) / (background.length + 1);
-    state.results = { results, networkSnr, networkReweighted, networkChi, candidate, rawCandidate, candidateChi, background, empiricalP, bandCount, injectionMass, templateMass, glitchOn };
-    renderResults();
-    setProgress(100, `Analysis complete: ${bandCount} χ² bands, ${background.length} background windows.`);
-  } catch (error) {
-    setProgress(0, `Error: ${error.message}`);
-  } finally {
-    state.running = false;
-    elements.runButton.disabled = false;
+const pause = () => new Promise(requestAnimationFrame);
+
+async function analyse({ injectionMass, templateMass, amplitude, noiseLevel, bandCount, glitchOn }) {
+  const injection = waveform(injectionMass, EVENT_TIME, 0.35), template = waveform(templateMass, EVENT_TIME, 0), results = [];
+  for (const detector of DETECTORS) {
+    await pause();
+    const data = makeDetectorData(detector, injection, amplitude, noiseLevel, glitchOn), psd = estimatePsd(data);
+    const whiteData = whiten(data, psd), whiteTemplate = whiten(template, psd);
+    const filter = matchedFilter(data, template, psd, bandCount), peak = peakInWindow(filter.reweighted, EVENT_TIME + detector.offset, 0.25);
+    results.push({ detector, data, psd, whiteData, aligned: alignedTemplate(whiteTemplate, whiteData, signedLag(peak.index)), ...filter, peak });
   }
-}
-
-function prepareCanvas(canvas, height) {
-  const width = Math.max(300, canvas.clientWidth);
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  const context = canvas.getContext('2d');
-  context.setTransform(dpr, 0, 0, dpr, 0, 0);
-  context.clearRect(0, 0, width, height);
-  return { context, width, height };
-}
-
-function drawFrame(context, width, height, margin) {
-  context.strokeStyle = 'rgba(165,108,255,.28)';
-  context.strokeRect(margin.left + 0.5, margin.top + 0.5, width - margin.left - margin.right - 1, height - margin.top - margin.bottom - 1);
-  context.fillStyle = '#929bb2';
-  context.font = '9px Consolas, monospace';
-}
-
-function drawTimeSeries(canvas, series, startTime, endTime, height = 290, zeroLine = false) {
-  const { context, width } = prepareCanvas(canvas, height);
-  const margin = { left: 48, right: 14, top: 20, bottom: 35 };
-  const plotW = width - margin.left - margin.right;
-  const plotH = height - margin.top - margin.bottom;
-  drawFrame(context, width, height, margin);
-  let maximum = 1e-9;
-  series.forEach((entry) => {
-    for (let index = 0; index < entry.values.length; index += 1) {
-      const time = entry.timeAt(index);
-      if (time >= startTime && time <= endTime) maximum = Math.max(maximum, Math.abs(entry.values[index]));
-    }
-  });
-  if (zeroLine) {
-    context.strokeStyle = 'rgba(255,225,106,.2)';
-    context.beginPath(); context.moveTo(margin.left, margin.top + plotH / 2); context.lineTo(margin.left + plotW, margin.top + plotH / 2); context.stroke();
-  }
-  series.forEach((entry) => {
-    context.strokeStyle = entry.color;
-    context.lineWidth = entry.width || 1.25;
-    context.beginPath();
-    let started = false;
-    for (let index = 0; index < entry.values.length; index += 1) {
-      const time = entry.timeAt(index);
-      if (time < startTime || time > endTime) continue;
-      const x = margin.left + (time - startTime) / (endTime - startTime) * plotW;
-      const y = zeroLine ? margin.top + plotH / 2 - entry.values[index] / maximum * plotH * 0.46 : margin.top + plotH - entry.values[index] / maximum * plotH * 0.92;
-      if (!started) { context.moveTo(x, y); started = true; } else context.lineTo(x, y);
-    }
-    context.stroke();
-  });
-  context.fillStyle = '#929bb2';
-  context.textAlign = 'center';
-  for (let tick = 0; tick <= 4; tick += 1) {
-    const time = startTime + (endTime - startTime) * tick / 4;
-    context.fillText(`${time.toFixed(3)} s`, margin.left + tick / 4 * plotW, height - 13);
-  }
-  let legendX = margin.left + 6;
-  series.forEach((entry) => {
-    context.fillStyle = entry.color;
-    context.textAlign = 'left';
-    context.fillText(entry.label, legendX, 13);
-    legendX += context.measureText(entry.label).width + 18;
-  });
-}
-
-function drawPsd(results) {
-  const { context, width, height } = prepareCanvas(elements.psd, 290);
-  const margin = { left: 52, right: 14, top: 20, bottom: 35 };
-  const plotW = width - margin.left - margin.right;
-  const plotH = height - margin.top - margin.bottom;
-  drawFrame(context, width, height, margin);
-  const all = [];
-  results.forEach((result) => result.psd.forEach((value, bin) => {
-    const frequency = bin * FS / 2048;
-    if (frequency >= 10 && frequency <= 500) all.push(10 * Math.log10(value));
-  }));
-  const minDb = Math.min(...all);
-  const maxDb = Math.max(...all);
-  results.forEach((result) => {
-    context.strokeStyle = result.detector.color;
-    context.lineWidth = 1.2;
-    context.beginPath();
-    let started = false;
-    result.psd.forEach((value, bin) => {
-      const frequency = bin * FS / 2048;
-      if (frequency < 10 || frequency > 500) return;
-      const x = margin.left + (frequency - 10) / 490 * plotW;
-      const y = margin.top + (maxDb - 10 * Math.log10(value)) / Math.max(1, maxDb - minDb) * plotH;
-      if (!started) { context.moveTo(x, y); started = true; } else context.lineTo(x, y);
+  const networkSnr = new Float64Array(N);
+  const networkReweighted = new Float64Array(N);
+  const networkChi = new Float64Array(N);
+  for (let index = 0; index < N; index += 1) {
+    let rawSquare = 0;
+    let weightedSquare = 0;
+    let chiSum = 0;
+    results.forEach((result) => {
+      const alignedIndex = (index + Math.round(result.detector.offset * FS) + N) % N;
+      rawSquare += result.snr[alignedIndex] ** 2;
+      weightedSquare += result.reweighted[alignedIndex] ** 2;
+      chiSum += result.reducedChi[alignedIndex];
     });
-    context.stroke();
-  });
-  context.fillStyle = '#929bb2'; context.textAlign = 'center';
-  [20,100,200,300,400,500].forEach((frequency) => context.fillText(`${frequency}`, margin.left + (frequency - 10) / 490 * plotW, height - 13));
-  let x = margin.left + 5;
-  results.forEach((result) => { context.fillStyle = result.detector.color; context.textAlign = 'left'; context.fillText(result.detector.name, x, 13); x += 32; });
-}
-
-function drawChi(resultState) {
-  const start = EVENT_TIME - 0.32;
-  const end = EVENT_TIME + 0.32;
-  const chiMax = Math.max(1, ...Array.from(resultState.networkChi).filter((_, index) => {
-    const time = candidateTimeForIndex(index); return time >= start && time <= end;
-  }));
-  const snrMax = Math.max(1, ...Array.from(resultState.networkReweighted));
-  const chiNormalized = Float64Array.from(resultState.networkChi, (value) => value / chiMax);
-  const snrNormalized = Float64Array.from(resultState.networkReweighted, (value) => value / snrMax);
-  drawTimeSeries(elements.chi, [
-    { values: chiNormalized, color: '#ff7b39', label: `reduced χ² max ${chiMax.toFixed(2)}`, timeAt: candidateTimeForIndex },
-    { values: snrNormalized, color: '#58e5ed', label: `newSNR max ${snrMax.toFixed(2)}`, timeAt: candidateTimeForIndex }
-  ], start, end, 290, false);
-}
-
-function drawCoincidence(results) {
-  const { context, width, height } = prepareCanvas(elements.coincidence, 290);
-  const margin = { left: 54, right: 18, top: 30, bottom: 36 };
-  const plotW = width - margin.left - margin.right;
-  const start = EVENT_TIME - 0.04;
-  const end = EVENT_TIME + 0.06;
-  drawFrame(context, width, height, margin);
-  results.forEach((result, row) => {
-    const y = margin.top + 42 + row * 62;
-    const expected = EVENT_TIME + result.detector.offset;
-    const low = expected - 0.01;
-    const high = expected + 0.01;
-    context.fillStyle = `${result.detector.color}33`;
-    context.fillRect(margin.left + (low - start) / (end - start) * plotW, y - 12, (high - low) / (end - start) * plotW, 24);
-    context.strokeStyle = result.detector.color;
-    context.beginPath(); context.moveTo(margin.left, y); context.lineTo(margin.left + plotW, y); context.stroke();
-    const x = margin.left + (result.peak.time - start) / (end - start) * plotW;
-    context.fillStyle = result.detector.color;
-    context.beginPath(); context.arc(x, y, 6, 0, Math.PI * 2); context.fill();
-    context.textAlign = 'right'; context.fillText(result.detector.name, margin.left - 9, y + 3);
-  });
-  context.fillStyle = '#929bb2'; context.textAlign = 'center';
-  for (let tick = 0; tick <= 5; tick += 1) {
-    const time = start + (end - start) * tick / 5;
-    context.fillText(`${((time - EVENT_TIME) * 1000).toFixed(0)} ms`, margin.left + tick / 5 * plotW, height - 13);
+    networkSnr[index] = Math.sqrt(rawSquare);
+    networkReweighted[index] = Math.sqrt(weightedSquare);
+    networkChi[index] = chiSum / results.length;
   }
+  const candidate = peakInWindow(networkReweighted, EVENT_TIME, 0.25);
+  const rawCandidate = networkSnr[candidate.index];
+  const candidateChi = networkChi[candidate.index];
+  const background = [];
+  const windowSamples = Math.round(0.18 * FS);
+  for (let start = Math.round(0.5 * FS); start + windowSamples < N - 0.5 * FS; start += windowSamples) {
+    const time = candidateTimeForIndex(start);
+    if (Math.abs(time - EVENT_TIME) < 0.5) continue;
+    let maximum = 0;
+    for (let offset = 0; offset < windowSamples; offset += 1) maximum = Math.max(maximum, networkReweighted[(start + offset) % N]);
+    background.push(maximum);
+  }
+  const exceedances = background.filter((value) => value >= candidate.value).length;
+  const empiricalP = (exceedances + 1) / (background.length + 1);
+  return { results, networkSnr, networkReweighted, networkChi, candidate, rawCandidate, candidateChi, background, exceedances, empiricalP };
 }
 
-function drawBackground(values, candidateValue) {
-  const { context, width, height } = prepareCanvas(elements.background, 340);
-  const margin = { left: 50, right: 18, top: 24, bottom: 38 };
-  const plotW = width - margin.left - margin.right;
-  const plotH = height - margin.top - margin.bottom;
-  drawFrame(context, width, height, margin);
-  const maxValue = Math.max(candidateValue, ...values) * 1.08;
-  const bins = 24;
-  const counts = new Array(bins).fill(0);
-  values.forEach((value) => { counts[Math.min(bins - 1, Math.floor(value / maxValue * bins))] += 1; });
-  const maxCount = Math.max(1, ...counts);
-  counts.forEach((count, bin) => {
-    const x = margin.left + bin / bins * plotW;
-    const barW = plotW / bins - 2;
-    const barH = count / maxCount * plotH;
-    context.fillStyle = 'rgba(165,108,255,.65)';
-    context.fillRect(x + 1, margin.top + plotH - barH, barW, barH);
+// --- the drawings ------------------------------------------------------------
+
+const names = DETECTORS.map(({ name, color, dash }) => [name, color, dash]);
+const milliseconds = (v) => `${Math.round(v * 1000)}`;
+
+function series(values, timeAt, from, to) { // points of a series between two times, in order
+  const points = [];
+  for (let k = 0; k < values.length; k += 1) { const time = timeAt(k); if (time >= from && time <= to) points.push([time - EVENT_TIME, values[k]]); }
+  return points.sort((a, b) => a[0] - b[0]);
+}
+const ceiling = (lists, least = 1) => Math.max(least, ...lists.flat().map(([, value]) => Math.abs(value))) * 1.05;
+const trace = (c, X, Y, points, ...pen) => Ink.curve(c, points.map(([x, y]) => [X(x), Y(y)]), ...pen);
+
+function drawData({ results: [first], candidate }) {
+  const from = candidate.time - 0.32, to = candidate.time + 0.18, at = (k) => k / FS;
+  const data = series(first.whiteData, at, from, to), model = series(first.aligned, at, from, to), size = ceiling([data, model]);
+  const { c, X, Y, box } = Ink.axes($('data'), { x: [from - EVENT_TIME, to - EVENT_TIME], y: [-size, size], xText: milliseconds, xName: say('time (ms)', 'tempo (ms)') });
+  c.globalAlpha = 0.6;
+  trace(c, X, Y, data, Ink.ink, 1);
+  c.globalAlpha = 1;
+  trace(c, X, Y, model, Ink.red, 2);
+  Ink.legend(c, box.r, 23, [[say('data, H1', 'dati, H1'), Ink.ink], [say('model', 'modello'), Ink.red]]);
+}
+
+function drawNoise({ results }) {
+  const lists = results.map(({ psd }) => Array.from(psd, (value, bin) => [bin * FS / 2048, 10 * Math.log10(value)]).filter(([f]) => f >= 10 && f <= 500));
+  const all = lists.flat().map(([, value]) => value), low = Math.floor(Math.min(...all) / 5) * 5, high = Math.ceil(Math.max(...all) / 5) * 5;
+  const { c, X, Y, box } = Ink.axes($('noiseChart'), { x: [0, 500], y: [low, high], yName: 'dB', xName: say('frequency (Hz)', 'frequenza (Hz)') });
+  lists.forEach((points, k) => trace(c, X, Y, points, DETECTORS[k].color, 1.2, DETECTORS[k].dash));
+  Ink.legend(c, box.r, 23, names);
+}
+
+function drawFilter({ results }) {
+  const lists = results.map(({ snr }) => series(snr, candidateTimeForIndex, EVENT_TIME - 0.3, EVENT_TIME + 0.3));
+  const { c, X, Y, box } = Ink.axes($('filter'), { x: [-0.3, 0.3], y: [0, ceiling(lists)], yName: 'ρ', xText: milliseconds, xName: say('time (ms)', 'tempo (ms)') });
+  lists.forEach((points, k) => trace(c, X, Y, points, DETECTORS[k].color, 1.4, DETECTORS[k].dash));
+  Ink.legend(c, box.r, 23, names);
+}
+
+function drawTest({ networkChi, networkSnr, networkReweighted }) {
+  const lists = [networkSnr, networkReweighted, networkChi].map((values) => series(values, candidateTimeForIndex, EVENT_TIME - 0.3, EVENT_TIME + 0.3));
+  const { c, X, Y, box } = Ink.axes($('test'), { x: [-0.3, 0.3], y: [0, ceiling(lists)], xText: milliseconds, xName: say('time (ms)', 'tempo (ms)') });
+  const pens = [[Ink.ink, 1, [2, 3]], [Ink.ink, 1.6, []], [Ink.red, 1.4, []]];
+  lists.forEach((points, k) => trace(c, X, Y, points, ...pens[k]));
+  Ink.legend(c, box.r, 23, ['ρ', 'ρ̂', 'χ²'].map((name, k) => [name, pens[k][0], pens[k][2]]));
+}
+
+function drawArrivals({ results }) {
+  const { c, X, box } = Ink.axes($('arrivals'), { x: [-0.04, 0.06], y: [0, 3], yTicks: [], xText: milliseconds, xName: say('time (ms)', 'tempo (ms)') });
+  results.forEach(({ detector, peak }, row) => {
+    const y = box.t + (box.b - box.t) * (row + 0.5) / 3;
+    c.fillStyle = detector.color;
+    c.globalAlpha = 0.14;
+    c.fillRect(X(detector.offset - 0.01), y - 18, X(0.02) - X(0), 36);
+    c.globalAlpha = 1;
+    c.textAlign = 'right';
+    c.fillText(detector.name, box.l - 11, y + 5);
+    const x = Math.max(box.l, Math.min(box.r, X(peak.time - EVENT_TIME)));
+    c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill();
   });
-  const candidateX = margin.left + candidateValue / maxValue * plotW;
-  context.strokeStyle = '#ffe16a'; context.lineWidth = 2;
-  context.beginPath(); context.moveTo(candidateX, margin.top); context.lineTo(candidateX, margin.top + plotH); context.stroke();
-  context.fillStyle = '#ffe16a'; context.textAlign = 'right'; context.fillText('candidate', candidateX - 5, margin.top + 12);
-  context.fillStyle = '#929bb2'; context.textAlign = 'center';
-  for (let tick = 0; tick <= 5; tick += 1) context.fillText((maxValue * tick / 5).toFixed(1), margin.left + tick / 5 * plotW, height - 14);
 }
 
-function renderResults() {
-  const r = state.results;
-  elements.networkSnr.textContent = r.rawCandidate.toFixed(2);
-  elements.reducedChi.textContent = r.candidateChi.toFixed(2);
-  elements.reweightedSnr.textContent = r.candidate.value.toFixed(2);
-  elements.candidateTime.textContent = `${r.candidate.time.toFixed(4)} s`;
-  elements.backgroundRank.textContent = `${(r.empiricalP * 100).toFixed(2)}%`;
-  elements.chiSummary.textContent = `p=${r.bandCount} bands | nominal dof=${2 * r.bandCount - 2}`;
-  elements.snrSummary.textContent = `template ${r.templateMass} Msol | injection ${r.injectionMass} Msol`;
-  elements.backgroundSummary.textContent = `${r.background.length} windows | empirical p with +1 correction`;
-  elements.detectorRows.innerHTML = r.results.map((result) => {
-    const expected = EVENT_TIME + result.detector.offset;
-    const coherent = Math.abs(result.peak.time - expected) <= 0.01;
-    return `<tr><td><span class="ifo-dot" style="background:${result.detector.color}"></span>${result.detector.name}</td><td>${(result.detector.offset * 1000).toFixed(1)} ms</td><td>${result.peak.time.toFixed(5)} s</td><td>${result.snr[result.peak.index].toFixed(2)}</td><td>${result.reducedChi[result.peak.index].toFixed(2)}</td><td>${result.peak.value.toFixed(2)}</td><td class="${coherent ? 'ok' : 'no'}">${coherent ? 'YES' : 'NO'}</td></tr>`;
+function drawBackground({ background, candidate }) {
+  const width = 0.5, end = Math.ceil(Math.max(candidate.value, ...background) * 1.1), counts = new Array(Math.ceil(end / width)).fill(0);
+  background.forEach((value) => { counts[Math.floor(value / width)] += 1; });
+  const { c, X, Y, box } = Ink.axes($('background'), { x: [0, end], y: [0, Math.max(...counts) + 1], yName: say('windows', 'finestre'), xName: say('highest ρ̂ in the window', 'massimo ρ̂ nella finestra') });
+  c.fillStyle = 'rgba(24,35,95,.18)';
+  counts.forEach((count, k) => { if (count) { const at = [X(k * width) + 1, Y(count), X(width) - X(0) - 2, box.b - Y(count)]; c.fillRect(...at); c.strokeRect(...at); } });
+  Ink.curve(c, [[X(candidate.value), box.t], [X(candidate.value), box.b]], Ink.red, 2);
+  c.fillStyle = Ink.red;
+  c.textAlign = candidate.value > end / 2 ? 'right' : 'left';
+  c.fillText(say('candidate', 'candidato'), X(candidate.value) + (candidate.value > end / 2 ? -9 : 9), box.t + 14);
+}
+
+let found = null;
+function render() {
+  if (!found) return;
+  drawData(found); drawNoise(found); drawFilter(found); drawTest(found); drawArrivals(found); drawBackground(found);
+}
+
+function report() {
+  const { candidate, rawCandidate, candidateChi, results, background, exceedances } = found;
+  $('snr').textContent = rawCandidate.toFixed(1);
+  $('chi').textContent = candidateChi.toFixed(2);
+  $('rank').textContent = candidate.value.toFixed(1);
+  $('when').textContent = `${((candidate.time - EVENT_TIME) * 1000).toFixed(0)} ms`;
+  $('louder').textContent = `${exceedances} ${say('out of', 'su')} ${background.length}`;
+  const head = [say('Detector', 'Rivelatore'), say('Expected (ms)', 'Atteso (ms)'), say('Found (ms)', 'Trovato (ms)'), 'ρ', 'χ²', 'ρ̂', say('Agrees', 'Torna')];
+  $('detectors').innerHTML = `<tr>${head.map((text) => `<th scope="col">${text}</th>`).join('')}</tr>` + results.map(({ detector, peak, snr, reducedChi }) => {
+    const late = (peak.time - EVENT_TIME) * 1000, agrees = Math.abs(late - detector.offset * 1000) <= 10;
+    return `<tr><th scope="row">${detector.name}</th>${[detector.offset * 1000, late.toFixed(1), snr[peak.index].toFixed(1), reducedChi[peak.index].toFixed(2), peak.value.toFixed(1), agrees ? say('yes', 'sì') : 'no'].map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
   }).join('');
-  const h1 = r.results[0];
-  drawTimeSeries(elements.strain, [
-    { values: h1.whiteData, color: '#929bb2', label: 'H1 whitened', width: 1, timeAt: (index) => index / FS },
-    { values: h1.aligned, color: '#ffe16a', label: 'aligned template', width: 1.8, timeAt: (index) => index / FS }
-  ], r.candidate.time - 0.32, r.candidate.time + 0.18, 340, true);
-  drawPsd(r.results);
-  drawTimeSeries(elements.snr, r.results.map((result) => ({ values: result.snr, color: result.detector.color, label: result.detector.name, timeAt: candidateTimeForIndex })), EVENT_TIME - 0.5, EVENT_TIME + 0.5, 290, false);
-  drawChi(r);
-  drawCoincidence(r.results);
-  drawBackground(r.background, r.candidate.value);
 }
 
-function updateOutputs() {
-  elements.injectionMassOutput.textContent = `${elements.injectionMass.value} Msol`;
-  elements.templateMassOutput.textContent = `${elements.templateMass.value} Msol`;
-  elements.amplitudeOutput.textContent = Number(elements.amplitude.value).toFixed(2);
-  elements.noiseOutput.textContent = Number(elements.noise.value).toFixed(2);
+// --- controls ------------------------------------------------------------------
+
+const EXAMPLES = { // injected mass, template mass, amplitude, noise, glitch, bands
+  one: [36, 36, 1.1, 0.95, false, 8],
+  three: [31, 31, 0.9, 1, false, 26],
+  glitch: [36, 36, 0.75, 1.15, true, 16]
+};
+const inputs = ['injected', 'template', 'amplitude', 'noise', 'glitch', 'bands'];
+const shown = () => { for (const id of inputs.slice(0, 4)) $(`${id}Value`).textContent = $(id).value; };
+
+let turn = 0;
+async function run() {
+  const mine = turn += 1;
+  shown();
+  $('status').textContent = say('Working it out…', 'Faccio i conti…');
+  const result = await analyse({ injectionMass: Number($('injected').value), templateMass: Number($('template').value), amplitude: Number($('amplitude').value), noiseLevel: Number($('noise').value), bandCount: Number($('bands').value), glitchOn: $('glitch').checked });
+  if (mine !== turn) return;
+  found = result;
+  $('status').textContent = '';
+  report();
+  render();
 }
 
-function applyPreset() {
-  const preset = elements.preset.value;
-  if (preset === 'gw150914') {
-    elements.injectionMass.value = '36'; elements.templateMass.value = '36'; elements.amplitude.value = '1.1'; elements.noise.value = '0.95'; elements.glitch.checked = false; elements.chiBins.value = '8';
-  } else if (preset === 'gw170814') {
-    elements.injectionMass.value = '31'; elements.templateMass.value = '31'; elements.amplitude.value = '0.9'; elements.noise.value = '1'; elements.glitch.checked = false; elements.chiBins.value = '26';
-  } else {
-    elements.injectionMass.value = '36'; elements.templateMass.value = '36'; elements.amplitude.value = '0.75'; elements.noise.value = '1.15'; elements.glitch.checked = true; elements.chiBins.value = '16';
-  }
-  updateOutputs();
-  runAnalysis();
+function example() {
+  EXAMPLES[$('example').value].forEach((value, k) => { if (inputs[k] === 'glitch') $('glitch').checked = value; else $(inputs[k]).value = value; });
+  run();
 }
 
-elements.runButton.addEventListener('click', runAnalysis);
-elements.preset.addEventListener('change', applyPreset);
-[elements.injectionMass,elements.templateMass,elements.amplitude,elements.noise].forEach((input) => input.addEventListener('input', updateOutputs));
-window.addEventListener('resize', () => { if (state.results) renderResults(); });
-
-applyPreset();
+$('example').addEventListener('change', example);
+for (const id of inputs) $(id).addEventListener('change', run);
+for (const id of inputs.slice(0, 4)) $(id).addEventListener('input', shown);
+addEventListener('resize', render);
+example();

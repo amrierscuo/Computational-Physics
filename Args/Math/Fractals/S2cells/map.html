@@ -1,149 +1,58 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="it">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07100f">
-  <meta name="description" content="A mobile S2 field map with exact L14 and L17 cells, accepted Wayfarer contributions, account-owned Street View 360 panoramas, and reviewed Google Maps media.">
-  <meta property="og:title" content="S2 Field Map - Fractal Atlas">
-  <meta property="og:description" content="Inspect real S2 L14 and L17 cells on an interactive field map.">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="https://amrierscuo.github.io/Computational-Physics/Args/Math/Fractals/S2cells/og-s2-field-map.jpg">
-  <meta property="og:image:width" content="1199">
-  <meta property="og:image:height" content="675">
-  <title>S2 Field Map - Fractal Atlas</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="map.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celle S2 sulla mappa</title>
+<link rel="stylesheet" href="../../../paper.css">
+<meta property="og:title" content="S2 cells on the map">
+<meta property="og:image" content="https://amrierscuo.github.io/Computational-Physics/Args/Math/Fractals/S2cells/og-s2-field-map.jpg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="map.css">
 </head>
 <body>
-  <header class="map-header">
-    <a class="map-brand" href="../" aria-label="Fractal Atlas home">
-      <span class="brand-cell" aria-hidden="true"></span>
-      <span>S2 Field Map</span>
-    </a>
-    <nav aria-label="S2 navigation">
-      <a href="../">Atlas</a>
-      <a href="globe_levels.html">3D globe</a>
-      <a aria-current="page" href="map.html">Field map</a>
-    </nav>
-  </header>
-
-  <main class="map-shell">
-    <div id="map" aria-label="Interactive map with S2 cells, accepted contribution POIs, Street View 360 panoramas, and reviewed Google Maps photos and videos"></div>
-
-    <section class="map-intro" aria-labelledby="mapTitle">
-      <p class="map-kicker">Wayfarer planning layer</p>
-      <h1 id="mapTitle">Real S2 cells on the ground.</h1>
-      <p>Street or satellite context, with the same quadratic S2 geometry used by IITC tools.</p>
-    </section>
-
-    <div class="tool-rail" aria-label="Map tools">
-      <button id="basemapButton" type="button" aria-label="Change basemap" aria-expanded="false"><span class="tool-glyph">MAP</span></button>
-      <button id="cellsButton" type="button" aria-label="Configure S2 cell layers" aria-expanded="false"><span class="tool-glyph">S2</span></button>
-      <button id="poiButton" type="button" aria-label="Configure map point layers" aria-expanded="false"><span class="tool-glyph">POI</span></button>
-      <button id="locateButton" type="button" aria-label="Find my position"><span class="target-glyph" aria-hidden="true"></span></button>
-      <button id="homeButton" type="button" aria-label="Return to initial view"><svg class="home-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3l8.5 7.5v10h-5.7v-6.2H9.2v6.2H3.5z"></path></svg></button>
-      <button id="zoomInButton" type="button" aria-label="Zoom in"><span class="math-glyph">+</span></button>
-      <button id="zoomOutButton" type="button" aria-label="Zoom out"><span class="math-glyph">-</span></button>
-    </div>
-
-    <section class="floating-panel basemap-panel" id="basemapPanel" aria-label="Basemap selection" hidden>
-      <p class="panel-label">Basemap</p>
-      <button class="choice is-selected" type="button" data-basemap="street"><span class="choice-swatch street-swatch"></span><span><strong>Street</strong><small>OpenStreetMap</small></span></button>
-      <button class="choice" type="button" data-basemap="satellite"><span class="choice-swatch satellite-swatch"></span><span><strong>Satellite</strong><small>Esri World Imagery</small></span></button>
-    </section>
-
-    <section class="floating-panel cells-panel" id="cellsPanel" aria-label="S2 layer selection" hidden>
-      <p class="panel-label">Cell overlays</p>
-      <label class="layer-choice"><span class="line-key l14-key"></span><span><strong>Level 14</strong><small>Parent planning cells</small></span><input id="showL14" type="checkbox" checked></label>
-      <label class="layer-choice"><span class="line-key l17-key"></span><span><strong>Level 17</strong><small>Fine placement cells</small></span><input id="showL17" type="checkbox" checked></label>
-      <label class="opacity-field"><span>Grid opacity</span><output id="opacityValue">82%</output><input id="gridOpacity" type="range" min="25" max="100" value="82"></label>
-    </section>
-
-    <section class="floating-panel poi-panel" id="poiPanel" aria-label="POI layer selection" hidden>
-      <p class="panel-label">Map point layers</p>
-      <label class="layer-choice"><span class="marker-key all-poi-key"></span><span><strong>Show map points</strong><small>Master visibility</small></span><input id="showPoi" type="checkbox" checked></label>
-      <label class="layer-choice"><span class="marker-key wayspot-key"></span><span><strong>Wayspot Submission</strong><small>Load on request</small></span><input id="showWayspots" type="checkbox"></label>
-      <label class="layer-choice"><span class="marker-key photo-key"></span><span><strong>Photo Submission</strong><small>Load on request</small></span><input id="showPhotoSubmissions" type="checkbox"></label>
-      <label class="layer-choice"><span class="marker-key streetview-key"></span><span><strong>Street View 360</strong><small>Your public spherical photos</small></span><input id="showStreetView" type="checkbox" checked></label>
-      <label class="layer-choice"><span class="marker-key google-photo-key"></span><span><strong>Google Maps Photo</strong><small>Separate POI type - load on request</small></span><input id="showGooglePhotos" type="checkbox"></label>
-      <label class="layer-choice"><span class="marker-key google-video-key"></span><span><strong>Google Maps Video</strong><small>Separate POI type - load on request</small></span><input id="showGoogleVideos" type="checkbox"></label>
-      <div class="poi-summary"><span>Loaded <output id="poiLoadedCount">0</output></span><span>Visible <output id="poiVisibleCount">0</output></span><span>Google POI <output id="googlePoiCount">0</output></span></div>
-      <div class="dataset-loader">
-        <button class="panel-action" id="loadWayfarerButton" type="button">Load Wayfarer data</button>
-        <button class="panel-action google-action" id="loadGooglePhotosButton" type="button">Load Google media data</button>
-        <button class="panel-action secondary-action" id="browseGooglePhotosButton" type="button">Browse Google media gallery</button>
-        <div class="data-progress" id="poiLoadProgress" role="status"><span id="poiLoadProgressBar"></span></div>
-        <small id="poiLoadProgressText">Loading Street View 360</small>
-      </div>
-      <button class="panel-action" id="fitPoiButton" type="button">Fit visible map points</button>
-      <p class="dataset-state" id="poiDatasetState">Loading Street View 360</p>
-    </section>
-
-    <section class="google-photo-sheet" id="googlePhotoSheet" aria-label="Reviewed Google Maps media gallery" hidden>
-      <button class="sheet-close" id="closeGooglePhotos" type="button" aria-label="Close Google media gallery">x</button>
-      <p class="panel-label">Reviewed Google Maps media</p>
-      <div class="google-gallery-heading">
-        <div>
-          <h2>Your approved public media.</h2>
-          <p id="googleGallerySummary">Load the reviewed dataset to browse the gallery.</p>
-        </div>
-        <div class="google-gallery-counts" aria-live="polite">
-          <span><strong id="googleGalleryTotal">0</strong> media</span>
-          <span><strong id="googleGalleryMapped">0</strong> mapped</span>
-        </div>
-      </div>
-      <div class="google-gallery-toolbar">
-        <label><span>Search</span><input id="googlePhotoSearch" type="search" placeholder="Place or title"></label>
-        <label><span>Media</span><select id="googleMediaTypeFilter"><option value="all">Photos and videos</option><option value="photo">Photos</option><option value="video">Videos</option></select></label>
-        <label><span>Location</span><select id="googlePhotoLocationFilter"><option value="all">All media</option><option value="mapped">Mapped</option><option value="gallery">Gallery only</option></select></label>
-      </div>
-      <div class="google-photo-grid" id="googlePhotoGrid"></div>
-      <button class="panel-action google-gallery-more" id="googlePhotoLoadMore" type="button" hidden>Show more photos</button>
-    </section>
-
-    <section class="selection-sheet" id="selectionSheet" aria-live="polite" hidden>
-      <button class="sheet-close" id="closeSelection" type="button" aria-label="Close cell details">x</button>
-      <p class="panel-label">Selected point</p>
-      <div class="coordinate" id="selectedCoordinate">41.90280, 12.49640</div>
-      <div class="cell-readout">
-        <div><span class="line-key l17-key"></span><span><small>L17 cell</small><strong id="selectedL17">F1 - L17</strong><code id="tokenL17">token</code></span></div>
-        <div><span class="line-key l14-key"></span><span><small>L14 parent</small><strong id="selectedL14">F1 - L14</strong><code id="tokenL14">token</code></span></div>
-      </div>
-      <button class="copy-button" id="copyView" type="button">Copy map link</button>
-    </section>
-
-    <section class="status-bar" aria-label="Map status">
-      <div class="status-main">
-        <span class="status-icon" aria-hidden="true"></span>
-        <span><strong>Cell overlay</strong><small id="mapStatus">Move or zoom to inspect the grid</small></span>
-      </div>
-      <div class="status-legend" aria-label="Cell legend">
-        <span><i class="l14-dot"></i>L14 <b id="l14Count">0</b></span>
-        <span><i class="l17-dot"></i>L17 <b id="l17Count">0</b></span>
-        <span><i class="poi-dot"></i>POI <b id="poiCount">0</b></span>
-      </div>
-      <button id="infoButton" class="info-button" type="button" aria-label="About this map">i</button>
-    </section>
-
-    <section class="info-sheet" id="infoSheet" hidden>
-      <button class="sheet-close" id="closeInfo" type="button" aria-label="Close information">x</button>
-      <p class="panel-label">About this layer</p>
-      <h2>S2 geometry with contribution and panorama layers.</h2>
-      <p>The boundaries are calculated locally from the S2 quadratic cube projection. The map loads static exports without requesting private Wayfarer or Google account services from the browser.</p>
-      <p>Wayspot nominations use the primary and support photos. Accepted photo contributions use only Your Image Submission. Images flagged during privacy review are excluded from the published dataset.</p>
-      <p>Street View 360 points are account-owned public panoramas. Their thumbnails and public Google Maps links come from a local Street View Publish API export.</p>
-      <p>Reviewed Google Maps photos and videos load only on request. Each media item keeps its public Google Place ID. Verified place pins appear on the map, while unresolved places remain available in the gallery without invented coordinates.</p>
-      <p>Only Street View 360 loads at startup. The larger Wayfarer and Google media datasets are downloaded only when you request them.</p>
-      <p>L17 is drawn from zoom 16 and L14 from zoom 12 to keep mobile interaction fast.</p>
-      <div class="source-links"><a href="https://s2geometry.io/" target="_blank" rel="noopener">S2 Geometry</a><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue</a></div>
-    </section>
-
-    <div class="loading-indicator" id="loadingIndicator" role="status"><span></span>Calculating visible cells</div>
-  </main>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="s2geometry.js"></script>
-  <script src="map.js"></script>
+<main>
+<div class="top"><a href="../">Frattali</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="false">EN</button><button type="button" data-language="it" aria-pressed="true">IT</button></div></div>
+<h1>Celle S2 sulla mappa</h1>
+<p>Le celle S2 sono la <a href="globe_levels.html">sfera divisa in quattro, e poi ancora in quattro</a>, vista da vicino. Le linee rosse sono celle di livello 14, quelle blu di livello 17: in ognuna delle prime ne stanno 64 delle seconde.</p>
+<div class="print map" id="map" aria-label="Mappa con le celle S2"></div>
+<p><span id="mapStatus"></span> <span id="pointStatus"></span></p>
+<div class="knobs">
+<label><input id="showL14" type="checkbox" checked>Livello 14</label><label><input id="showL17" type="checkbox" checked>Livello 17</label>
+<label>Linee <input id="gridOpacity" type="range" min="25" max="100" value="90"></label>
+<label>Mappa <select id="basemap"><option value="street">Strade</option><option value="satellite">Satellite</option></select></label>
+<button id="locate" type="button">Dove sono</button><button id="goHome" type="button">Torna a Roma</button>
+</div>
+<h2>Punto scelto</h2>
+<p>Tocca la mappa per sceglierne un altro.</p>
+<p>Coordinate <output id="selectedPoint"></output></p>
+<p>Cella di livello 14: <output id="cellL14"></output></p>
+<p>Cella di livello 17: <output id="cellL17"></output></p>
+<p><button class="link" id="copyView" type="button">Copia il link a questo punto</button></p>
+<h2>Luoghi e fotografie</h2>
+<p>Panorami, foto e luoghi che ho aggiunto alle mappe pubbliche.</p>
+<div class="knobs">
+<label><input id="showStreetView" type="checkbox" checked><span class="sign streetview"></span>Panorami a 360°</label><label><input id="showWayspots" type="checkbox"><span class="sign wayspot"></span>Luoghi proposti</label><label><input id="showPhotos" type="checkbox"><span class="sign photo"></span>Foto di luoghi</label><label><input id="showGooglePhotos" type="checkbox"><span class="sign google"></span>Foto su Google Maps</label><label><input id="showGoogleVideos" type="checkbox"><span class="sign video"></span>Video su Google Maps</label>
+<button id="fitPoints" type="button" disabled>Mostrali tutti</button>
+</div>
+<details class="fold" id="gallery"><summary>Tutte le foto e i video su Google Maps</summary>
+<div class="knobs">
+<label>Cerca <input id="gallerySearch" type="search" placeholder="Luogo"></label>
+<label>Tipo <select id="galleryMedia"><option value="all">Foto e video</option><option value="photo">Foto</option><option value="video">Video</option></select></label>
+<label>Posizione <select id="galleryPlace"><option value="all">Qualsiasi</option><option value="mapped">Sulla mappa</option><option value="gallery">Senza un punto preciso</option></select></label>
+</div>
+<p id="galleryStatus">Carico le foto…</p>
+<div id="galleryGrid"></div>
+<p><button class="link" id="galleryMore" type="button" hidden>Mostrane altre</button></p>
+</details>
+<footer>
+<p class="turn"><a href="globe_levels.html">← Sfera divisa in celle</a><span></span></p>
+</footer>
+</main>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Frattali":"Fractals","Celle S2 sulla mappa":"S2 cells on the map","Le celle S2 sono la":"The S2 cells are the","sfera divisa in quattro, e poi ancora in quattro":"sphere split into four, and into four again",", vista da vicino. Le linee rosse sono celle di livello 14, quelle blu di livello 17: in ognuna delle prime ne stanno 64 delle seconde.":", seen up close. The red lines are cells of level 14, the blue ones of level 17: each of the first holds 64 of the second.","Mappa con le celle S2":"Map with the S2 cells","Livello 14":"Level 14","Livello 17":"Level 17","Linee":"Lines","Mappa":"Map","Strade":"Streets","Dove sono":"Where I am","Torna a Roma":"Back to Rome","Punto scelto":"Chosen point","Tocca la mappa per sceglierne un altro.":"Tap the map to choose another.","Coordinate":"Coordinates","Cella di livello 14:":"Level 14 cell:","Cella di livello 17:":"Level 17 cell:","Copia il link a questo punto":"Copy the link to this point","Luoghi e fotografie":"Places and photographs","Panorami, foto e luoghi che ho aggiunto alle mappe pubbliche.":"Panoramas, photos and places I added to public maps.","Panorami a 360°":"360° panoramas","Luoghi proposti":"Places proposed","Foto di luoghi":"Photos of places","Foto su Google Maps":"Photos on Google Maps","Video su Google Maps":"Videos on Google Maps","Mostrali tutti":"Show them all","Tutte le foto e i video su Google Maps":"All the photos and videos on Google Maps","Cerca":"Search","Luogo":"Place","Tipo":"Kind","Foto e video":"Photos and videos","Foto":"Photos","Video":"Videos","Posizione":"Position","Qualsiasi":"Any","Sulla mappa":"On the map","Senza un punto preciso":"Without an exact point","Carico le foto…":"Loading the photos…","Mostrane altre":"Show more","← Sfera divisa in celle":"← Sphere divided into cells"},"attrs":{},"title":{"it":"Celle S2 sulla mappa","en":"S2 cells on the map"}}</script>
+<script id="cp-i18n-runtime" src="../../../paper.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="s2geometry.js"></script>
+<script src="map.js"></script>
 </body>
 </html>

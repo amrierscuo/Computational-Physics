@@ -21,6 +21,7 @@ MARK = re.compile(r'(<script id="topics" type="application/json">)(.*?)(</script
 # Physics I and the matter notes are images: their titles are written here.
 PHYSICS_1 = [
     (1, "Vectors, kinematics, dynamics", "Vettori, cinematica, dinamica"),
+    (39, "Units and dimensions", "Unità di misura e dimensioni"),
     (57, "Work and energy", "Lavoro ed energia"),
     (76, "Momentum, collisions and rotations", "Quantità di moto, urti e rotazioni"),
     (97, "Angular momentum of rigid bodies", "Momento angolare dei corpi rigidi"),
@@ -71,17 +72,18 @@ OTHER = [
     ("fc", "Three bodies: an animated gravitational system", "Tre corpi: un sistema gravitazionale animato", "Args/Phy/FC/index.html"),
     ("fc", "Heat equation with finite differences", "Equazione del calore con differenze finite", "Args/Phy/FC/index.html"),
     ("l96", "Lorenz-96 and neural networks: chaos and machine learning", "Lorenz-96 e reti neurali: caos e apprendimento automatico", "Args/Phy/Lorenz96/index.html"),
-    ("l96", "3D showroom", "Vetrina 3D", "Args/Phy/Lorenz96/showroom/index.html"),
+    ("l96", "Lorenz-96 room in 3D", "La sala 3D di Lorenz-96", "Args/Phy/Lorenz96/showroom/index.html"),
     ("rel", "Lorentz transformations, Michelson-Morley, relativistic dynamics", "Trasformazioni di Lorentz, Michelson-Morley, dinamica relativistica", "Args/Phy/Relativity/index.html"),
-    ("sm", "Formula sheet 1: theory", "Formulario 1: teoria", "Args/Phy/Struttura/formulary/Formulario1_V7.1.html"),
-    ("sm", "Formula sheet 2: exercises, constants and units", "Formulario 2: esercizi, costanti e unità", "Args/Phy/Struttura/formulary/Formulario2_V7.1.html"),
+    ("sm", "Formula sheet: theory", "Formulario: la teoria", "Args/Phy/Struttura/formulary/Formulario1_V7.1.html"),
+    ("sm", "Formula sheet: exercises, constants and units", "Formulario: esercizi, costanti e unità", "Args/Phy/Struttura/formulary/Formulario2_V7.1.html"),
+    ("sm", "Syllabus, with Wikipedia articles", "Programma, con le voci di Wikipedia", "Args/Phy/Struttura/formulary/Struttura_WikiMap.html"),
     ("math", "Mandelbrot set", "Insieme di Mandelbrot", "Args/Math/Fractals/mandelbrot.html"),
     ("math", "Sphere divided into cells", "Sfera divisa in celle", "Args/Math/Fractals/S2cells/globe_levels.html"),
     ("math", "S2 cells on the map", "Celle S2 sulla mappa", "Args/Math/Fractals/S2cells/map.html"),
     ("math", "Square roots of prime numbers", "Radici quadrate dei numeri primi", "Args/Math/Prime-Root-Lab/index.html"),
-    ("math", "Prime roots: charts and geometry", "Radici dei primi: grafici e geometria", "Args/Math/Prime-Root-Lab/geometry.html"),
-    ("math", "Gravitational waves: a 2D analogy", "Onde gravitazionali: un'analogia in 2D", "Args/Math/Prime-Root-Lab/gw.html"),
-    ("math", "Finding a gravitational-wave signal in noise", "Trovare un segnale di onde gravitazionali nel rumore", "Args/Math/Prime-Root-Lab/search.html"),
+    ("math", "The last digit of prime numbers", "L'ultima cifra dei numeri primi", "Args/Math/Prime-Root-Lab/geometry.html"),
+    ("math", "A wave drawn with prime numbers", "Un'onda disegnata con i numeri primi", "Args/Math/Prime-Root-Lab/gw.html"),
+    ("math", "Finding a gravitational wave in the noise", "Cercare un'onda gravitazionale nel rumore", "Args/Math/Prime-Root-Lab/search.html"),
 ]
 SPECIAL = {  # titles that need plainer words
     "set-7-new-multivista": ("Set 7, new version - Infinite well: probability in an interval, superposition of three states", "Set 7, versione nuova - Buca infinita: probabilità in un intervallo, sovrapposizione di tre stati"),
@@ -89,7 +91,7 @@ SPECIAL = {  # titles that need plainer words
     "p171": ("Geometric series and its form with sines", "Serie geometrica e forma in seni"),
     "p172": ("Observed field and resultant amplitude of many slits", "Campo osservato e ampiezza risultante di molte fenditure"),
 }
-SIGNS = [(r"\tfrac12", "1/2"), (r"\mathbf{E}\perp\mathbf{B}\perp\mathbf{k}", "E ⊥ B ⊥ k"), (r"\theta", "θ"), (r"\alpha", "α"),
+SIGNS = [(r"\tfrac12", "1/2"), (r"\mathbf{E}\perp\mathbf{B}\perp\mathbf{k}", "E ⊥ B ⊥ k"), (r"\nabla\cdot\mathbf{B}", "∇·B"), (r"\mathbf{E}", "E"), (r"\mathbf{B}", "B"), (r"\theta", "θ"), (r"\alpha", "α"),
          (r"\langle", "⟨"), (r"\rangle", "⟩"), ("^2", "²"), ("^3", "³"), ("L_+", "L₊"), ("L_-", "L₋"), ("L_x", "Lx"),
          ("L_y", "Ly"), ("L_z", "Lz"), ("S_x", "Sx"), ("S_y", "Sy"), (r"\(", ""), (r"\)", "")]
 
@@ -132,11 +134,11 @@ def quantum(folder, kind):
 def physics_2():
     page = read("Args/Phy/PhII/index.html")
     words = dictionary(page)["texts"]
-    for name, title in re.findall(r'<(?:section|article)[^>]*id="(p\d+)"[^>]*>.*?<h2[^>]*>(.*?)</h2>', page, re.S):
+    for name, title in re.findall(r'<section id="(p\d+)">\s*<h2><span class="no">\d+</span> (.*?)</h2>', page):
         it = clean(title)
         if name == "p001":
             continue
-        en, it = SPECIAL.get(name) or (re.sub(r"^Page \S+ - ", "", words[it]), re.sub(r"^Pagina \S+ - ", "", it))
+        en, it = SPECIAL.get(name) or (words.get(it, it), it)
         yield ["ph2", plain(en), plain(it), f"Args/Phy/PhII/index.html#{name}"]
 
 
