@@ -1,11 +1,11 @@
 (() => {
   "use strict";
 
-  const say = (en, it) => window.CP_LANGUAGE === "it" ? it : en;
   const canvas = document.getElementById("sphereCanvas");
   const panel = document.getElementById("spherePanel");
   const context = canvas.getContext("2d");
   const faceNames = ["+X", "-X", "+Y", "-Y", "+Z", "-Z"];
+  const faceColors = ["#6fffe9", "#55c9ba", "#d8ff78", "#ff8066", "#b09cff", "#72a8ff"];
   const earthRadiusKm = 6371.0088;
   const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -138,24 +138,24 @@
     }
     if (!started) return;
     context.closePath();
-    context.fillStyle = "rgba(140,29,22,0.16)";
+    context.fillStyle = "rgba(216,255,120,0.28)";
     context.fill();
-    context.strokeStyle = "#8c1d16";
-    context.lineWidth = 2 * view.dpr;
+    context.strokeStyle = "#efffbf";
+    context.lineWidth = 2.4 * view.dpr;
+    context.shadowColor = "rgba(216,255,120,0.65)";
+    context.shadowBlur = 10 * view.dpr;
     context.stroke();
+    context.shadowBlur = 0;
   }
 
   function drawFaceLabels(view) {
-    context.font = `italic ${18 * view.dpr}px "Times New Roman", Times, serif`;
+    context.font = `${Math.max(10, 11 * view.dpr)}px ui-monospace, SFMono-Regular, Consolas, monospace`;
     context.textAlign = "center";
     context.textBaseline = "middle";
     for (let face = 0; face < 6; face += 1) {
       const center = project(facePoint(face, 0, 0), view);
       if (center.z < 0.22) continue;
-      context.lineWidth = 6 * view.dpr;
-      context.strokeStyle = "#fffefa";
-      context.strokeText(faceNames[face], center.x, center.y);
-      context.fillStyle = "#18235f";
+      context.fillStyle = "rgba(235,247,243,0.7)";
       context.fillText(faceNames[face], center.x, center.y);
     }
   }
@@ -164,6 +164,15 @@
     const view = metrics();
     context.clearRect(0, 0, view.width, view.height);
 
+    const background = context.createRadialGradient(view.cx - view.radius * 0.34, view.cy - view.radius * 0.38, 0, view.cx, view.cy, view.radius * 1.25);
+    background.addColorStop(0, "#254b43");
+    background.addColorStop(0.48, "#10231f");
+    background.addColorStop(1, "#020706");
+    context.fillStyle = background;
+    context.beginPath();
+    context.arc(view.cx, view.cy, view.radius, 0, Math.PI * 2);
+    context.fill();
+
     const subdivisions = 2 ** state.level;
     const samples = state.level <= 3 ? 34 : state.level <= 5 ? 24 : 16;
     for (let face = 0; face < 6; face += 1) {
@@ -171,15 +180,15 @@
         for (let line = 0; line <= subdivisions; line += 1) {
           const fixed = -1 + line * 2 / subdivisions;
           const boundary = line === 0 || line === subdivisions;
-          const alpha = boundary ? 0.95 : state.level > 5 ? 0.3 : 0.55;
-          traceGridLine(face, fixed, axis, view, `rgba(24,35,95,${alpha})`, (boundary ? 1.45 : 0.75) * view.dpr, samples);
+          const alpha = boundary ? 0.77 : state.level > 5 ? 0.25 : 0.4;
+          traceGridLine(face, fixed, axis, view, `${faceColors[face]}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`, (boundary ? 1.45 : 0.75) * view.dpr, samples);
         }
       }
     }
 
     drawSelection(view);
     drawFaceLabels(view);
-    context.strokeStyle = "#18235f";
+    context.strokeStyle = "rgba(226,255,247,0.42)";
     context.lineWidth = 1.2 * view.dpr;
     context.beginPath();
     context.arc(view.cx, view.cy, view.radius, 0, Math.PI * 2);
@@ -241,11 +250,12 @@
     elements.globeSize.value = String(Math.round(state.size * 100));
     elements.sizeValue.textContent = `${Math.round(state.size * 100)}%`;
     elements.cellCount.textContent = total.toLocaleString();
-    elements.meanArea.textContent = meanArea >= 1e6 ? `${(meanArea / 1e6).toFixed(2)} ${say("million", "milioni di")} km²` : `${Math.round(meanArea).toLocaleString()} km²`;
+    elements.meanArea.textContent = meanArea >= 1e6 ? `${(meanArea / 1e6).toFixed(2)}M km2` : `${Math.round(meanArea).toLocaleString()} km2`;
     elements.faceValue.textContent = faceNames[state.selected.face];
     elements.cellAddress.textContent = `L${state.level} / ${state.selected.i} / ${state.selected.j}`;
-    elements.hoverCell.textContent = `6 × 4${[..."⁰¹²³⁴⁵⁶⁷"][state.level]} = ${total.toLocaleString()} ${say("cells", "celle")}`;
-    elements.spinToggle.textContent = state.spinning ? say("Stop", "Ferma") : say("Spin", "Fai girare");
+    elements.hoverCell.textContent = `6 faces x 4^${state.level} = ${total.toLocaleString()} cells`;
+    elements.spinToggle.textContent = state.spinning ? "Pause rotation" : "Resume rotation";
+    elements.spinToggle.classList.toggle("is-active", state.spinning);
   }
 
   function setLevel(level) {
@@ -264,6 +274,8 @@
 
   elements.level.addEventListener("input", () => setLevel(Number(elements.level.value)));
   elements.globeSize.addEventListener("input", () => setSize(Number(elements.globeSize.value) / 100));
+  document.getElementById("subdivideCell").addEventListener("click", () => setLevel(state.level + 1));
+  document.getElementById("parentCell").addEventListener("click", () => setLevel(state.level - 1));
   document.getElementById("levelUp").addEventListener("click", () => setLevel(state.level + 1));
   document.getElementById("levelDown").addEventListener("click", () => setLevel(state.level - 1));
   elements.spinToggle.addEventListener("click", () => {
@@ -280,11 +292,11 @@
     const value = `${faceNames[state.selected.face]} / L${state.level} / ${state.selected.i} / ${state.selected.j}`;
     try {
       await navigator.clipboard.writeText(value);
-      elements.copyCell.textContent = say("Copied", "Copiato");
+      elements.copyCell.textContent = "Cell address copied";
     } catch {
       elements.copyCell.textContent = value;
     }
-    setTimeout(() => { elements.copyCell.textContent = say("Copy the address", "Copia l'indirizzo"); }, 1800);
+    setTimeout(() => { elements.copyCell.textContent = "Copy cell address"; }, 1800);
   });
 
   function beginPointerGesture() {
@@ -341,7 +353,7 @@
   canvas.addEventListener("pointercancel", endPointer);
   canvas.addEventListener("pointerleave", () => {
     const total = 6 * 4 ** state.level;
-    elements.hoverCell.textContent = `6 × 4${[..."⁰¹²³⁴⁵⁶⁷"][state.level]} = ${total.toLocaleString()} ${say("cells", "celle")}`;
+    elements.hoverCell.textContent = `6 faces x 4^${state.level} = ${total.toLocaleString()} cells`;
   });
   canvas.addEventListener("wheel", event => {
     event.preventDefault();

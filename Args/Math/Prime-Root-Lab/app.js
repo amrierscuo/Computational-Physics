@@ -1,10 +1,112 @@
 'use strict';
 
-const say = (en, it) => window.CP_LANGUAGE === 'it' ? it : en;
-const $ = (id) => document.getElementById(id);
 const MIN_DECIMALS = 3;
+const INITIAL_RECORD_LIMIT = 1000;
+const RECORDS_PER_FRAME = 500;
 
-// --- the calculation ---------------------------------------------------
+const state = {
+  records: [],
+  index: 0,
+  dirty: false,
+  loading: false,
+  timestampGroups: new Map(),
+  timestampGroupCount: 0,
+  sourceName: 'computed archive',
+  archive: null,
+  groupIndex: 0,
+  totalRecords: 0,
+  archiveComplete: false
+};
+
+const elements = {
+  loadingScreen: document.getElementById('loadingScreen'),
+  loadingProgress: document.getElementById('loadingProgress'),
+  loadingBar: document.getElementById('loadingBar'),
+  loadingPercent: document.getElementById('loadingPercent'),
+  loadingText: document.getElementById('loadingText'),
+  versionList: document.getElementById('versionList'),
+  recordCount: document.getElementById('recordCount'),
+  recordJump: document.getElementById('recordJump'),
+  jumpButton: document.getElementById('jumpButton'),
+  listWindow: document.getElementById('listWindow'),
+  archiveCoverage: document.getElementById('archiveCoverage'),
+  archiveCount: document.getElementById('archiveCount'),
+  coverageBar: document.getElementById('coverageBar'),
+  blockPercent: document.getElementById('blockPercent'),
+  blockPercentValue: document.getElementById('blockPercentValue'),
+  loadBlockButton: document.getElementById('loadBlockButton'),
+  loadAllButton: document.getElementById('loadAllButton'),
+  loadHint: document.getElementById('loadHint'),
+  archiveBrowser: document.getElementById('archiveBrowser'),
+  methodDetails: document.getElementById('methodDetails'),
+  fileMenu: document.getElementById('fileMenu'),
+  versionLabel: document.getElementById('versionLabel'),
+  sourceStatus: document.getElementById('sourceStatus'),
+  primeValue: document.getElementById('primeValue'),
+  approximationValue: document.getElementById('approximationValue'),
+  statusChip: document.getElementById('statusChip'),
+  timestampValue: document.getElementById('timestampValue'),
+  timestampGroup: document.getElementById('timestampGroup'),
+  decimalCount: document.getElementById('decimalCount'),
+  errorValue: document.getElementById('errorValue'),
+  boundsValue: document.getElementById('boundsValue'),
+  nextDigitValue: document.getElementById('nextDigitValue'),
+  dirtyState: document.getElementById('dirtyState'),
+  formulaSteps: document.getElementById('formulaSteps'),
+  stopSummary: document.getElementById('stopSummary'),
+  stopTrace: document.getElementById('stopTrace'),
+  fileInput: document.getElementById('fileInput'),
+  exportButton: document.getElementById('exportButton'),
+  exportIndexButton: document.getElementById('exportIndexButton'),
+  previousButton: document.getElementById('previousButton'),
+  nextButton: document.getElementById('nextButton'),
+  generateButton: document.getElementById('generateButton'),
+  emptyTemplate: document.getElementById('emptyTemplate')
+};
+
+function updateLoadingProgress(percent, text) {
+  const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
+  elements.loadingScreen.hidden = false;
+  elements.loadingScreen.classList.remove('complete');
+  elements.loadingBar.style.width = `${safePercent}%`;
+  elements.loadingPercent.textContent = `${Math.round(safePercent)}%`;
+  elements.loadingProgress.setAttribute('aria-valuenow', String(Math.round(safePercent)));
+  elements.loadingText.textContent = text;
+}
+
+function finishLoading() {
+  updateLoadingProgress(100, 'Archive ready.');
+  window.setTimeout(() => elements.loadingScreen.classList.add('complete'), 180);
+}
+
+function cancelLoading(message) {
+  elements.loadingText.textContent = message;
+  elements.loadingScreen.classList.add('complete');
+}
+
+function getArchivePercent() {
+  if (state.archiveComplete) return 100;
+  return state.totalRecords ? Math.min(100, state.records.length / state.totalRecords * 100) : 0;
+}
+
+function updateArchiveControls() {
+  const percent = getArchivePercent();
+  const blockPercent = Number(elements.blockPercent.value);
+  const complete = state.archiveComplete;
+  const busy = state.loading;
+
+  elements.archiveCoverage.textContent = `${percent < 10 && !complete ? percent.toFixed(1) : Math.round(percent)}%`;
+  elements.archiveCount.textContent = `${state.records.length.toLocaleString('en-GB')} / ${state.totalRecords.toLocaleString('en-GB')}`;
+  elements.coverageBar.style.width = `${percent}%`;
+  elements.blockPercentValue.textContent = `${blockPercent}%`;
+  elements.loadBlockButton.textContent = complete ? 'Archive complete' : `Load next ${blockPercent}%`;
+  elements.loadBlockButton.disabled = busy || complete;
+  elements.loadAllButton.disabled = busy || complete;
+  elements.blockPercent.disabled = busy || complete;
+  elements.loadHint.textContent = complete
+    ? `${state.records.length} records loaded. Calculations and exports now use the complete archive.`
+    : `${state.records.length} records active. Browser, groups and metrics use only this loaded subset.`;
+}
 
 function isPrime(value) {
   if (value < 2) return false;
@@ -133,131 +235,426 @@ function buildRecord(prime, version, discoveredAt = new Date().toISOString()) {
   };
 }
 
-// --- the page ------------------------------------------------------------
-
-let archive = { primes: [], groups: [] }, current = 7;
-
-const formula = (text) => `\\(${text}\\)`;
-const mathReady = new Promise((resolve) => {
-  const wait = setInterval(() => {
-    if (window.MathJax && MathJax.startup && MathJax.startup.promise) { clearInterval(wait); MathJax.startup.promise.then(resolve); }
-  }, 50);
-});
-
-// A square worked out by hand: one line for every block of the second factor.
-function multiplication(step) {
-  const table = document.createElement('div');
-  table.className = 'sum';
-  const line = (left, right, name = '') => table.insertAdjacentHTML('beforeend', `<span class="${name}">${left}</span><span class="${name}">${right}</span>`);
-  step.blocks.forEach((block, k) => line(`${step.scaledInteger} × ${block}`, step.products[k]));
-  line(`${step.scaledInteger}²`, step.squareScaled, 'total');
-  return table;
-}
-
-function scientific(text) {
-  const [digits, power] = Number(text).toExponential(2).split('e');
-  return `${digits}\\cdot 10^{${Number(power)}}`;
-}
-
-let drawing = 0;
-async function show(prime) {
-  current = prime;
-  $('prime').value = prime;
-  const record = buildRecord(prime, 0), [low, high, last] = record.steps, { approximation, error } = record.metrics;
-  const turn = drawing += 1;
-  $('root').textContent = formula(`\\sqrt{${prime}}\\approx ${approximation}`);
-  $('integers').textContent = formula(`${record.bounds.integer[0]}^2<${prime}<${record.bounds.integer[1]}^2`);
-  $('under').textContent = formula(`${low.value}^2=${low.square}<${prime}`);
-  $('over').textContent = formula(`${high.value}^2=${high.square}>${prime}`);
-  $('tenthWork').replaceChildren(multiplication(low), multiplication(high));
-  $('digits').replaceChildren(...record.stop.checks.map(({ value, next, decision }) => {
-    const item = document.createElement('li');
-    item.textContent = `${value}${say(': the next digit is ', ': la cifra dopo è ')}${next}, ${decision === 'stop' ? say('stop.', 'ci si ferma.') : say('go on.', 'si continua.')}`;
-    return item;
-  }));
-  $('lastWork').replaceChildren(multiplication(last));
-  $('check').textContent = formula(`${last.value}^2=${last.square}${last.relation}${prime}`);
-  $('error').textContent = formula(`\\sqrt{${prime}}-${approximation}\\approx ${scientific(error)}`);
-  const place = archive.primes.indexOf(prime);
-  $('place').textContent = place < 0
-    ? say('This prime is not in the archive: it was worked out now.', 'Questo primo non è nell\'archivio: è stato calcolato adesso.')
-    : `${say('This is prime number', 'Questo è il numero')} ${place + 1} ${say('of the archive, worked out on', 'dell\'archivio, calcolato il')} ${written(archive.groups.find((group) => group.lastVersion > place).timestamp)}.`;
-  history.replaceState(null, '', `#${prime}`);
-  await mathReady;
-  if (turn !== drawing) return;
-  const parts = ['root', 'integers', 'under', 'over', 'check', 'error'].map($);
-  MathJax.typesetClear(parts);
-  await MathJax.typesetPromise(parts);
-  squares();
-}
-
-function written(iso) {
-  return new Intl.DateTimeFormat(say('en-GB', 'it-IT'), { dateStyle: 'long', timeStyle: 'medium' }).format(new Date(iso));
-}
-
-function previousPrime(value) {
-  let candidate = value - 1;
-  while (candidate > 2 && !isPrime(candidate)) candidate -= 1;
-  return Math.max(2, candidate);
-}
-
-$('prime').addEventListener('change', () => {
-  const typed = Math.min(1e9, Math.max(2, Math.floor(Number($('prime').value)) || current)), prime = isPrime(typed) ? typed : nextPrime(typed);
-  $('note').textContent = prime === typed ? '' : `${typed} ${say('is not prime: the next prime is', 'non è primo: il primo successivo è')} ${prime}.`;
-  show(prime);
-});
-$('before').addEventListener('click', () => { $('note').textContent = ''; show(previousPrime(current)); });
-$('after').addEventListener('click', () => { $('note').textContent = ''; show(nextPrime(current)); });
-
-// --- the archive -----------------------------------------------------------
-
-function describeArchive() {
-  const { primes } = archive;
-  $('count').textContent = `${primes.length.toLocaleString(say('en-GB', 'it-IT'))} ${say('primes, from', 'primi, da')} ${primes[0]} ${say('to', 'a')} ${primes.at(-1)}.`;
-}
-
-function download(text, name) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
-$('saveAll').addEventListener('click', async () => {
-  const button = $('saveAll'), label = button.textContent, lines = [], { primes, groups } = archive;
-  button.disabled = true;
-  let group = 0;
-  for (let k = 0; k < primes.length; k += 1) {
-    while (groups[group].lastVersion <= k) group += 1;
-    lines.push(JSON.stringify(buildRecord(primes[k], k + 1, groups[group].timestamp)));
-    if (k % 500 === 0) {
-      button.textContent = `${say('Working out', 'Calcolo')} ${Math.round(k / primes.length * 100)}%`;
-      await new Promise(requestAnimationFrame);
+function parseArchive(text) {
+  const records = [];
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (!line || line.startsWith('#')) continue;
+    try {
+      records.push(JSON.parse(line));
+    } catch (error) {
+      throw new Error(`Line ${index + 1} is not valid: ${error.message}`);
     }
   }
-  download(`# Prime Root Lab NDJSON v1\n# One JSON record per line. Formulas, steps, metrics and timestamps are persistent.\n${lines.join('\n')}\n`, 'prime-roots.txt');
-  button.textContent = label;
-  button.disabled = false;
+
+  if (!records.length) throw new Error('The file contains no records.');
+  records.sort((a, b) => a.version - b.version);
+  return records;
+}
+
+function allowPaint() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+function resetComputedArchive(archive) {
+  state.archive = archive;
+  state.records = [];
+  state.index = 0;
+  state.dirty = false;
+  state.loading = true;
+  state.timestampGroups = new Map();
+  state.timestampGroupCount = 0;
+  state.sourceName = 'computed archive';
+  state.groupIndex = 0;
+  state.totalRecords = archive.primes.length;
+  state.archiveComplete = false;
+  updateArchiveControls();
+}
+
+function timestampOf(version) {
+  const { groups } = state.archive;
+  while (groups[state.groupIndex].lastVersion < version) state.groupIndex += 1;
+  return groups[state.groupIndex].timestamp;
+}
+
+async function computeRecordsTo(target, onProgress) {
+  const { primes } = state.archive;
+  const end = Math.min(target, primes.length);
+  while (state.records.length < end) {
+    const frameEnd = Math.min(end, state.records.length + RECORDS_PER_FRAME);
+    while (state.records.length < frameEnd) {
+      const version = state.records.length + 1;
+      state.records.push(buildRecord(primes[version - 1], version, timestampOf(version)));
+    }
+    updateArchiveControls();
+    onProgress();
+    await allowPaint();
+  }
+  state.archiveComplete = state.records.length === primes.length;
+}
+
+async function loadArchiveTo(targetRecords, label) {
+  if (state.loading || state.archiveComplete) return;
+  state.loading = true;
+  updateArchiveControls();
+  elements.sourceStatus.textContent = label;
+  elements.generateButton.disabled = true;
+  elements.exportButton.disabled = true;
+  elements.exportIndexButton.disabled = true;
+
+  try {
+    await computeRecordsTo(targetRecords, () => {
+      elements.recordCount.textContent = `${state.records.length} loaded`;
+    });
+
+    buildTimestampGroups();
+    state.index = Math.min(state.index, Math.max(0, state.records.length - 1));
+    state.loading = false;
+    elements.sourceStatus.textContent = state.archiveComplete
+      ? `${state.sourceName} | complete archive | ${state.records.length} formulas`
+      : `${state.sourceName} | ${getArchivePercent().toFixed(1)}% | ${state.records.length} formulas loaded`;
+    render();
+    updateArchiveControls();
+  } catch (error) {
+    state.loading = false;
+    elements.sourceStatus.textContent = `Block loading error: ${error.message}`;
+    updateArchiveControls();
+    render();
+  }
+}
+
+function serializeArchive() {
+  const header = '# Prime Root Lab NDJSON v1\n# One JSON record per line. Formulas, steps, metrics and timestamps are persistent.\n';
+  return header + state.records.map((record) => JSON.stringify(record)).join('\n') + '\n';
+}
+
+function serializeTimestampIndex() {
+  const header = '# Prime Root Lab timestamp groups NDJSON v1\n# One record per distinct real timestamp.\n';
+  const groups = new Map();
+  for (const { discoveredAt: timestamp, version, prime } of state.records) {
+    const group = groups.get(timestamp);
+    if (group) Object.assign(group, { count: group.count + 1, lastVersion: version, lastPrime: prime });
+    else groups.set(timestamp, { schema: 1, timestamp, count: 1, firstVersion: version, lastVersion: version, firstPrime: prime, lastPrime: prime });
+  }
+  return header + [...groups.values()].map((group) => JSON.stringify(group)).join('\n') + '\n';
+}
+
+function downloadText(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function buildTimestampGroups() {
+  const groups = new Map();
+  for (const record of state.records) {
+    const timestamp = record.discoveredAt;
+    if (!groups.has(timestamp)) {
+      groups.set(timestamp, { index: groups.size + 1, count: 0 });
+    }
+    groups.get(timestamp).count += 1;
+  }
+  state.timestampGroups = groups;
+  state.timestampGroupCount = groups.size;
+}
+
+function formatTimestamp(iso) {
+  if (!iso) return 'no timestamp';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'invalid timestamp';
+  return new Intl.DateTimeFormat('it-IT', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    fractionalSecondDigits: 3, hour12: false
+  }).format(date);
+}
+
+function appendText(parent, text, className) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  if (className) span.className = className;
+  parent.append(span);
+}
+
+function renderFormulaStep(step, prime, index, total) {
+  const article = document.createElement('article');
+  article.className = 'formula-step';
+
+  const label = document.createElement('div');
+  label.className = 'step-label';
+  const role = index === total - 1 ? 'FINAL CANDIDATE' : index === 0 ? 'LOWER BOUND' : 'UPPER BOUND';
+  label.append(Object.assign(document.createElement('span'), { textContent: `M${index + 2}` }));
+  label.append(Object.assign(document.createElement('span'), { textContent: role }));
+
+  const scroll = document.createElement('div');
+  scroll.className = 'formula-scroll';
+  const formula = document.createElement('code');
+  formula.className = 'formula';
+  const scale = step.decimals ? `10^${step.decimals * 2}` : '1';
+
+  appendText(formula, `${step.value}^2 = ${step.scaledInteger} x `);
+  appendText(formula, `(${step.blocks.join(' + ')})`, 'decomposition');
+  appendText(formula, ` / ${scale} = `, 'division');
+  appendText(formula, `[${step.products.join(' + ')}]`, 'products');
+  appendText(formula, ` / ${scale} = `, 'division');
+  appendText(formula, `${step.square} ${step.relation} ${prime}`, 'comparison');
+
+  scroll.append(formula);
+  article.append(label, scroll);
+  return article;
+}
+
+function renderVersionList() {
+  elements.versionList.replaceChildren();
+  const windowSize = window.matchMedia('(max-width: 850px)').matches ? 12 : 24;
+  const halfWindow = Math.floor(windowSize / 2);
+  const start = Math.max(0, Math.min(state.index - halfWindow, state.records.length - windowSize));
+  const end = Math.min(state.records.length, start + windowSize);
+  const visibleRecords = state.records.slice(start, end);
+
+  visibleRecords.forEach((record, offset) => {
+    const index = start + offset;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `version-item${index === state.index ? ' active' : ''}`;
+    button.setAttribute('aria-current', index === state.index ? 'true' : 'false');
+
+    const version = document.createElement('span');
+    version.className = 'version';
+    version.textContent = `v${record.version}`;
+    const prime = document.createElement('span');
+    prime.className = 'prime';
+    prime.textContent = `p=${record.prime}`;
+    const date = document.createElement('span');
+    date.className = 'date';
+    date.textContent = record.discoveredAt ? new Date(record.discoveredAt).toLocaleDateString('en-GB') : 'never';
+    button.append(version, prime, date);
+    button.addEventListener('click', () => {
+      state.index = index;
+      render();
+    });
+    elements.versionList.append(button);
+  });
+  elements.recordCount.textContent = `${state.records.length} loaded`;
+  elements.listWindow.textContent = state.records.length
+    ? `showing ${start + 1}-${end} of ${state.records.length}`
+    : 'no records';
+}
+
+function jumpToRecord() {
+  const query = elements.recordJump.value.trim().toLowerCase();
+  if (!query) return;
+  const value = Number(query.replace(/[^0-9]/g, ''));
+  if (!Number.isInteger(value)) return;
+
+  let index = -1;
+  if (query.startsWith('v')) {
+    index = state.records.findIndex((record) => record.version === value);
+  } else if (query.startsWith('p')) {
+    index = state.records.findIndex((record) => record.prime === value);
+  } else {
+    index = state.records.findIndex((record) => record.prime === value);
+    if (index < 0) index = state.records.findIndex((record) => record.version === value);
+  }
+
+  if (index < 0) {
+    elements.sourceStatus.textContent = state.archiveComplete
+      ? `No record found for ${query}.`
+      : `${query} is not in the loaded subset. Load another archive block and try again.`;
+    return;
+  }
+  state.index = index;
+  elements.sourceStatus.textContent = `Record ${query} found in the archive.`;
+  render();
+}
+
+function renderStopTrace(record) {
+  elements.stopTrace.replaceChildren();
+  record.stop.checks.forEach((check) => {
+    const item = document.createElement('div');
+    item.className = `stop-step ${check.decision}`;
+    const value = document.createElement('strong');
+    value.textContent = check.value;
+    item.append(value, document.createTextNode(` | digit ${check.next} | ${check.decision === 'stop' ? 'stop' : 'continue'}`));
+    elements.stopTrace.append(item);
+  });
+  elements.stopSummary.textContent = `min ${record.stop.minimumDecimals} decimals | ${record.stop.checks.length} checks`;
+}
+
+function renderEmpty(message) {
+  elements.formulaSteps.replaceChildren(elements.emptyTemplate.content.cloneNode(true));
+  elements.formulaSteps.querySelector('span').textContent = message;
+  elements.stopTrace.replaceChildren();
+  elements.exportButton.disabled = true;
+  elements.exportIndexButton.disabled = true;
+  elements.previousButton.disabled = true;
+  elements.nextButton.disabled = true;
+}
+
+function render() {
+  renderVersionList();
+  const record = state.records[state.index];
+  if (!record) {
+    renderEmpty('Load a TXT archive to begin.');
+    return;
+  }
+
+  elements.exportButton.disabled = state.loading || !state.archiveComplete;
+  elements.exportIndexButton.disabled = state.loading || !state.archiveComplete;
+  elements.previousButton.disabled = state.records.length < 2;
+  elements.nextButton.disabled = state.records.length < 2;
+  elements.generateButton.disabled = state.loading || !state.archiveComplete;
+  elements.generateButton.textContent = state.archiveComplete ? 'Add next prime' : 'Load 100% to add';
+  elements.versionLabel.textContent = `V${record.version} | PRIME NUMBER ${record.prime}`;
+  elements.primeValue.textContent = record.prime;
+  elements.approximationValue.textContent = record.metrics.approximation;
+  elements.statusChip.textContent = record.status;
+  elements.timestampValue.textContent = formatTimestamp(record.discoveredAt);
+  elements.timestampValue.dateTime = record.discoveredAt || '';
+  const timestampGroup = state.timestampGroups.get(record.discoveredAt);
+  elements.timestampGroup.textContent = timestampGroup
+    ? `loaded group ${timestampGroup.index}/${state.timestampGroupCount} | ${timestampGroup.count} records at the same timestamp`
+    : 'grouping timestamps';
+  elements.decimalCount.textContent = record.metrics.decimals;
+  elements.errorValue.textContent = record.metrics.error;
+  elements.boundsValue.textContent = `${record.bounds.tenth[0]} < sqrt(${record.prime}) < ${record.bounds.tenth[1]}`;
+  elements.nextDigitValue.textContent = record.stop.nextDigit ?? 'end';
+  elements.dirtyState.textContent = state.dirty
+    ? 'changes to export'
+    : state.archiveComplete ? 'complete archive' : 'loaded subset';
+  elements.dirtyState.classList.toggle('dirty', state.dirty);
+
+  elements.formulaSteps.replaceChildren();
+  const integerStep = document.createElement('article');
+  integerStep.className = 'formula-step';
+  const integerLabel = document.createElement('div');
+  integerLabel.className = 'step-label';
+  integerLabel.innerHTML = '<span>M1</span><span>INTEGER BOUND</span>';
+  const integerScroll = document.createElement('div');
+  integerScroll.className = 'formula-scroll';
+  const integerFormula = document.createElement('code');
+  integerFormula.className = 'formula comparison';
+  integerFormula.textContent = `${record.bounds.integer[0]}^2 < ${record.prime} < ${record.bounds.integer[1]}^2`;
+  integerScroll.append(integerFormula);
+  integerStep.append(integerLabel, integerScroll);
+  elements.formulaSteps.append(integerStep);
+  record.steps.forEach((step, index) => {
+    elements.formulaSteps.append(renderFormulaStep(step, record.prime, index, record.steps.length));
+  });
+
+  renderStopTrace(record);
+}
+
+function loadText(text, sourceName) {
+  state.records = parseArchive(text);
+  state.index = 0;
+  state.dirty = false;
+  state.loading = false;
+  state.totalRecords = state.records.length;
+  state.archiveComplete = true;
+  buildTimestampGroups();
+  state.sourceName = sourceName;
+  elements.sourceStatus.textContent = `${sourceName} | ${state.records.length} formulas loaded`;
+  render();
+  updateArchiveControls();
+}
+
+async function loadDefaultArchive() {
+  try {
+    updateLoadingProgress(0, 'Reading the timestamp index...');
+    resetComputedArchive(await PrimeArchive.open());
+    elements.sourceStatus.textContent = 'Computing the first 1,000 formulas...';
+    await computeRecordsTo(INITIAL_RECORD_LIMIT, () => {
+      updateLoadingProgress(state.records.length / INITIAL_RECORD_LIMIT * 100, `${state.records.length} of ${INITIAL_RECORD_LIMIT} formulas`);
+    });
+
+    state.loading = false;
+    buildTimestampGroups();
+    elements.sourceStatus.textContent = state.archiveComplete
+      ? `${state.sourceName} | complete archive | ${state.records.length} formulas`
+      : `${state.sourceName} | initial subset | ${state.records.length} formulas`;
+    render();
+    updateArchiveControls();
+    finishLoading();
+  } catch (error) {
+    state.loading = false;
+    elements.sourceStatus.textContent = 'Automatic loading is unavailable. Select the TXT file.';
+    renderEmpty(error.message);
+    cancelLoading('Automatic loading is unavailable.');
+  }
+}
+
+elements.fileInput.addEventListener('change', async (event) => {
+  const [file] = event.target.files;
+  if (!file) return;
+  try {
+    loadText(await file.text(), file.name);
+  } catch (error) {
+    elements.sourceStatus.textContent = `Archive error: ${error.message}`;
+    renderEmpty(error.message);
+  } finally {
+    event.target.value = '';
+  }
 });
 
-$('saveDates').addEventListener('click', () => {
-  download(`# Prime Root Lab timestamp groups NDJSON v1\n# One record per distinct real timestamp.\n${archive.groups.map((group) => JSON.stringify(group)).join('\n')}\n`, 'timestamp-groups.txt');
+elements.exportButton.addEventListener('click', () => {
+  downloadText(serializeArchive(), 'prime-roots.txt');
+  elements.sourceStatus.textContent = 'Archive exported as prime-roots.txt.';
 });
 
-$('add').addEventListener('click', () => {
-  const prime = nextPrime(archive.primes.at(-1)), version = archive.primes.length + 1;
-  archive.primes.push(prime);
-  archive.groups.push({ schema: 1, timestamp: new Date().toISOString(), count: 1, firstVersion: version, lastVersion: version, firstPrime: prime, lastPrime: prime });
-  describeArchive();
-  show(prime);
+elements.exportIndexButton.addEventListener('click', () => {
+  downloadText(serializeTimestampIndex(), 'timestamp-groups.txt');
+  state.dirty = false;
+  elements.sourceStatus.textContent = 'Timestamp index exported. Replace data/timestamp-groups.txt to publish the new primes.';
+  render();
 });
 
-const asked = Number(location.hash.slice(1));
-show(Number.isInteger(asked) && asked <= 1e9 && isPrime(asked) ? asked : 7);
-PrimeArchive.open().then((opened) => {
-  archive = opened;
-  describeArchive();
-  show(current);
-  for (const id of ['saveAll', 'saveDates', 'add']) $(id).disabled = false;
-}).catch(() => { $('count').textContent = say('The archive could not load: the roots still work.', 'L\'archivio non si è caricato: le radici funzionano lo stesso.'); });
+elements.generateButton.addEventListener('click', () => {
+  if (!state.archiveComplete || state.loading) return;
+  const last = state.records.at(-1);
+  const prime = nextPrime(last ? last.prime : 5);
+  const version = last ? last.version + 1 : 1;
+  state.records.push(buildRecord(prime, version));
+  state.totalRecords = state.records.length;
+  state.index = state.records.length - 1;
+  state.dirty = true;
+  elements.sourceStatus.textContent = `p=${prime} added in memory. Export the timestamp index to save it.`;
+  render();
+  updateArchiveControls();
+});
+
+elements.previousButton.addEventListener('click', () => {
+  state.index = (state.index - 1 + state.records.length) % state.records.length;
+  render();
+});
+
+elements.nextButton.addEventListener('click', () => {
+  state.index = (state.index + 1) % state.records.length;
+  render();
+});
+
+elements.jumpButton.addEventListener('click', jumpToRecord);
+elements.recordJump.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') jumpToRecord();
+});
+
+elements.blockPercent.addEventListener('input', updateArchiveControls);
+elements.loadBlockButton.addEventListener('click', () => {
+  const block = Math.ceil(state.totalRecords * Number(elements.blockPercent.value) / 100);
+  loadArchiveTo(state.records.length + block, `Computing the next ${elements.blockPercent.value}% of the archive...`);
+});
+elements.loadAllButton.addEventListener('click', () => {
+  loadArchiveTo(state.totalRecords, 'Computing the complete archive...');
+});
+
+if (window.matchMedia('(max-width: 850px)').matches) {
+  elements.archiveBrowser.open = false;
+  elements.methodDetails.open = false;
+  elements.fileMenu.open = false;
+}
+
+loadDefaultArchive();

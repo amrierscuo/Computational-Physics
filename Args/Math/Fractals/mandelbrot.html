@@ -1,34 +1,96 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Insieme di Mandelbrot</title>
-<link rel="stylesheet" href="../../paper.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07100f">
+  <meta name="description" content="A responsive GPU Mandelbrot explorer with presets, touch controls and shareable coordinates.">
+  <title>Mandelbrot Explorer - Fractal Atlas</title>
+  <link rel="stylesheet" href="fractals.css">
+  <link rel="stylesheet" href="lab.css">
 </head>
-<body>
-<main>
-<div class="top"><a href="./">Frattali</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="false">EN</button><button type="button" data-language="it" aria-pressed="true">IT</button></div></div>
-<h1>Insieme di Mandelbrot</h1>
-<p>Ogni punto del disegno è un numero complesso \(c\). Si parte da \(z=0\) e si ripete \(z\to z^2+c\): se \(z\) resta limitato il punto è pieno d'inchiostro; altrimenti le linee contano dopo quanti passi scappa.</p>
-<div class="print" id="renderPanel"><canvas class="hold" id="fractalCanvas" aria-label="Insieme di Mandelbrot"></canvas></div>
-<p id="fallbackMessage" hidden>Questo browser non può disegnare con la scheda grafica (WebGL).</p>
-<p>Trascina per spostarti; rotella, due dita o doppio clic per ingrandire. <span id="pointerCoordinate"></span></p>
-<div class="knobs">
-<button id="zoomIn" type="button">Più vicino</button><button id="zoomOut" type="button">Più lontano</button><button id="autoDive" type="button">Entra</button><button id="resetView" type="button">Torna all'inizio</button><button id="copyLink" type="button">Copia il link a questa vista</button>
-<label>Luogo <select id="preset"><option value="overview">Tutto l'insieme</option><option value="seahorse">Valle dei cavallucci marini</option><option value="elephant">Valle degli elefanti</option><option value="spiral">Doppia spirale</option><option value="needle">Punta dell'ago</option></select></label>
-<label>Colori <select id="palette"><option value="ink">Inchiostro</option><option value="blue">Blu</option><option value="red">Rosso</option><option value="violet">Viola</option><option value="grey">Grigio</option></select></label>
-<label>Passi <input id="iterations" type="range" min="80" max="1000" step="20" value="320"> <output id="iterationValue">320</output></label>
-</div>
-<p>Ingrandimento <output id="zoomValue">1×</output>, larghezza <output id="spanValue">3.2</output>, centro <output id="realValue">-0.5</output>, <output id="imagValue">0</output></p>
-<p>La scheda grafica usa numeri a 32 bit: oltre un ingrandimento di circa 30 000 due punti vicini diventano lo stesso numero e il disegno si rompe in quadretti.</p>
-<footer>
-<p class="turn"><a href="./">← Frattali</a><a href="S2cells/globe_levels.html">Sfera divisa in celle →</a></p>
-</footer>
-</main>
-<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Frattali":"Fractals","Insieme di Mandelbrot":"Mandelbrot set","Ogni punto del disegno è un numero complesso \\(c\\). Si parte da \\(z=0\\) e si ripete \\(z\\to z^2+c\\): se \\(z\\) resta limitato il punto è pieno d'inchiostro; altrimenti le linee contano dopo quanti passi scappa.":"Every point of the drawing is a complex number \\(c\\). Start from \\(z=0\\) and repeat \\(z\\to z^2+c\\): if \\(z\\) stays bounded the point is filled with ink; otherwise the lines count how many steps it takes to escape.","Questo browser non può disegnare con la scheda grafica (WebGL).":"This browser cannot draw with the graphics card (WebGL).","Trascina per spostarti; rotella, due dita o doppio clic per ingrandire.":"Drag to move; use the wheel, two fingers or a double click to zoom.","Più vicino":"Closer","Più lontano":"Further","Entra":"Dive in","Torna all'inizio":"Back to the start","Copia il link a questa vista":"Copy the link to this view","Luogo":"Place","Tutto l'insieme":"The whole set","Valle dei cavallucci marini":"Seahorse valley","Valle degli elefanti":"Elephant valley","Doppia spirale":"Double spiral","Punta dell'ago":"Tip of the needle","Colori":"Colours","Inchiostro":"Ink","Blu":"Blue","Rosso":"Red","Viola":"Violet","Grigio":"Grey","Passi":"Steps","Ingrandimento":"Zoom",", larghezza":", width",", centro":", centre","La scheda grafica usa numeri a 32 bit: oltre un ingrandimento di circa 30 000 due punti vicini diventano lo stesso numero e il disegno si rompe in quadretti.":"The graphics card uses 32-bit numbers: beyond a zoom of about 30,000 two neighbouring points become the same number and the drawing breaks into blocks.","← Frattali":"← Fractals","Sfera divisa in celle →":"Sphere divided into cells →"},"attrs":{},"title":{"it":"Insieme di Mandelbrot","en":"Mandelbrot set"}}</script>
-<script id="cp-i18n-runtime" src="../../paper.js"></script>
-<script src="mandelbrot.js"></script>
-<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<body class="lab-page">
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Fractal Atlas home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Fractal Atlas</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="../../../index.html">Home</a>
+      <a href="./">Atlas</a>
+      <a aria-current="page" href="mandelbrot.html">Complex plane</a>
+      <a href="S2cells/globe_levels.html">Sphere cells</a>
+      <a href="S2cells/map.html">Field map</a>
+    </nav>
+  </header>
+
+  <main class="lab-workspace">
+    <aside class="control-panel" aria-label="Mandelbrot controls">
+      <p class="eyebrow">Lab 01 - escape time</p>
+      <h1>Mandelbrot explorer</h1>
+      <p class="panel-intro">Each pixel is a complex number <em>c</em>. Its color records how quickly the orbit of 0 escapes under <span class="formula">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c</span>.</p>
+
+      <section class="control-group" aria-labelledby="locationLabel">
+        <div class="group-label" id="locationLabel">Location</div>
+        <label class="field">
+          <span class="field-label">Boundary preset</span>
+          <select id="preset">
+            <option value="overview">Full set</option>
+            <option value="seahorse">Seahorse valley</option>
+            <option value="elephant">Elephant valley</option>
+            <option value="spiral">Double spiral</option>
+            <option value="needle">Needle point</option>
+          </select>
+        </label>
+        <div class="segmented field">
+          <button class="lab-button primary" id="autoDive" type="button">Start auto dive</button>
+          <button class="lab-button" id="resetView" type="button">Reset view</button>
+        </div>
+      </section>
+
+      <section class="control-group" aria-labelledby="renderLabel">
+        <div class="group-label" id="renderLabel">Rendering</div>
+        <label class="field">
+          <span class="field-row"><span class="field-label">Iterations</span><output class="field-output" id="iterationValue">320</output></span>
+          <input id="iterations" type="range" min="80" max="1000" step="20" value="320">
+        </label>
+        <label class="field">
+          <span class="field-label">Color field</span>
+          <select id="palette">
+            <option value="tidal">Tidal cyan</option>
+            <option value="ember">Solar ember</option>
+            <option value="violet">Ultraviolet</option>
+            <option value="mono">Monochrome</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="control-group" aria-labelledby="measureLabel">
+        <div class="group-label" id="measureLabel">Live measurement</div>
+        <div class="stat-grid">
+          <div class="stat"><span>Zoom</span><output id="zoomValue">1.00x</output></div>
+          <div class="stat"><span>View width</span><output id="spanValue">3.200</output></div>
+          <div class="stat"><span>Real center</span><output id="realValue">-0.500000</output></div>
+          <div class="stat"><span>Imaginary</span><output id="imagValue">0.000000</output></div>
+        </div>
+        <button class="lab-button wide field" id="copyLink" type="button">Copy this view</button>
+      </section>
+
+      <div class="note-box"><strong>Precision note.</strong> This fast browser renderer uses 32-bit GPU floating-point arithmetic. It is designed for interactive zooms up to about 30 thousand times, not arbitrary-precision deep zooms. Beyond that, neighboring pixels fall on the same 32-bit number and the picture breaks into blocks.</div>
+    </aside>
+
+    <section class="render-panel" id="renderPanel" aria-label="Interactive Mandelbrot rendering">
+      <canvas id="fractalCanvas" aria-label="Mandelbrot set. Drag to pan, use the wheel or pinch to zoom."></canvas>
+      <div class="canvas-overlay canvas-badge" id="renderStatus">Drag to pan - wheel or pinch to zoom - double click to dive</div>
+      <div class="canvas-overlay canvas-coordinate" id="pointerCoordinate">c = -0.500000 + 0.000000i</div>
+      <div class="canvas-actions" aria-label="Canvas zoom controls">
+        <button class="lab-button" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button class="lab-button" id="zoomOut" type="button" aria-label="Zoom out">-</button>
+      </div>
+      <div class="fallback-message" id="fallbackMessage">WebGL is unavailable in this browser. Try enabling hardware acceleration or opening the page in a current browser.</div>
+    </section>
+  </main>
+
+  <script src="mandelbrot.js" defer></script>
 </body>
 </html>

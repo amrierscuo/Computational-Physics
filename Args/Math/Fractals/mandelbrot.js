@@ -1,7 +1,6 @@
 (() => {
   "use strict";
 
-  const say = (en, it) => window.CP_LANGUAGE === "it" ? it : en;
   const canvas = document.getElementById("fractalCanvas");
   const panel = document.getElementById("renderPanel");
   const fallback = document.getElementById("fallbackMessage");
@@ -14,7 +13,7 @@
   });
 
   if (!gl) {
-    fallback.hidden = false;
+    fallback.classList.add("is-visible");
     return;
   }
 
@@ -52,34 +51,23 @@
       vec2 offset = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.x;
       vec2 c = u_center + offset * u_span;
       vec2 z = vec2(0.0);
-      vec2 dz = vec2(0.0); // derivative of z with respect to c: gives the distance from the set
-      float distance = 0.0;
       float smoothIteration = 0.0;
       bool escaped = false;
 
       for (int i = 0; i < 1200; i++) {
         if (i >= u_iterations) break;
-        dz = 2.0 * vec2(z.x * dz.x - z.y * dz.y, z.x * dz.y + z.y * dz.x) + vec2(1.0, 0.0);
         float x = z.x * z.x - z.y * z.y + c.x;
         float y = 2.0 * z.x * z.y + c.y;
         z = vec2(x, y);
         float magnitude = dot(z, z);
         if (magnitude > 256.0) {
           smoothIteration = float(i) + 1.0 - log2(log2(sqrt(magnitude)));
-          distance = sqrt(magnitude) * 0.5 * log(magnitude) / length(dz);
           escaped = true;
           break;
         }
       }
 
-      if (u_palette == 4) { // ink on paper: the set is black, one thin line for every step of the escape time
-        vec3 paper = vec3(1.0, 0.996, 0.98), ink = vec3(0.094, 0.137, 0.373);
-        float pixel = u_span / u_resolution.x, steps = pixel / (0.6931 * distance); // lines per pixel
-        float line = 1.0 - smoothstep(0.35, 1.35, abs(fract(smoothIteration) - 0.5) / steps);
-        float tone = mix(0.62 * line, 0.5, smoothstep(0.18, 0.5, steps));
-        tone = mix(1.0, tone, smoothstep(0.4, 1.6, distance / pixel));
-        gl_FragColor = vec4(mix(paper, ink, escaped && distance > 0.0 ? tone : 1.0), 1.0);
-      } else if (!escaped) {
+      if (!escaped) {
         gl_FragColor = vec4(0.006, 0.018, 0.016, 1.0);
       } else {
         float band = 0.5 + 0.5 * cos(smoothIteration * 0.19);
@@ -110,8 +98,8 @@
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   } catch (error) {
     console.error(error);
-    fallback.textContent = say("This device could not start the drawing on its graphics card.", "Questo dispositivo non riesce ad avviare il disegno sulla scheda grafica.");
-    fallback.hidden = false;
+    fallback.textContent = "The GPU renderer could not be initialized on this device.";
+    fallback.classList.add("is-visible");
     return;
   }
 
@@ -122,13 +110,13 @@
     spiral: { x: -0.776680, y: 0.136640, span: 0.012, iterations: 560, targetX: -0.776680, targetY: 0.136640 },
     needle: { x: -1.749420, y: 0.000000, span: 0.018, iterations: 600, targetX: -1.749420, targetY: 0 }
   };
-  const paletteMap = { blue: 0, red: 1, violet: 2, grey: 3, ink: 4 }; // the numbers are in the links already shared
+  const paletteMap = { tidal: 0, ember: 1, violet: 2, mono: 3 };
   const state = {
     x: presets.overview.x,
     y: presets.overview.y,
     span: presets.overview.span,
     iterations: presets.overview.iterations,
-    palette: 4,
+    palette: 0,
     auto: false,
     autoTargetX: presets.overview.targetX,
     autoTargetY: presets.overview.targetY,
@@ -169,7 +157,7 @@
   }
 
   function updateMeasurements() {
-    elements.zoomValue.textContent = `${(3.2 / state.span).toLocaleString(undefined, { maximumFractionDigits: 1 })}×`;
+    elements.zoomValue.textContent = `${(3.2 / state.span).toLocaleString(undefined, { maximumFractionDigits: 1 })}x`;
     elements.spanValue.textContent = formatNumber(state.span, state.span < 0.001 ? 7 : 5);
     elements.realValue.textContent = formatNumber(state.x);
     elements.imagValue.textContent = formatNumber(state.y);
@@ -189,7 +177,7 @@
     state.y = values[1];
     state.span = Math.min(4, Math.max(1e-7, values[2]));
     if (Number.isFinite(values[3])) state.iterations = Math.min(1000, Math.max(80, Math.round(values[3] / 20) * 20));
-    if (Number.isFinite(values[4])) state.palette = Math.min(4, Math.max(0, Math.round(values[4])));
+    if (Number.isFinite(values[4])) state.palette = Math.min(3, Math.max(0, Math.round(values[4])));
     return true;
   }
 
@@ -242,7 +230,8 @@
 
   function setAuto(active) {
     state.auto = active;
-    elements.autoDive.textContent = active ? say("Stop", "Ferma") : say("Dive in", "Entra");
+    elements.autoDive.textContent = active ? "Pause auto dive" : "Start auto dive";
+    elements.autoDive.classList.toggle("is-active", active);
     state.lastFrame = performance.now();
   }
 
@@ -283,7 +272,7 @@
 
   canvas.addEventListener("pointermove", event => {
     const point = complexAt(event.clientX, event.clientY);
-    elements.pointerCoordinate.textContent = `c = ${formatNumber(point.x, 6)} ${point.y < 0 ? "−" : "+"} ${formatNumber(Math.abs(point.y), 6)}i`;
+    elements.pointerCoordinate.textContent = `c = ${formatNumber(point.x, 6)} ${point.y < 0 ? "-" : "+"} ${formatNumber(Math.abs(point.y), 6)}i`;
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const values = [...pointers.values()];
@@ -348,11 +337,11 @@
     serializeView();
     try {
       await navigator.clipboard.writeText(location.href);
-      elements.copyLink.textContent = say("Link copied", "Link copiato");
+      elements.copyLink.textContent = "View copied";
     } catch {
-      elements.copyLink.textContent = say("The link is in the address bar", "Il link è nella barra degli indirizzi");
+      elements.copyLink.textContent = "Link ready in address bar";
     }
-    window.setTimeout(() => { elements.copyLink.textContent = say("Copy the link to this view", "Copia il link a questa vista"); }, 1800);
+    window.setTimeout(() => { elements.copyLink.textContent = "Copy this view"; }, 1800);
   });
 
   function animate(now) {
@@ -378,7 +367,7 @@
 
   const restored = loadHash();
   elements.iterations.value = String(state.iterations);
-  elements.palette.value = Object.keys(paletteMap).find(key => paletteMap[key] === state.palette) || "ink";
+  elements.palette.value = Object.keys(paletteMap).find(key => paletteMap[key] === state.palette) || "tidal";
   if (restored) elements.preset.value = "overview";
   updateMeasurements();
   new ResizeObserver(() => { state.dirty = true; }).observe(panel);
