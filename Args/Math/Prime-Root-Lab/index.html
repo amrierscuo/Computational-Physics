@@ -1,54 +1,157 @@
-<!DOCTYPE html>
-<html lang="it">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radici dei numeri primi</title>
-<link rel="stylesheet" href="../../paper.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06110f">
+  <meta name="description" content="Visual archive of prime square-root approximations.">
+  <title>Prime Root Lab</title>
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
-<main>
-<div class="top"><a href="../../../index.html">Tutte le materie</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="false">EN</button><button type="button" data-language="it" aria-pressed="true">IT</button></div></div>
-<h1>Radici dei numeri primi</h1>
-<p>La radice di un numero primo non finisce mai e non si ripete. Qui si trova a mano: si prova un numero, se ne calcola il quadrato e lo si confronta con il primo.</p>
-<div class="knobs">
-<label>Numero primo <input id="prime" type="number" min="2" max="1000000000" value="7"></label><button id="before" type="button">Precedente</button><button id="after" type="button">Successivo</button>
-<span id="note" role="status"></span>
-</div>
-<p class="part" id="root"></p>
-<section>
-<h2>Tra quali numeri sta</h2>
-<p id="integers"></p>
-<p id="under"></p>
-<p id="over"></p>
-<p>I due quadrati, riga per riga: ogni cifra è scritta come somma di 5, 2 e 1, così ogni riga è un prodotto facile.</p>
-<div class="cols" id="tenthWork"></div>
-</section>
-<section>
-<h2>Quando fermarsi</h2>
-<p>Almeno tre decimali; poi si va avanti finché la cifra dopo è 5 o più.</p>
-<ol id="digits"></ol>
-</section>
-<section>
-<h2>La prova</h2>
-<div id="lastWork"></div>
-<p id="check"></p>
-<p id="error"></p>
-</section>
-<section>
-<h2>L'archivio</h2>
-<p id="count"></p>
-<p id="place"></p>
-<div class="knobs"><button id="saveAll" type="button" disabled>Salva tutte le formule (52 MB)</button><button id="saveDates" type="button" disabled>Salva le date</button><button id="add" type="button" disabled>Aggiungi il primo successivo</button></div>
-</section>
-<footer>
-<p class="turn"><span></span><a href="geometry.html">L'ultima cifra dei numeri primi →</a></p>
-</footer>
-</main>
-<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"Tutte le materie":"All subjects","Radici dei numeri primi":"Square roots of prime numbers","La radice di un numero primo non finisce mai e non si ripete. Qui si trova a mano: si prova un numero, se ne calcola il quadrato e lo si confronta con il primo.":"The square root of a prime never ends and never repeats. Here it is found by hand: try a number, work out its square and compare it with the prime.","Numero primo":"Prime number","Precedente":"Previous","Successivo":"Next","Tra quali numeri sta":"Which numbers it lies between","I due quadrati, riga per riga: ogni cifra è scritta come somma di 5, 2 e 1, così ogni riga è un prodotto facile.":"The two squares, line by line: every digit is written as a sum of 5, 2 and 1, so every line is an easy product.","Quando fermarsi":"When to stop","Almeno tre decimali; poi si va avanti finché la cifra dopo è 5 o più.":"At least three decimals; then go on as long as the next digit is 5 or more.","La prova":"The check","L'archivio":"The archive","Salva tutte le formule (52 MB)":"Save all the formulas (52 MB)","Salva le date":"Save the dates","Aggiungi il primo successivo":"Add the next prime","L'ultima cifra dei numeri primi →":"The last digit of prime numbers →"},"attrs":{},"title":{"it":"Radici dei numeri primi","en":"Square roots of prime numbers"}}</script>
-<script id="cp-i18n-runtime" src="../../paper.js"></script>
-<script src="prime-archive.js"></script>
-<script src="app.js"></script>
-<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <div id="loadingScreen" class="loading-screen" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-head">
+        <span>PRIME ROOT LAB</span>
+        <strong id="loadingPercent">0%</strong>
+      </div>
+      <div id="loadingProgress" class="loading-track" role="progressbar" aria-label="Loading archive" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="loadingBar"></span>
+      </div>
+      <p id="loadingText">Loading the first 1,000 formulas...</p>
+    </div>
+  </div>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <span class="brand">PRIME ROOT LAB</span>
+        <span class="live-dot" aria-hidden="true"></span>
+      </div>
+      <nav class="page-nav" aria-label="Main navigation">
+        <a href="../../../index.html">All subjects</a>
+        <a href="index.html" aria-current="page">Formula archive</a>
+        <a href="geometry.html">Charts and geometry</a>
+        <a href="gw.html">2D GW analogy</a>
+        <a href="search.html">GW Search Lab</a>
+      </nav>
+
+      <details id="methodDetails" class="brief">
+        <summary>Method and rules</summary>
+        <div class="brief-body">
+          <p><span>METHOD</span> Prime roots through scaled integer squares.</p>
+          <p><span>BLOCKS</span> Only 10, 5, 2 and 1 at different scales.</p>
+          <p><span>STOP</span> At least 3 decimals; continue while the next digit is &gt;= 5.</p>
+        </div>
+      </details>
+
+      <div class="archive-head">
+        <span>FORMULA ARCHIVE</span>
+        <strong id="recordCount">0 loaded</strong>
+      </div>
+      <section class="load-panel" aria-label="Archive loading controls">
+        <div class="load-stats">
+          <strong id="archiveCoverage">0%</strong>
+          <span id="archiveCount">0 formulas</span>
+        </div>
+        <div class="coverage-track" aria-hidden="true"><span id="coverageBar"></span></div>
+        <label class="block-label" for="blockPercent">
+          <span>Next archive block</span>
+          <output id="blockPercentValue" for="blockPercent">5%</output>
+        </label>
+        <input id="blockPercent" class="block-range" type="range" min="1" max="25" step="1" value="5" aria-label="Percentage of archive to load next">
+        <div class="load-actions">
+          <button id="loadBlockButton" type="button">Load next 5%</button>
+          <button id="loadAllButton" type="button">Load all</button>
+        </div>
+        <p id="loadHint">The first 1,000 records are computed automatically. Browser, groups and metrics use only the loaded subset.</p>
+      </section>
+      <details id="archiveBrowser" class="archive-browser" open>
+        <summary>
+          <span>Browse loaded records</span>
+          <span id="listWindow" class="list-window">no records</span>
+        </summary>
+        <div class="jump-row">
+          <input id="recordJump" type="search" inputmode="search" placeholder="p=11 or v=2" aria-label="Go to prime number or version">
+          <button id="jumpButton" type="button">Go</button>
+        </div>
+        <nav id="versionList" class="version-list" aria-label="Archived formulas"></nav>
+      </details>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="versionLabel">NO DATA</p>
+          <p class="source-status" id="sourceStatus" role="status">Loading archive...</p>
+        </div>
+        <details id="fileMenu" class="file-menu" open>
+          <summary>File tools</summary>
+          <div class="file-actions">
+            <label class="button secondary" for="fileInput">Load TXT archive</label>
+            <input id="fileInput" type="file" accept=".txt,text/plain" hidden>
+            <button class="button secondary" id="exportIndexButton" type="button">Export timestamp index</button>
+            <button class="button secondary" id="exportButton" type="button">Export full TXT</button>
+          </div>
+        </details>
+      </header>
+
+      <section class="result-card" aria-live="polite">
+        <div class="result-main">
+          <span class="root-mark">sqrt(<b id="primeValue">-</b>)</span>
+          <span class="equals">&asymp;</span>
+          <strong id="approximationValue">-</strong>
+        </div>
+        <div class="result-meta">
+          <span id="statusChip" class="chip">waiting</span>
+          <div class="timestamp-meta">
+            <time id="timestampValue">no timestamp</time>
+            <span id="timestampGroup">no timestamp group</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Formula metrics">
+        <article><span>DECIMALS</span><strong id="decimalCount">-</strong></article>
+        <article><span>ERROR</span><strong id="errorValue">-</strong></article>
+        <article><span>BOUNDS</span><strong id="boundsValue">-</strong></article>
+        <article><span>NEXT DIGIT</span><strong id="nextDigitValue">-</strong></article>
+      </section>
+
+      <section class="formula-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">SAVED STEPS</p>
+            <p class="section-note">green - decomposition | cyan - products and comparison</p>
+          </div>
+          <span id="dirtyState" class="dirty-state">loaded subset</span>
+        </div>
+        <div id="formulaSteps" class="formula-steps"></div>
+      </section>
+
+      <details class="stop-panel">
+        <summary class="section-head">
+          <p class="eyebrow">STOPPING RULE</p>
+          <span id="stopSummary" class="section-note">-</span>
+        </summary>
+        <div id="stopTrace" class="stop-trace"></div>
+      </details>
+
+      <footer class="controls" aria-label="Archive controls">
+        <button class="button secondary" id="previousButton" type="button">Previous</button>
+        <button class="button primary" id="generateButton" type="button">Add next prime</button>
+        <button class="button secondary" id="nextButton" type="button">Next</button>
+      </footer>
+    </main>
+  </div>
+
+  <template id="emptyTemplate">
+    <div class="empty-state">
+      <strong>Archive not loaded</strong>
+      <span>If you opened the HTML file directly, use "Load TXT archive".</span>
+    </div>
+  </template>
+
+  <script src="prime-archive.js?v=1" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>
