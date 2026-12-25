@@ -30,14 +30,19 @@ Or double-click `run_server_ipv4.bat`.
 ## Controls
 
 - WASD: move
-- Mouse: look around / look up
+- Mouse: look around / look up (on a laptop with a touch screen, hold the button and drag)
 - Shift: faster walk
-- ESC: unlock mouse
+- F: fly mode, then Space up and C down
+- E: use the portal when you stand near it
+- O: map from above
+- ESC / M: menu
 - R: reset sync clock
 - P: pause/resume
 - [ / ]: slower/faster loop
 - T: toggle tour mode
 - N: next tour step
+
+On a phone: the stick to walk, drag to look around, then the buttons FLY, UP, DOWN, PAUSE, PORTAL and MAP.
 
 ## Data
 
@@ -79,7 +84,7 @@ Additional display in v14:
 
 
 ## V14 additions
-- Fly mode: PC uses F toggle, Space up, Ctrl/C down, Shift for speed.
+- Fly mode: PC uses F toggle, Space up, C down, Shift for speed.
 - Mobile controls: joystick movement, right-side camera look, FLY toggle, UP/DOWN altitude.
 - Collision preserved: floor clamp, roof clamp at 72, invisible lateral walls.
 
