@@ -5,23 +5,22 @@ Versione demo per test FDSDM Matter Game.
 ## Avvio locale IPv4
 
 ```powershell
-cd "Args\Phy\Struttura\game"
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Apri:
+dalla cartella principale del sito (il gioco usa anche le pagine del quaderno e i suoni, che stanno fuori da `game`), oppure con `run_server_ipv4`. Poi apri:
 
 ```txt
-http://127.0.0.1:8000
+http://127.0.0.1:8000/Args/Phy/Struttura/game/
 ```
 
 ## Novità V12
 
-- Loader iniziale con barra di caricamento per mappe e audio.
-- Mappe e nodi vengono mostrati insieme: i nodi non appaiono prima dell'immagine.
-- Mappe responsive su mobile: l'immagine e gli hotspot stanno nello stesso contenitore scalabile/scrollabile, quindi restano agganciati anche con zoom/dezoom.
-- L'immagine base della mappa resta statica; le animazioni restano solo sugli overlay/asset generici.
-- Audio pre-caricato meglio per ridurre il ritardo di partenza.
-- Musica livello alleggerita: usa una traccia più piccola al posto di `qm_ambient_3d.mp3`, che ora si trova solo in `Args/Phy/MQ/boss/audio/music_3d.mp3`.
-- Layout mobile corretto: topbar, mappe, pad, interaction hint, checklist e footer più leggibili su Android/iPhone.
+- La mappa è l'indice scritto a mano a pagina 120 del quaderno: `assets/maps/index-ink.webp` è il suo inchiostro, ricavato dalla foto `../notes/cover-fondamenti2.jpg`. Una riga è un livello; una riga finita torna carta.
+- I nodi sono i cerchi in penna rossa attorno alle pagine. Righe e cerchi sono misurati in pixel della foto, in `js/data.js` (`row`, `ring`); `js/map.js` disegna percorso, elettrone e camera.
+- Un solo foglio per i tre mondi: REW, FF, nastro, frecce della tastiera o un tocco sulla riga.
+- Il loader aspetta solo la mappa; la musica si scarica quando si preme MUSIC.
+- Musica livello alleggerita: usa una traccia più piccola al posto di `qm_ambient_3d.mp3`, che ora si trova solo in `Args/Phy/audio/music_3d.mp3`.
+- Su telefono: titolo, timer e uscita in alto, obiettivi in una riga, pad e INTERACT in basso, replay intero sullo schermo.
+- La console sotto la mappa è la stessa della pagina FDSDM: metallo e lettere a punti vengono da `../metal.js`.
 - Replay top-camera x4 e timer livello da 10 minuti mantenuti.

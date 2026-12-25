@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Demo FDSDM Pre-TrainedGPT V12</title>
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
@@ -30,10 +30,10 @@
       <button class="tab" data-route-world="crystal" type="button">Crystal</button>
     </nav>
     <div class="controls">
-      <button class="chip active" data-lang="it" type="button">IT</button>
       <button class="chip" data-lang="en" type="button">EN</button>
-      <button class="iconBtn" id="musicBtn" type="button">MUSIC</button>
-      <button class="iconBtn" id="sfxBtn" type="button">SFX</button>
+      <button class="chip" data-lang="it" type="button">IT</button>
+      <button class="iconBtn" id="musicBtn" type="button" aria-pressed="false">MUSIC<span class="more"></span></button>
+      <button class="iconBtn" id="sfxBtn" type="button" aria-pressed="true">SFX<span class="more"></span></button>
       <button class="iconBtn" id="debugBtn" type="button">DEBUG</button>
     </div>
   </header>
@@ -41,14 +41,14 @@
   <main id="app">
     <section class="screen menuScreen" id="menuScreen">
       <div class="hero glass">
-        <div class="kicker">V12 · mobile preload · responsive maps · synced overlays · improved audio start</div>
+        <div class="kicker" data-i18n="menu.kicker">3 March – 29 May 2026 · 36 lessons · 120 pages</div>
         <h1 data-i18n="menu.title">FDSDM Matter Game</h1>
-        <p data-i18n="menu.subtitle">Menu, 3 mappe, portali, 36 livelli e stanze 3D in prima persona con timer da 10 minuti.</p>
+        <p data-i18n="menu.subtitle">Three worlds, 36 levels, first-person 3D rooms. Ten minutes each.</p>
         <div class="heroActions">
-          <button class="primaryBtn" id="startBtn" type="button" data-i18n="menu.start">Avvia da Atomic</button>
-          <button class="ghostBtn" id="continueBtn" type="button" data-i18n="menu.continue">Continua</button>
-          <button class="ghostBtn" id="exportBtn" type="button" data-i18n="menu.export">Esporta save</button>
-          <label class="ghostBtn importLabel"><input id="importInput" type="file" accept="application/json" /> <span data-i18n="menu.import">Importa save</span></label>
+          <button class="primaryBtn" id="startBtn" type="button" data-i18n="menu.start">Start from Atomic</button>
+          <button class="ghostBtn" id="continueBtn" type="button" data-i18n="menu.continue">Continue</button>
+          <button class="ghostBtn" id="exportBtn" type="button" data-i18n="menu.export">Export save</button>
+          <label class="ghostBtn importLabel"><input id="importInput" type="file" accept="application/json" /> <span data-i18n="menu.import">Import save</span></label>
         </div>
       </div>
       <div class="menuCards">
@@ -59,28 +59,33 @@
     </section>
 
     <section class="screen mapScreen hidden" id="mapScreen">
-      <div class="mapHud glass">
-        <div><div class="kicker" id="worldIndex">World 01</div><h2 id="worldTitle">Atomic Map</h2></div>
-        <div class="hudStats"><span id="progressText">0/36</span><div class="progress"><span id="progressBar"></span></div></div>
-      </div>
-      <div class="mapStage glass loading" id="mapStage">
-        <div class="mapContent" id="mapContent">
-          <img id="mapImage" class="mapImage" src="assets/maps/atomic-map.webp" alt="Atomic Map" />
+      <div class="mapStage" id="mapStage">
+        <div class="sheet" id="sheet">
+          <img class="ink" id="mapImage" width="2828" height="3010" alt="The handwritten index on the last page of the notebook" />
+          <div class="paper" id="mapPaper"></div>
+          <div class="side" id="mapSide" aria-hidden="true"></div>
+          <svg class="pen" id="mapPen" aria-hidden="true"></svg>
           <div class="nodeLayer" id="nodeLayer"></div>
-          <div class="portalWash" id="portalWash"></div>
-          <div class="mapLoadingMask" id="mapLoadingMask"><span>loading map...</span></div>
+          <i class="orbit" id="mapOrbit"></i>
+          <i class="electron" id="mapElectron"></i>
         </div>
       </div>
-      <aside class="sidePanel glass" id="sidePanel">
-        <button class="closePanel" id="closePanel" type="button">×</button>
-        <div class="panelKicker" id="panelKicker">Atomic · L01</div>
-        <h3 id="panelTitle">Level</h3>
-        <p id="panelMeta">date · time</p>
-        <div class="panelTags" id="panelTags"></div>
-        <p id="panelDescription"></p>
-        <div class="panelActions">
-          <button class="primaryBtn small" id="enterLevelBtn" type="button" data-i18n="panel.enter">Entra nel portale</button>
-          <button class="ghostBtn small" id="markDoneBtn" type="button" data-i18n="panel.markDone">Completa rapido</button>
+      <div class="osd" id="mapOsd" aria-hidden="true"><b></b><span></span></div>
+      <aside class="deck" id="sidePanel">
+        <span class="plate" id="progressText" data-plate="orange" data-round="3">0/36</span>
+        <label class="groove" data-cut data-round="5"><input class="tape" id="mapTape" type="range" min="1" max="36" step="1" value="1" data-i18n-label="panel.tape" aria-label="Lesson" /></label>
+        <a class="monitor" id="panelPage" data-cut data-round="7" target="_blank" rel="noopener"><img alt="" /></a>
+        <div class="screenText" data-cut data-round="7" aria-live="polite">
+          <div class="panelKicker" id="panelKicker">World 01 · Atomic Map · L01</div>
+          <h2 id="panelTitle">Level</h2>
+          <p id="panelDescription"></p>
+          <p class="panelMeta"><span id="panelMeta">date · time</span><span class="panelTags" id="panelTags"></span></p>
+        </div>
+        <div class="deckKeys">
+          <button class="deckKey" data-key="orange" data-round="8" id="rewBtn" type="button" data-i18n-label="panel.rew" aria-label="Previous level"><b>&#9664;&#xFE0E;&#9664;&#xFE0E;</b><span>REW</span></button>
+          <button class="deckKey play" data-key="yellow" data-round="8" id="enterLevelBtn" type="button"><b>&#9654;&#xFE0E;</b><span>Enter portal</span></button>
+          <button class="deckKey" data-key="orange" data-round="8" id="ffBtn" type="button" data-i18n-label="panel.ff" aria-label="Next level"><b>&#9654;&#xFE0E;&#9654;&#xFE0E;</b><span>FF</span></button>
+          <button class="deckKey done" data-key="pink" data-round="8" id="markDoneBtn" type="button" data-i18n-label="panel.markDone" aria-label="Mark completed"><b>&#10003;</b><span class="long" data-i18n="panel.markDone">Mark completed</span><span class="short" data-i18n="panel.done">Done</span></button>
         </div>
       </aside>
     </section>
@@ -88,7 +93,7 @@
     <section class="screen levelScreen hidden" id="levelScreen">
       <div id="threeMount"></div>
       <div class="pointerOverlay" id="pointerOverlay">
-        <div class="glass lockCard">
+        <div class="glass lockCard" id="lockCard">
           <h2 id="lockTitle">3D Chamber Ready</h2>
           <p id="lockText">Click to enter first-person mode · WASD move · mouse look · E interact · Q exit · ESC unlock</p>
           <button class="primaryBtn" id="lockBtn" type="button">CLICK TO PLAY</button>
@@ -99,7 +104,7 @@
       <div class="mobileControlsLevel" id="mobileControlsLevel" aria-label="mobile controls">
         <div class="mobilePad">
           <span></span><button id="mobileForward" type="button">▲</button><span></span>
-          <button id="mobileLeft" type="button">◀</button><span></span><button id="mobileRight" type="button">▶</button>
+          <button id="mobileLeft" type="button">◀&#xFE0E;</button><span></span><button id="mobileRight" type="button">▶&#xFE0E;</button>
           <span></span><button id="mobileBack" type="button">▼</button><span></span>
         </div>
         <div class="mobileActionStack">
@@ -108,12 +113,11 @@
         </div>
       </div>
       <div class="levelHud glass">
-        <button class="ghostBtn small exitNow" id="exitLevelBtn" type="button" data-i18n="level.exit">Esci alla mappa</button>
+        <button class="ghostBtn small exitNow" id="exitLevelBtn" type="button" data-i18n="level.exit">Back to map</button>
         <div class="levelTitleBox"><div class="kicker" id="levelKicker">L01 · Atomic</div><h2 id="levelTitle">Level title</h2></div>
         <div class="timerBox" id="timerBox"><span id="timerLabel">10:00.000</span><div class="timerBar"><span id="timerBar"></span></div></div>
       </div>
-      <div class="safeClock glass" id="safeClock">SAFE 10:00.000</div>
-      <div class="interactionHint glass" id="interactionHint">Avvicinati a un terminale · E interagisci · Q esci</div>
+      <div class="interactionHint glass" id="interactionHint">Walk to a terminal · E interact · Q exit</div>
       <div class="taskChecklist glass" id="taskChecklist" aria-label="Level objectives"></div>
       <div class="hitFlash" id="hitFlash" aria-hidden="true"></div>
       <div class="levelTransition" id="levelTransition" aria-hidden="true">
@@ -144,28 +148,25 @@
               <div class="rankBar"><span id="rankBar"></span></div>
               <p id="replayNote">Compiling route replay...</p>
               <div class="replayActions">
-                <button class="primaryBtn small" id="replayMapBtn" type="button">Torna alla mappa</button>
-                <button class="ghostBtn small" id="replayAgainBtn" type="button">Rigioca livello</button>
+                <button class="primaryBtn small" id="replayMapBtn" type="button" data-i18n="replay.map">Back to map</button>
+                <button class="ghostBtn small" id="replayAgainBtn" type="button" data-i18n="replay.again">Play again</button>
               </div>
             </div>
           </div>
         </div>
       </div>
       <aside class="taskPanel glass" id="taskPanel">
-        <button class="closePanel" id="closeTask" type="button">×</button>
+        <button class="closePanel" id="closeTask" type="button" data-i18n-label="close" aria-label="Close">×</button>
         <div class="panelKicker" id="taskKicker">Task</div>
         <h3 id="taskTitle">Terminal</h3>
-        <p id="taskText">Interagisci con i terminali per completare il livello.</p>
-        <textarea id="taskNote" placeholder="Scrivi qui un appunto rapido / summary fragment..."></textarea>
-        <button class="primaryBtn small" id="completeTaskBtn" type="button" data-i18n="level.completeTask">Completa terminale</button>
+        <p id="taskText"></p>
+        <textarea id="taskNote" placeholder="Write a quick note / summary fragment here..."></textarea>
+        <button class="primaryBtn small" id="completeTaskBtn" type="button" data-i18n="level.completeTask">Complete terminal</button>
       </aside>
       <div class="levelFooter glass">
         <span id="levelStateLine">WASD · mouse look · E interact · timer online</span>
-        <button class="ghostBtn small" id="cameraToggleBtn" type="button">CAMERA: FPS</button>
       </div>
-      <div class="threeFallback glass hidden" id="threeFallback">
-        Three.js non è stato caricato. Avvia con server locale IPv4 e connessione attiva, oppure useremo un fallback 2.5D in build successiva.
-      </div>
+      <div class="threeFallback glass hidden" id="threeFallback" data-i18n="level.no3d">The 3D room did not open: Three.js comes from the network, check the connection.</div>
     </section>
 
     <section class="screen loadingScreen hidden" id="loadingScreen">
@@ -180,6 +181,7 @@
   </main>
 
   <aside class="debugPanel glass hidden" id="debugPanel">
+    <button class="closePanel" id="closeDebug" type="button" data-i18n-label="close" aria-label="Close">×</button>
     <h3>Debug cheats</h3>
     <button class="ghostBtn small" id="cheatUnlockAll" type="button">Unlock all levels</button>
     <button class="ghostBtn small" id="cheatCompleteAll" type="button">Complete all levels</button>
@@ -187,11 +189,12 @@
     <button class="ghostBtn small" id="cheatAddTime" type="button">Add 10 minutes</button>
     <button class="ghostBtn small" id="cheatSkipTasks" type="button">Unlock finish portal</button>
     <button class="ghostBtn small danger" id="cheatReset" type="button">Reset save</button>
-    <small>CTRL+D apre/chiude il pannello. Isolato per postproduction.</small>
+    <small data-i18n="debug.hint">CTRL+D opens/closes the panel.</small>
   </aside>
 
-  <footer class="terminal glass"><span class="prompt">[ready]</span> <span id="terminalText">booting MatterGame V11...</span></footer>
+  <footer class="terminal glass"><span class="prompt">[ready]</span> <span id="terminalText">booting MatterGame...</span></footer>
 
+  <script src="../metal.js"></script>
   <script src="js/data.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>

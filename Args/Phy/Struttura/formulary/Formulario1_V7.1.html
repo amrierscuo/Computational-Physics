@@ -45,7 +45,7 @@ main { display:grid; grid-template-columns:minmax(260px,330px) 1fr; gap:20px; pa
 .operativo { border-left-color:var(--operativo); background:linear-gradient(90deg,var(--operativo-bg),transparent 45%),var(--panel); }
 .toc-atomica { border-left:4px solid var(--atomica); } .toc-molecolare { border-left:4px solid var(--molecolare); } .toc-solidi { border-left:4px solid var(--solidi); } .toc-operativo { border-left:4px solid var(--operativo); }
 .katex-display { overflow-x:auto; overflow-y:hidden; padding:6px 0; }
-.grid.formulas { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:4px 14px; }
+.grid.formulas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr)); gap:4px 14px; }
 .floatnav { position:fixed; right:18px; bottom:18px; display:flex; flex-direction:column; gap:8px; z-index:20; }
 .floatnav button { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:#21262d; border:1px solid var(--border); color:var(--text); font-size:22px; box-shadow:0 8px 20px rgba(0,0,0,.3); cursor:pointer; }
 .floatnav button:hover { filter:brightness(1.15); }
@@ -128,6 +128,7 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
 <h1>Formulario 1 V7.1 - Struttura della Materia</h1>
 <p>Base teorica per orale e scritto: approssimazioni, significato fisico, formule con legenda e lezioni di riferimento. <strong>V6:</strong> base V5 completata con costanti universali, ordini di grandezza, algebra rapida e analisi dimensionale.</p>
 <nav class="toplinks">
+<a href="../index.html#formulari">← FDSDM · hub formulari</a>
 <a href="Formulario2_V7.1.html">Vai al Formulario 2 V7.1 - equazioni operative</a>
 <button data-scroll-target="toc" type="button">Indice</button>
 <button data-scroll-target="bottom" type="button">Vai giù ↓</button>
@@ -1268,7 +1269,7 @@ $$E_F=\underbrace{\frac{\hbar^2}{2m_e}}_{\text{fattore cinetico}}\left(\underbra
 <button data-scroll-target="top" title="Torna su" type="button">↑</button>
 <button data-scroll-target="bottom" title="Vai giù" type="button">↓</button>
 </div>
-<footer id="bottom"><p>Formulario 1 V7.1. Collegamento: <a href="Formulario2_V7.1.html">Formulario 2 V7.1 - equazioni operative</a>.</p></footer>
+<footer id="bottom"><p><a href="../index.html#formulari">← Torna a FDSDM · hub formulari</a> &nbsp;·&nbsp; Formulario 1 V7.1. Collegamento: <a href="Formulario2_V7.1.html">Formulario 2 V7.1 - equazioni operative</a>.</p></footer>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
   const content = document.getElementById("content");
@@ -1732,7 +1733,8 @@ function copyText(text){
   window.prompt('Copia il percorso:',text);
 }
 function activateImage(img,item){
-  const wanted=figurePath(item);
+  const wanted=figurePath(item),box=img.nextElementSibling;
+  if(box?.className==='figure-error'){box.remove();img.style.display=''}
   img.dataset.currentPath=wanted;
   img.src=absoluteFigureUrl(wanted);
   img.onerror=()=>{
@@ -1741,7 +1743,7 @@ function activateImage(img,item){
       img.src=absoluteFigureUrl(FIGURE_ROOTS.originali+'/'+item.originalRel);
       img.title='Ricreazione non trovata: mostrato originale';
     }else{
-      img.replaceWith(Object.assign(document.createElement('div'),{className:'figure-error',textContent:'Immagine non trovata: '+wanted}));
+      img.style.display='none';img.after(Object.assign(document.createElement('div'),{className:'figure-error',textContent:'Immagine non trovata: '+wanted}));
     }
   };
 }
