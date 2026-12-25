@@ -5,125 +5,231 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fisica I (FI)</title>
     <style>
+        :root { --brucio: #3b1c07; }
+        html { scroll-behavior: auto; background: #dda873; }
+        /* One metre of cherry, whole from top to bottom: Cherry Veneer by Jenelle van Heerden, Poly Haven, CC0 */
         body {
+            position: relative;
+            isolation: isolate;
             font-family: Arial, sans-serif;
-            background: url('img/texture_legno1_hd.jpg') repeat center center fixed;
-            background-size: 200px 200px;
+            background: #dda873 url('img/legno.webp') 50% 0 / max(2560px, 100%) auto;
             color: #333;
             margin: 0;
             padding: 0;
         }
-        header {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 1rem 2rem;
+        /* The lamp stays where it is while the table goes by */
+        body::before {
+            content: "";
             position: fixed;
-            top: 0;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.95);
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-            z-index: 1000;
-            gap: 4rem;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            background:
+                radial-gradient(60vmax 44vmax at 18% -6%, rgba(255, 246, 224, .2), rgba(255, 240, 210, 0) 70%),
+                radial-gradient(130vmax 105vmax at 24% 8%, rgba(60, 24, 4, 0) 46%, rgba(60, 24, 4, .42) 100%);
+        }
+        a { color: var(--brucio); text-decoration: none; border-bottom: 1px dashed currentColor; }
+        a:hover { color: #000; border-bottom-style: solid; }
+        header {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: baseline;
+            gap: 1rem 2.6rem;
+            padding: 4.2rem 1.2rem 1rem;
         }
         h1 {
-            font-size: 2em;
-            color: #654321;
-            margin: 0;
-        }
-        .download-button {
-            background: #654321;
-            color: #fff;
-            text-decoration: none;
-            padding: 10px 20px;
-            border-radius: 8px;
-            font-size: 1em;
-            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
-            transition: background 0.3s ease;
-        }
-        .download-button:hover {
-            background: #000;
-        }
-        header { box-sizing: border-box; }
-        @media (max-width: 820px) {
-            header { gap: .5rem; padding: .6rem; flex-wrap: wrap; }
-            header h1 { font-size: 1.15em; width: 100%; text-align: center; }
-            header .download-button { font-size: .8em; padding: 8px 9px; text-align: center; }
-        }
-        .image-gallery {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-            padding: 100px 20px 20px;
-            overflow-y: auto;
-        }
-        .image-gallery img {
-            max-width: 80%;
-            height: auto;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-            border: 2px solid #654321;
-            border-radius: 10px;
-        }
-        .foglietto {
-            max-width: 80%;
-            box-sizing: border-box;
-            margin: -12px 0 0;
-            padding: 12px 18px;
-            background: #fff;
-            border: 2px solid #654321;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-        }
-        footer {
+            width: 100%;
+            margin: 0 0 .5rem;
             text-align: center;
-            margin-top: 20px;
-            color: #654321;
-            font-size: 0.9em;
+            font: 700 clamp(2.7rem, 7.2vw, 6rem)/1 Georgia, "Times New Roman", serif;
+            color: rgba(56, 25, 5, .86);
+            text-shadow: 0 1px 0 rgba(255, 238, 208, .6), 0 -1px 1px rgba(30, 10, 0, .55), 0 0 16px rgba(110, 52, 12, .34);
         }
-        a {
-            color: #654321;
-            text-decoration: none;
-            border-bottom: 1px dashed #654321;
-            transition: color 0.3s ease, border-bottom 0.3s ease;
+        .download-button { font-weight: 700; padding: 3px 1px; text-shadow: 0 1px 0 rgba(255, 238, 208, .5); }
+        .language-switch { display: inline-flex; gap: .8rem; }
+        .language-switch button {
+            cursor: pointer;
+            border: 0;
+            border-bottom: 1px dashed transparent;
+            padding: 3px 1px;
+            background: none;
+            color: var(--brucio);
+            font: 700 1rem Arial, sans-serif;
+            text-shadow: 0 1px 0 rgba(255, 238, 208, .5);
         }
-        a:hover {
-            color: #000;
-            border-bottom: 1px solid #000;
+        .language-switch button.is-active { border-bottom: 2px solid var(--brucio); }
+        /* No sheets: only their writing, in the wood. The white margins are cut and overlap nothing */
+        .image-gallery { display: flex; flex-direction: column; align-items: center; gap: 4.5rem; padding: 2.4rem 0 4rem; overflow-x: hidden; overflow-x: clip; }
+        .image-gallery img {
+            --w: min(1400px, 160%);
+            width: var(--w);
+            height: auto;
+            aspect-ratio: 2000 / 1915;
+            object-fit: cover;
+            object-position: 50% 59%;
+            mix-blend-mode: multiply;
+            /* Darker ink, and the pale boxes of the quiz almost gone into the wood */
+            filter: saturate(.75) brightness(.84) contrast(1.85);
+            opacity: .96;
+            scroll-margin-top: 1.5rem;
         }
-    
-.language-switch{
-  position:fixed;
-  bottom:14px;
-  left:14px;
-  z-index:3000;
-  display:inline-flex;
-  align-items:center;
-  gap:3px;
-  padding:4px;
-  border:1px solid rgba(125,211,252,.35);
-  border-radius:999px;
-  background:rgba(16,24,41,.78);
-  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.28));
-}
-.language-switch button{
-  cursor:pointer;
-  border:0;
-  border-radius:999px;
-  padding:7px 10px;
-  background:transparent;
-  color:var(--muted,#dbeafe);
-  font:inherit;
-  font-size:12px;
-  font-weight:800;
-  letter-spacing:.04em;
-}
-.language-switch button:hover{color:var(--text,#fff)}
-.language-switch button.is-active{
-  color:#07111f;
-  background:linear-gradient(135deg,var(--accent,#38bdf8),#c4b5fd);
-}
-
+        /* A few sheets are wider than the others */
+        #p027, #p027 + .tenue, #p085, #p101, #p101 + .tenue, #p111, #p112, #p113, #p114, #p131, #p132, #p133, #p140, #p148 { --w: min(1400px, 92%); }
+        #p111, #p112, #p113, #p114 { aspect-ratio: 2000 / 2210; object-position: 50% 53%; }
+        /* Some drawings have lines paler than those boxes: there the same sheet is laid again with softer tones, only in the rectangle of the drawing */
+        #p111, #p112, .image-gallery .tenue { filter: saturate(.75) brightness(.8125) contrast(1.6); }
+        /* Two black pictures have thin light lines */
+        #p027 + .tenue, #p101 + .tenue { filter: saturate(.75) brightness(1.15); }
+        #p007, #p007 + .tenue { --a: 29.2%; --b: 8.66%; --c: 41.65%; --d: 24.8%; }
+        #p028, #p028 + .tenue { --a: 29.2%; --b: 7.25%; --c: 48.3%; --d: 32.22%; }
+        #p027, #p027 + .tenue { --a: 29.6%; --b: 12.06%; --c: 71.6%; --d: 30.6%; }
+        #p082, #p082 + .tenue { --a: 29.3%; --b: 5.64%; --c: 46.35%; --d: 21.3%; }
+        #p101, #p101 + .tenue { --a: 28.9%; --b: 12.11%; --c: 71%; --d: 33.26%; }
+        #p106, #p106 + .tenue { --a: 29.2%; --b: 6.68%; --c: 68.05%; --d: 26.05%; }
+        #p109, #p109 + .tenue { --a: 29.35%; --b: 7.05%; --c: 42.1%; --d: 22.76%; }
+        #p119, #p119 + .tenue { --a: 29%; --b: 15.4%; --c: 63.6%; --d: 25.58%; }
+        #p125, #p125 + .tenue { --a: 29.35%; --b: 5.58%; --c: 55.15%; --d: 18.48%; }
+        #p128, #p128 + .tenue { --a: 29.2%; --b: 5.58%; --c: 50.6%; --d: 13.94%; }
+        #p007, #p027, #p028, #p082, #p101, #p106, #p109, #p119, #p125, #p128 { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--a) var(--b), var(--c) var(--b), var(--c) var(--d), var(--a) var(--d), var(--a) var(--b)); }
+        .image-gallery .tenue { margin-top: calc(var(--w) * -.9575 - 4.5rem); clip-path: polygon(var(--a) var(--b), var(--c) var(--b), var(--c) var(--d), var(--a) var(--d)); pointer-events: none; }
+        /* A slip of paper held by a piece of tape */
+        .foglietto {
+            position: relative;
+            box-sizing: border-box;
+            width: min(640px, 88%);
+            margin: -1.4rem 0 0;
+            padding: 22px 26px 18px;
+            background: linear-gradient(168deg, #fffefb, #f6f1e6);
+            box-shadow: 0 1px 1px rgba(60, 25, 5, .35), 0 9px 16px -6px rgba(60, 25, 5, .5);
+            transform: rotate(-.7deg);
+            font: 1.06rem/1.5 Georgia, "Times New Roman", serif;
+            color: #1c1c1c;
+        }
+        .foglietto::before {
+            content: "";
+            position: absolute;
+            top: -15px;
+            left: calc(50% - 58px);
+            width: 116px;
+            height: 27px;
+            background: linear-gradient(90deg, rgba(240, 224, 178, .82), rgba(247, 235, 200, .66) 50%, rgba(236, 217, 168, .82));
+            clip-path: polygon(0 0, 2% 14%, 0 28%, 2% 42%, 0 57%, 2% 71%, 0 85%, 1% 100%, 100% 100%, 98% 86%, 100% 72%, 98% 58%, 100% 43%, 98% 29%, 100% 15%, 99% 0);
+            transform: rotate(1.6deg);
+        }
+        footer { text-align: center; padding: 1rem 1rem 6rem; font-weight: 700; color: var(--brucio); text-shadow: 0 1px 0 rgba(255, 238, 208, .5); }
+        /* A ruler where one millimetre is one page, and the pencil that says where you are (from Stationery Supplies by Mateusz Sadek, Poly Haven, CC0) */
+        .righello {
+            position: fixed;
+            z-index: 6;
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, .62);
+            color: #22120a;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: pinch-zoom;
+        }
+        .scala { position: absolute; }
+        .scala b { position: absolute; font: 600 10px/1 Arial, sans-serif; }
+        .scala a { position: absolute; border: 0; }
+        .scala a::after { content: ""; position: absolute; background: #b3261a; opacity: .85; }
+        .cartellino, .righello a span {
+            position: absolute;
+            opacity: 0;
+            padding: 6px 11px;
+            background: #fffdf6;
+            color: #1c1c1c;
+            font: 15px/1.3 Georgia, "Times New Roman", serif;
+            text-shadow: none;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(60, 25, 5, .45);
+            pointer-events: none;
+        }
+        .righello a:hover span, .righello a:focus-visible span, .cartellino.si { opacity: 1; }
+        .righello:has(a:hover) .cartellino.si { opacity: 0; }
+        .foro { display: none; }
+        .matita { position: absolute; width: 400px; height: 65px; background: url('img/matita.webp') 0 0 / 100% 100%; pointer-events: none; will-change: transform; }
+        @media (min-width: 1080px) and (min-height: 480px) {
+            :root { --mm: calc((100vh - 96px) / 188); }
+            .righello {
+                top: 24px;
+                right: clamp(50px, 50vw - 590px, 240px);
+                width: 46px;
+                height: calc(100vh - 48px);
+                border-radius: 3px;
+                background: linear-gradient(90deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 14%, rgba(255, 255, 255, .26) 70%, rgba(255, 255, 255, .5));
+                box-shadow: 2px 4px 7px rgba(70, 28, 4, .42), inset 0 0 0 1px rgba(120, 70, 30, .14);
+                cursor: ns-resize;
+            }
+            .scala {
+                inset: 23px 0;
+                background:
+                    repeating-linear-gradient(currentColor 0 1px, transparent 1px calc(var(--mm) * 10)) 100% 0 / 17px calc(var(--mm) * 188 + 1px) no-repeat,
+                    repeating-linear-gradient(currentColor 0 1px, transparent 1px calc(var(--mm) * 5)) 100% 0 / 12px calc(var(--mm) * 188 + 1px) no-repeat,
+                    repeating-linear-gradient(rgba(34, 18, 10, .8) 0 1px, transparent 1px var(--mm)) 100% 0 / 7px calc(var(--mm) * 188 + 1px) no-repeat;
+            }
+            /* The hole of the ruler takes you back to the top, where the menu is */
+            .foro { display: block; position: absolute; top: 4px; left: 50%; width: 13px; height: 13px; margin-left: -7px; border: 0; border-radius: 50%; background: rgba(196, 134, 84, .72); box-shadow: inset 1px 2px 2px rgba(70, 28, 4, .6), 0 0 0 1px rgba(255, 255, 255, .6); cursor: pointer; }
+            .foro::before { content: ""; position: absolute; inset: -5px -14px; }
+            .scala b { right: 21px; top: calc(var(--mm) * var(--n)); transform: translateY(-50%); }
+            .scala a { right: 0; top: calc(var(--mm) * var(--k) - 4px); width: 100%; height: 9px; }
+            .scala a::after { right: 0; top: 3px; width: 100%; height: 2px; }
+            .scala a span { right: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
+            .foro span { right: 40px; top: -9px; }
+            .cartellino { right: calc(100% + 10px); top: 23px; transform: translateY(calc(var(--qui, 0) * var(--mm) * 188 - 50%)); }
+            .matita { left: calc(100% - 7px); top: -9px; transform: translateY(calc(var(--qui, 0) * var(--mm) * 188)); }
+        }
+        /* Where there is no room beside the writing the ruler lies along the bottom */
+        @media (max-width: 1079.98px), (max-height: 479.98px) {
+            :root { --mm: calc((100vw - 30px) / 188); }
+            .righello {
+                left: 0;
+                right: 0;
+                bottom: 0;
+                height: 36px;
+                border-width: 1px 0 0;
+                background: linear-gradient(rgba(255, 249, 240, .96), rgba(255, 244, 230, .92) 30%, rgba(255, 246, 234, .94));
+                box-shadow: 0 -2px 6px rgba(70, 28, 4, .3);
+                cursor: ew-resize;
+                touch-action: pan-y pinch-zoom;
+            }
+            .scala {
+                inset: 0 15px;
+                background:
+                    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px calc(var(--mm) * 10)) 0 0 / calc(var(--mm) * 188 + 1px) 15px no-repeat,
+                    repeating-linear-gradient(90deg, rgba(34, 18, 10, .8) 0 1px, transparent 1px calc(var(--mm) * 2)) 0 0 / calc(var(--mm) * 188 + 1px) 7px no-repeat;
+            }
+            .scala b { top: 19px; left: calc(var(--mm) * var(--n)); transform: translateX(-50%); }
+            .scala b:nth-of-type(odd) { display: none; }
+            .scala a { left: calc(var(--mm) * var(--k) - 1px); top: 0; width: 3px; height: 100%; pointer-events: none; }
+            .scala a::after { left: 0; top: 0; width: 2px; height: 15px; }
+            .scala a span { left: 0; bottom: calc(100% + 8px); transform: translateX(calc(var(--k) / 188 * -100%)); }
+            .cartellino { left: 50%; bottom: calc(100% + 34px); transform: translateX(-50%); }
+            .matita { left: 15px; top: 0; width: 200px; height: 33px; margin: -16.5px 0 0 -3px; transform-origin: 3px 50%; transform: translateX(calc(var(--qui, 0) * var(--mm) * 188)) rotate(90deg); }
+            #p027, #p027 + .tenue, #p085, #p101, #p101 + .tenue, #p111, #p112, #p113, #p114, #p131, #p132, #p133, #p140, #p148 { --w: min(1400px, 128%); }
+            /* Four sheets with a line that runs past the margin */
+            #p029, #p062 { position: relative; left: -.9%; }
+            #p057 { position: relative; left: -2.2%; }
+            #p132 { position: relative; left: -5.4%; }
+        }
+        /* On a phone the grain is as fine as the writing */
+        @media (max-width: 500px) {
+            body { background-image: url('img/legno_tel.webp'); background-size: 500px auto; }
+        }
+        @media (orientation: portrait) {
+            body::before { background: radial-gradient(60vmax 44vmax at 18% -6%, rgba(255, 246, 224, .2), rgba(255, 240, 210, 0) 70%), radial-gradient(130vmax 105vmax at 24% 8%, rgba(60, 24, 4, 0) 46%, rgba(60, 24, 4, .26) 100%); }
+        }
+        @media print {
+            html, body { background: none; }
+            body::before, .righello, header, footer { display: none; }
+            .image-gallery { gap: 1rem; padding: 0; }
+            .image-gallery img { --w: 128%; break-inside: avoid; }
+            .foglietto { break-inside: avoid; box-shadow: none; border: 1px solid #999; }
+            #p111, #p112, #p113, #p114 { --w: 118%; }
+            .image-gallery .tenue { margin-top: calc(var(--w) * -.9575 - 1rem); }
+        }
 </style>
 </head>
 
@@ -147,6 +253,7 @@
     <img id="p005" src="img/BibbiaEsercitazioniV3_8_Page_005.webp" width="2000" height="2588" loading="lazy" alt="Pagina 5">
     <img id="p006" src="img/BibbiaEsercitazioniV3_8_Page_006.webp" width="2000" height="2588" loading="lazy" alt="Pagina 6">
     <img id="p007" src="img/BibbiaEsercitazioniV3_8_Page_007.webp" width="2000" height="2588" loading="lazy" alt="Pagina 7">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_007.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p008" src="img/BibbiaEsercitazioniV3_8_Page_008.webp" width="2000" height="2588" loading="lazy" alt="Pagina 8">
     <img id="p009" src="img/BibbiaEsercitazioniV3_8_Page_009.webp" width="2000" height="2588" loading="lazy" alt="Pagina 9">
     <img id="p010" src="img/BibbiaEsercitazioniV3_8_Page_010.webp" width="2000" height="2588" loading="lazy" alt="Pagina 10">
@@ -167,7 +274,9 @@
     <img id="p025" src="img/BibbiaEsercitazioniV3_8_Page_025.webp" width="2000" height="2588" loading="lazy" alt="Pagina 25">
     <img id="p026" src="img/BibbiaEsercitazioniV3_8_Page_026.webp" width="2000" height="2588" loading="lazy" alt="Pagina 26">
     <img id="p027" src="img/BibbiaEsercitazioniV3_8_Page_027.webp" width="2000" height="2588" loading="lazy" alt="Pagina 27">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_027.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p028" src="img/BibbiaEsercitazioniV3_8_Page_028.webp" width="2000" height="2588" loading="lazy" alt="Pagina 28">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_028.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p029" src="img/BibbiaEsercitazioniV3_8_Page_029.webp" width="2000" height="2588" loading="lazy" alt="Pagina 29">
     <img id="p030" src="img/BibbiaEsercitazioniV3_8_Page_030.webp" width="2000" height="2588" loading="lazy" alt="Pagina 30">
     <img id="p031" src="img/BibbiaEsercitazioniV3_8_Page_031.webp" width="2000" height="2588" loading="lazy" alt="Pagina 31">
@@ -222,6 +331,7 @@
     <img id="p080" src="img/BibbiaEsercitazioniV3_8_Page_080.webp" width="2000" height="2588" loading="lazy" alt="Pagina 80">
     <img id="p081" src="img/BibbiaEsercitazioniV3_8_Page_081.webp" width="2000" height="2588" loading="lazy" alt="Pagina 81">
     <img id="p082" src="img/BibbiaEsercitazioniV3_8_Page_082.webp" width="2000" height="2588" loading="lazy" alt="Pagina 82">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_082.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p083" src="img/BibbiaEsercitazioniV3_8_Page_083.webp" width="2000" height="2588" loading="lazy" alt="Pagina 83">
     <img id="p084" src="img/BibbiaEsercitazioniV3_8_Page_084.webp" width="2000" height="2588" loading="lazy" alt="Pagina 84">
     <img id="p085" src="img/BibbiaEsercitazioniV3_8_Page_085.webp" width="2000" height="2588" loading="lazy" alt="Pagina 85">
@@ -242,14 +352,17 @@
     <img id="p099" src="img/BibbiaEsercitazioniV3_8_Page_099.webp" width="2000" height="2588" loading="lazy" alt="Pagina 99">
     <img id="p100" src="img/BibbiaEsercitazioniV3_8_Page_100.webp" width="2000" height="2588" loading="lazy" alt="Pagina 100">
     <img id="p101" src="img/BibbiaEsercitazioniV3_8_Page_101.webp" width="2000" height="2588" loading="lazy" alt="Pagina 101">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_101.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p102" src="img/BibbiaEsercitazioniV3_8_Page_102.webp" width="2000" height="2588" loading="lazy" alt="Pagina 102">
     <img id="p103" src="img/BibbiaEsercitazioniV3_8_Page_103.webp" width="2000" height="2588" loading="lazy" alt="Pagina 103">
     <img id="p104" src="img/BibbiaEsercitazioniV3_8_Page_104.webp" width="2000" height="2588" loading="lazy" alt="Pagina 104">
     <img id="p105" src="img/BibbiaEsercitazioniV3_8_Page_105.webp" width="2000" height="2588" loading="lazy" alt="Pagina 105">
     <img id="p106" src="img/BibbiaEsercitazioniV3_8_Page_106.webp" width="2000" height="2588" loading="lazy" alt="Pagina 106">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_106.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p107" src="img/BibbiaEsercitazioniV3_8_Page_107.webp" width="2000" height="2588" loading="lazy" alt="Pagina 107">
     <img id="p108" src="img/BibbiaEsercitazioniV3_8_Page_108.webp" width="2000" height="2588" loading="lazy" alt="Pagina 108">
     <img id="p109" src="img/BibbiaEsercitazioniV3_8_Page_109.webp" width="2000" height="2588" loading="lazy" alt="Pagina 109">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_109.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p110" src="img/BibbiaEsercitazioniV3_8_Page_110.webp" width="2000" height="2588" loading="lazy" alt="Pagina 110">
     <img id="p111" src="img/BibbiaEsercitazioniV3_8_Page_111.webp" width="2000" height="2588" loading="lazy" alt="Pagina 111">
     <img id="p112" src="img/BibbiaEsercitazioniV3_8_Page_112.webp" width="2000" height="2588" loading="lazy" alt="Pagina 112">
@@ -262,15 +375,18 @@
     <img id="p117" src="img/BibbiaEsercitazioniV3_8_Page_117.webp" width="2000" height="2588" loading="lazy" alt="Pagina 117">
     <img id="p118" src="img/BibbiaEsercitazioniV3_8_Page_118.webp" width="2000" height="2588" loading="lazy" alt="Pagina 118">
     <img id="p119" src="img/BibbiaEsercitazioniV3_8_Page_119.webp" width="2000" height="2588" loading="lazy" alt="Pagina 119">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_119.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p120" src="img/BibbiaEsercitazioniV3_8_Page_120.webp" width="2000" height="2588" loading="lazy" alt="Pagina 120">
     <img id="p121" src="img/BibbiaEsercitazioniV3_8_Page_121.webp" width="2000" height="2588" loading="lazy" alt="Pagina 121">
     <img id="p122" src="img/BibbiaEsercitazioniV3_8_Page_122.webp" width="2000" height="2588" loading="lazy" alt="Pagina 122">
     <img id="p123" src="img/BibbiaEsercitazioniV3_8_Page_123.webp" width="2000" height="2588" loading="lazy" alt="Pagina 123">
     <img id="p124" src="img/BibbiaEsercitazioniV3_8_Page_124.webp" width="2000" height="2588" loading="lazy" alt="Pagina 124">
     <img id="p125" src="img/BibbiaEsercitazioniV3_8_Page_125.webp" width="2000" height="2588" loading="lazy" alt="Pagina 125">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_125.webp" alt="" aria-hidden="true" loading="lazy">
     <img id="p126" src="img/BibbiaEsercitazioniV3_8_Page_126.webp" width="2000" height="2588" loading="lazy" alt="Pagina 126">
     <img id="p127" src="img/BibbiaEsercitazioniV3_8_Page_127.webp" width="2000" height="2588" loading="lazy" alt="Pagina 127">
     <img id="p128" src="img/BibbiaEsercitazioniV3_8_Page_128.webp" width="2000" height="2588" loading="lazy" alt="Pagina 128">
+<img class="tenue" src="img/BibbiaEsercitazioniV3_8_Page_128.webp" alt="" aria-hidden="true" loading="lazy">
     <p class="foglietto">La differenza di cammino è d₁ = 1,5 λ, non d₂ - d₁: le onde arrivano in opposizione di fase e l'ampiezza è 0.</p>
     <img id="p129" src="img/BibbiaEsercitazioniV3_8_Page_129.webp" width="2000" height="2588" loading="lazy" alt="Pagina 129">
     <img id="p130" src="img/BibbiaEsercitazioniV3_8_Page_130.webp" width="2000" height="2588" loading="lazy" alt="Pagina 130">
@@ -346,12 +462,28 @@
     
 </div>
 
+<nav class="righello" aria-label="Righello delle pagine">
+    <a class="foro" href="#top" draggable="false"><span>Torna su</span></a>
+    <div class="scala">
+        <a href="#p001" style="--k:0" draggable="false"><span>Vettori, cinematica, dinamica</span></a>
+        <a href="#p057" style="--k:56" draggable="false"><span>Lavoro ed energia</span></a>
+        <a href="#p076" style="--k:75" draggable="false"><span>Quantità di moto, urti e rotazioni</span></a>
+        <a href="#p097" style="--k:96" draggable="false"><span>Momento angolare dei corpi rigidi</span></a>
+        <a href="#p117" style="--k:116" draggable="false"><span>Statica</span></a>
+        <a href="#p119" style="--k:118" draggable="false"><span>Oscillazioni e onde</span></a>
+        <a href="#p148" style="--k:147" draggable="false"><span>Termodinamica</span></a>
+        <b style="--n:10">10</b><b style="--n:20">20</b><b style="--n:30">30</b><b style="--n:40">40</b><b style="--n:50">50</b><b style="--n:60">60</b><b style="--n:70">70</b><b style="--n:80">80</b><b style="--n:90">90</b><b style="--n:100">100</b><b style="--n:110">110</b><b style="--n:120">120</b><b style="--n:130">130</b><b style="--n:140">140</b><b style="--n:150">150</b><b style="--n:160">160</b><b style="--n:170">170</b><b style="--n:180">180</b>
+    </div>
+    <i class="matita" aria-hidden="true"></i>
+    <span class="cartellino" data-i18n-skip="true" aria-hidden="true"></span>
+</nav>
+
     <footer id="bottom">
         Torna all'<a href="../../../index.html">Indice Principale</a>
         <br>
         <a href="#top" class="download-button" style="display:inline-block;margin-top:10px;">Torna su</a>
     </footer>
-<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"La domanda chiede l'affermazione sbagliata: è «velocità costante lungo y». Il proiettile cade, quindi lungo y il centro di massa accelera.":"The question asks which statement is wrong: it is “constant velocity along y”. The bullet falls, so along y the centre of mass accelerates.","La domanda chiede l'affermazione non corretta: è «ω non cambia». L'acqua va verso l'esterno, I aumenta, L non cambia: ω diminuisce.":"The question asks which statement is wrong: “ω does not change”. The water moves outwards, I grows, L stays the same: ω decreases.","La domanda chiede l'affermazione sbagliata: è «lavoro negativo». L non cambia, I diminuisce, l'energia cinetica L²/2I aumenta.":"The question asks which statement is wrong: it is “negative work”. L does not change, I decreases, the kinetic energy L²/2I grows.","La differenza di cammino è d₁ = 1,5 λ, non d₂ - d₁: le onde arrivano in opposizione di fase e l'ampiezza è 0.":"The path difference is d₁ = 1.5 λ, not d₂ - d₁: the waves arrive in antiphase and the amplitude is 0.","La pendenza sposta l'equilibrio ma non cambia il periodo, niente cos²θ: T = 2π √(m/k) = 2π √(1,3/191) = 0,518 s.":"The slope shifts the equilibrium but does not change the period, no cos²θ: T = 2π √(m/k) = 2π √(1.3/191) = 0.518 s.","Lungo l'isoterma il lavoro è nRT ln 2 = 11139 J, non 8962; lungo l'isobara se ne restituisce ½ nRT = 8035 J: W = 3104 J.":"Along the isotherm the work is nRT ln 2 = 11139 J, not 8962; along the isobar ½ nRT = 8035 J of it is given back: W = 3104 J.","L'energia cinetica è 30 023 337 J, non 2 992 177 J (pagina 157): da qui 30,45 K, non 3,04.":"The kinetic energy is 30,023,337 J, not 2,992,177 J (page 157): hence 30.45 K, not 3.04.","In b il volume è V₂, non V₁: p = 4630 · (318/200) · (3,4/4,08) = 6135 Pa, L = ½ · 0,68 · (6135 - 4630) = 512 J.":"At b the volume is V₂, not V₁: p = 4630 · (318/200) · (3.4/4.08) = 6135 Pa, L = ½ · 0.68 · (6135 - 4630) = 512 J.","Quell'espressione vale 0,460 m. All'equilibrio la molla bilancia la pressione finale, col gas a h + x e non a 2h: kx = nRT/(h + x), x = 0,487 m.":"That expression gives 0.460 m. At equilibrium the spring balances the final pressure, with the gas at h + x and not at 2h: kx = nRT/(h + x), x = 0.487 m.","BC è adiabatica: il calore entra solo lungo AB. Con γ = 5/3 il rendimento è (113,63 - 22,09) J / 146,77 J = 62,4%, con γ = 1,67 è 62,6%.":"BC is adiabatic: heat enters only along AB. With γ = 5/3 the efficiency is (113.63 - 22.09) J / 146.77 J = 62.4%, with γ = 1.67 it is 62.6%.","Le pressioni in A e in B sono scambiate, nRT ln 2 è 4450 J e manca il calore assorbito lungo AB: η = (ln 2 - ½)/(ln 2 + ¾) = 13,4%.":"The pressures at A and B are swapped, nRT ln 2 is 4450 J and the heat absorbed along AB is missing: η = (ln 2 - ½)/(ln 2 + ¾) = 13.4%.","Una compressione adiabatica scalda il gas: con +597 J viene 289 K. I 257 K del quiz vengono con -597 J, cioè con un'espansione.":"An adiabatic compression heats the gas: with +597 J it ends at 289 K. The quiz's 257 K comes with -597 J, that is, with an expansion.","In A le barrette sono in serie: H = (T₁ - T₂)/2R. In B ognuna porta (T₁ - T₂)/R = 2H, quindi in tutto 4H.":"In A the bars are in series: H = (T₁ - T₂)/2R. In B each one carries (T₁ - T₂)/R = 2H, so 4H in all.","È l'acqua che scalda il termometro, quindi il segno è più: 45,1 + 0,58 ≈ 45,7 °C.":"It is the water that warms the thermometer, so the sign is plus: 45.1 + 0.58 ≈ 45.7 °C.","Tutte le materie":"All subjects","Fisica I (FI)":"Physics I (FI)","Scarica il PDF":"Download PDF","Scorri fino a giù":"Scroll to bottom","Torna all'":"Return to the ","Indice Principale":"main index","Torna su":"Back to top"},"attrs":{"Pagina 1":"Page 1","Pagina 2":"Page 2","Pagina 3":"Page 3","Pagina 4":"Page 4","Pagina 5":"Page 5","Pagina 6":"Page 6","Pagina 7":"Page 7","Pagina 8":"Page 8","Pagina 9":"Page 9","Pagina 10":"Page 10","Pagina 11":"Page 11","Pagina 12":"Page 12","Pagina 13":"Page 13","Pagina 14":"Page 14","Pagina 15":"Page 15","Pagina 16":"Page 16","Pagina 17":"Page 17","Pagina 18":"Page 18","Pagina 19":"Page 19","Pagina 20":"Page 20","Pagina 21":"Page 21","Pagina 22":"Page 22","Pagina 23":"Page 23","Pagina 24":"Page 24","Pagina 25":"Page 25","Pagina 26":"Page 26","Pagina 27":"Page 27","Pagina 28":"Page 28","Pagina 29":"Page 29","Pagina 30":"Page 30","Pagina 31":"Page 31","Pagina 32":"Page 32","Pagina 33":"Page 33","Pagina 34":"Page 34","Pagina 35":"Page 35","Pagina 36":"Page 36","Pagina 37":"Page 37","Pagina 38":"Page 38","Pagina 39":"Page 39","Pagina 40":"Page 40","Pagina 41":"Page 41","Pagina 42":"Page 42","Pagina 43":"Page 43","Pagina 44":"Page 44","Pagina 45":"Page 45","Pagina 46":"Page 46","Pagina 47":"Page 47","Pagina 48":"Page 48","Pagina 49":"Page 49","Pagina 50":"Page 50","Pagina 51":"Page 51","Pagina 52":"Page 52","Pagina 53":"Page 53","Pagina 54":"Page 54","Pagina 55":"Page 55","Pagina 56":"Page 56","Pagina 57":"Page 57","Pagina 58":"Page 58","Pagina 59":"Page 59","Pagina 60":"Page 60","Pagina 61":"Page 61","Pagina 62":"Page 62","Pagina 63":"Page 63","Pagina 64":"Page 64","Pagina 65":"Page 65","Pagina 66":"Page 66","Pagina 67":"Page 67","Pagina 68":"Page 68","Pagina 69":"Page 69","Pagina 70":"Page 70","Pagina 71":"Page 71","Pagina 72":"Page 72","Pagina 73":"Page 73","Pagina 74":"Page 74","Pagina 75":"Page 75","Pagina 76":"Page 76","Pagina 77":"Page 77","Pagina 78":"Page 78","Pagina 79":"Page 79","Pagina 80":"Page 80","Pagina 81":"Page 81","Pagina 82":"Page 82","Pagina 83":"Page 83","Pagina 84":"Page 84","Pagina 85":"Page 85","Pagina 86":"Page 86","Pagina 87":"Page 87","Pagina 88":"Page 88","Pagina 89":"Page 89","Pagina 90":"Page 90","Pagina 91":"Page 91","Pagina 92":"Page 92","Pagina 93":"Page 93","Pagina 94":"Page 94","Pagina 95":"Page 95","Pagina 96":"Page 96","Pagina 97":"Page 97","Pagina 98":"Page 98","Pagina 99":"Page 99","Pagina 100":"Page 100","Pagina 101":"Page 101","Pagina 102":"Page 102","Pagina 103":"Page 103","Pagina 104":"Page 104","Pagina 105":"Page 105","Pagina 106":"Page 106","Pagina 107":"Page 107","Pagina 108":"Page 108","Pagina 109":"Page 109","Pagina 110":"Page 110","Pagina 111":"Page 111","Pagina 112":"Page 112","Pagina 113":"Page 113","Pagina 114":"Page 114","Pagina 115":"Page 115","Pagina 116":"Page 116","Pagina 117":"Page 117","Pagina 118":"Page 118","Pagina 119":"Page 119","Pagina 120":"Page 120","Pagina 121":"Page 121","Pagina 122":"Page 122","Pagina 123":"Page 123","Pagina 124":"Page 124","Pagina 125":"Page 125","Pagina 126":"Page 126","Pagina 127":"Page 127","Pagina 128":"Page 128","Pagina 129":"Page 129","Pagina 130":"Page 130","Pagina 131":"Page 131","Pagina 132":"Page 132","Pagina 133":"Page 133","Pagina 134":"Page 134","Pagina 135":"Page 135","Pagina 136":"Page 136","Pagina 137":"Page 137","Pagina 138":"Page 138","Pagina 139":"Page 139","Pagina 140":"Page 140","Pagina 141":"Page 141","Pagina 142":"Page 142","Pagina 143":"Page 143","Pagina 144":"Page 144","Pagina 145":"Page 145","Pagina 146":"Page 146","Pagina 147":"Page 147","Pagina 148":"Page 148","Pagina 149":"Page 149","Pagina 150":"Page 150","Pagina 151":"Page 151","Pagina 152":"Page 152","Pagina 153":"Page 153","Pagina 154":"Page 154","Pagina 155":"Page 155","Pagina 156":"Page 156","Pagina 157":"Page 157","Pagina 158":"Page 158","Pagina 159":"Page 159","Pagina 160":"Page 160","Pagina 161":"Page 161","Pagina 162":"Page 162","Pagina 163":"Page 163","Pagina 164":"Page 164","Pagina 165":"Page 165","Pagina 166":"Page 166","Pagina 167":"Page 167","Pagina 168":"Page 168","Pagina 169":"Page 169","Pagina 170":"Page 170","Pagina 171":"Page 171","Pagina 172":"Page 172","Pagina 173":"Page 173","Pagina 174":"Page 174","Pagina 175":"Page 175","Pagina 176":"Page 176","Pagina 177":"Page 177","Pagina 178":"Page 178","Pagina 179":"Page 179","Pagina 180":"Page 180","Pagina 181":"Page 181","Pagina 182":"Page 182","Pagina 183":"Page 183","Pagina 184":"Page 184","Pagina 185":"Page 185","Pagina 186":"Page 186","Pagina 187":"Page 187","Pagina 188":"Page 188"},"title":{"it":"Fisica I (FI)","en":"Physics I (FI)"}}</script>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"La domanda chiede l'affermazione sbagliata: è «velocità costante lungo y». Il proiettile cade, quindi lungo y il centro di massa accelera.":"The question asks which statement is wrong: it is “constant velocity along y”. The bullet falls, so along y the centre of mass accelerates.","La domanda chiede l'affermazione non corretta: è «ω non cambia». L'acqua va verso l'esterno, I aumenta, L non cambia: ω diminuisce.":"The question asks which statement is wrong: “ω does not change”. The water moves outwards, I grows, L stays the same: ω decreases.","La domanda chiede l'affermazione sbagliata: è «lavoro negativo». L non cambia, I diminuisce, l'energia cinetica L²/2I aumenta.":"The question asks which statement is wrong: it is “negative work”. L does not change, I decreases, the kinetic energy L²/2I grows.","La differenza di cammino è d₁ = 1,5 λ, non d₂ - d₁: le onde arrivano in opposizione di fase e l'ampiezza è 0.":"The path difference is d₁ = 1.5 λ, not d₂ - d₁: the waves arrive in antiphase and the amplitude is 0.","La pendenza sposta l'equilibrio ma non cambia il periodo, niente cos²θ: T = 2π √(m/k) = 2π √(1,3/191) = 0,518 s.":"The slope shifts the equilibrium but does not change the period, no cos²θ: T = 2π √(m/k) = 2π √(1.3/191) = 0.518 s.","Lungo l'isoterma il lavoro è nRT ln 2 = 11139 J, non 8962; lungo l'isobara se ne restituisce ½ nRT = 8035 J: W = 3104 J.":"Along the isotherm the work is nRT ln 2 = 11139 J, not 8962; along the isobar ½ nRT = 8035 J of it is given back: W = 3104 J.","L'energia cinetica è 30 023 337 J, non 2 992 177 J (pagina 157): da qui 30,45 K, non 3,04.":"The kinetic energy is 30,023,337 J, not 2,992,177 J (page 157): hence 30.45 K, not 3.04.","In b il volume è V₂, non V₁: p = 4630 · (318/200) · (3,4/4,08) = 6135 Pa, L = ½ · 0,68 · (6135 - 4630) = 512 J.":"At b the volume is V₂, not V₁: p = 4630 · (318/200) · (3.4/4.08) = 6135 Pa, L = ½ · 0.68 · (6135 - 4630) = 512 J.","Quell'espressione vale 0,460 m. All'equilibrio la molla bilancia la pressione finale, col gas a h + x e non a 2h: kx = nRT/(h + x), x = 0,487 m.":"That expression gives 0.460 m. At equilibrium the spring balances the final pressure, with the gas at h + x and not at 2h: kx = nRT/(h + x), x = 0.487 m.","BC è adiabatica: il calore entra solo lungo AB. Con γ = 5/3 il rendimento è (113,63 - 22,09) J / 146,77 J = 62,4%, con γ = 1,67 è 62,6%.":"BC is adiabatic: heat enters only along AB. With γ = 5/3 the efficiency is (113.63 - 22.09) J / 146.77 J = 62.4%, with γ = 1.67 it is 62.6%.","Le pressioni in A e in B sono scambiate, nRT ln 2 è 4450 J e manca il calore assorbito lungo AB: η = (ln 2 - ½)/(ln 2 + ¾) = 13,4%.":"The pressures at A and B are swapped, nRT ln 2 is 4450 J and the heat absorbed along AB is missing: η = (ln 2 - ½)/(ln 2 + ¾) = 13.4%.","Una compressione adiabatica scalda il gas: con +597 J viene 289 K. I 257 K del quiz vengono con -597 J, cioè con un'espansione.":"An adiabatic compression heats the gas: with +597 J it ends at 289 K. The quiz's 257 K comes with -597 J, that is, with an expansion.","In A le barrette sono in serie: H = (T₁ - T₂)/2R. In B ognuna porta (T₁ - T₂)/R = 2H, quindi in tutto 4H.":"In A the bars are in series: H = (T₁ - T₂)/2R. In B each one carries (T₁ - T₂)/R = 2H, so 4H in all.","È l'acqua che scalda il termometro, quindi il segno è più: 45,1 + 0,58 ≈ 45,7 °C.":"It is the water that warms the thermometer, so the sign is plus: 45.1 + 0.58 ≈ 45.7 °C.","Tutte le materie":"All subjects","Fisica I (FI)":"Physics I (FI)","Scarica il PDF":"Download PDF","Scorri fino a giù":"Scroll to bottom","Torna all'":"Return to the ","Indice Principale":"main index","Torna su":"Back to top","Vettori, cinematica, dinamica":"Vectors, kinematics, dynamics","Lavoro ed energia":"Work and energy","Quantità di moto, urti e rotazioni":"Momentum, collisions and rotations","Momento angolare dei corpi rigidi":"Angular momentum of rigid bodies","Statica":"Statics","Oscillazioni e onde":"Oscillations and waves","Termodinamica":"Thermodynamics"},"attrs":{"Pagina 1":"Page 1","Pagina 2":"Page 2","Pagina 3":"Page 3","Pagina 4":"Page 4","Pagina 5":"Page 5","Pagina 6":"Page 6","Pagina 7":"Page 7","Pagina 8":"Page 8","Pagina 9":"Page 9","Pagina 10":"Page 10","Pagina 11":"Page 11","Pagina 12":"Page 12","Pagina 13":"Page 13","Pagina 14":"Page 14","Pagina 15":"Page 15","Pagina 16":"Page 16","Pagina 17":"Page 17","Pagina 18":"Page 18","Pagina 19":"Page 19","Pagina 20":"Page 20","Pagina 21":"Page 21","Pagina 22":"Page 22","Pagina 23":"Page 23","Pagina 24":"Page 24","Pagina 25":"Page 25","Pagina 26":"Page 26","Pagina 27":"Page 27","Pagina 28":"Page 28","Pagina 29":"Page 29","Pagina 30":"Page 30","Pagina 31":"Page 31","Pagina 32":"Page 32","Pagina 33":"Page 33","Pagina 34":"Page 34","Pagina 35":"Page 35","Pagina 36":"Page 36","Pagina 37":"Page 37","Pagina 38":"Page 38","Pagina 39":"Page 39","Pagina 40":"Page 40","Pagina 41":"Page 41","Pagina 42":"Page 42","Pagina 43":"Page 43","Pagina 44":"Page 44","Pagina 45":"Page 45","Pagina 46":"Page 46","Pagina 47":"Page 47","Pagina 48":"Page 48","Pagina 49":"Page 49","Pagina 50":"Page 50","Pagina 51":"Page 51","Pagina 52":"Page 52","Pagina 53":"Page 53","Pagina 54":"Page 54","Pagina 55":"Page 55","Pagina 56":"Page 56","Pagina 57":"Page 57","Pagina 58":"Page 58","Pagina 59":"Page 59","Pagina 60":"Page 60","Pagina 61":"Page 61","Pagina 62":"Page 62","Pagina 63":"Page 63","Pagina 64":"Page 64","Pagina 65":"Page 65","Pagina 66":"Page 66","Pagina 67":"Page 67","Pagina 68":"Page 68","Pagina 69":"Page 69","Pagina 70":"Page 70","Pagina 71":"Page 71","Pagina 72":"Page 72","Pagina 73":"Page 73","Pagina 74":"Page 74","Pagina 75":"Page 75","Pagina 76":"Page 76","Pagina 77":"Page 77","Pagina 78":"Page 78","Pagina 79":"Page 79","Pagina 80":"Page 80","Pagina 81":"Page 81","Pagina 82":"Page 82","Pagina 83":"Page 83","Pagina 84":"Page 84","Pagina 85":"Page 85","Pagina 86":"Page 86","Pagina 87":"Page 87","Pagina 88":"Page 88","Pagina 89":"Page 89","Pagina 90":"Page 90","Pagina 91":"Page 91","Pagina 92":"Page 92","Pagina 93":"Page 93","Pagina 94":"Page 94","Pagina 95":"Page 95","Pagina 96":"Page 96","Pagina 97":"Page 97","Pagina 98":"Page 98","Pagina 99":"Page 99","Pagina 100":"Page 100","Pagina 101":"Page 101","Pagina 102":"Page 102","Pagina 103":"Page 103","Pagina 104":"Page 104","Pagina 105":"Page 105","Pagina 106":"Page 106","Pagina 107":"Page 107","Pagina 108":"Page 108","Pagina 109":"Page 109","Pagina 110":"Page 110","Pagina 111":"Page 111","Pagina 112":"Page 112","Pagina 113":"Page 113","Pagina 114":"Page 114","Pagina 115":"Page 115","Pagina 116":"Page 116","Pagina 117":"Page 117","Pagina 118":"Page 118","Pagina 119":"Page 119","Pagina 120":"Page 120","Pagina 121":"Page 121","Pagina 122":"Page 122","Pagina 123":"Page 123","Pagina 124":"Page 124","Pagina 125":"Page 125","Pagina 126":"Page 126","Pagina 127":"Page 127","Pagina 128":"Page 128","Pagina 129":"Page 129","Pagina 130":"Page 130","Pagina 131":"Page 131","Pagina 132":"Page 132","Pagina 133":"Page 133","Pagina 134":"Page 134","Pagina 135":"Page 135","Pagina 136":"Page 136","Pagina 137":"Page 137","Pagina 138":"Page 138","Pagina 139":"Page 139","Pagina 140":"Page 140","Pagina 141":"Page 141","Pagina 142":"Page 142","Pagina 143":"Page 143","Pagina 144":"Page 144","Pagina 145":"Page 145","Pagina 146":"Page 146","Pagina 147":"Page 147","Pagina 148":"Page 148","Pagina 149":"Page 149","Pagina 150":"Page 150","Pagina 151":"Page 151","Pagina 152":"Page 152","Pagina 153":"Page 153","Pagina 154":"Page 154","Pagina 155":"Page 155","Pagina 156":"Page 156","Pagina 157":"Page 157","Pagina 158":"Page 158","Pagina 159":"Page 159","Pagina 160":"Page 160","Pagina 161":"Page 161","Pagina 162":"Page 162","Pagina 163":"Page 163","Pagina 164":"Page 164","Pagina 165":"Page 165","Pagina 166":"Page 166","Pagina 167":"Page 167","Pagina 168":"Page 168","Pagina 169":"Page 169","Pagina 170":"Page 170","Pagina 171":"Page 171","Pagina 172":"Page 172","Pagina 173":"Page 173","Pagina 174":"Page 174","Pagina 175":"Page 175","Pagina 176":"Page 176","Pagina 177":"Page 177","Pagina 178":"Page 178","Pagina 179":"Page 179","Pagina 180":"Page 180","Pagina 181":"Page 181","Pagina 182":"Page 182","Pagina 183":"Page 183","Pagina 184":"Page 184","Pagina 185":"Page 185","Pagina 186":"Page 186","Pagina 187":"Page 187","Pagina 188":"Page 188","Righello delle pagine":"Page ruler"},"title":{"it":"Fisica I (FI)","en":"Physics I (FI)"}}</script>
 <script id="cp-i18n-runtime">
 (function(){
   const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
@@ -398,5 +530,72 @@
   });
   window.CP_LANGUAGE = lang;
 })();
-</script></body>
+</script>
+<script>
+// The pencil follows the page you are reading; pressing the ruler takes you there
+(function () {
+  const ruler = document.querySelector('.righello'), scale = ruler.querySelector('.scala'), tag = ruler.querySelector('.cartellino'), pencil = ruler.querySelector('.matita');
+  const gallery = document.querySelector('.image-gallery'), sheets = [...gallery.querySelectorAll('img[id]')];
+  const doors = [...scale.querySelectorAll('a')].map(a => [+a.hash.slice(2), a.textContent]);
+  let waiting = false, timer = 0, held = null, start = null, door = null, here = null, tall = gallery.offsetHeight;
+  function place() {
+    waiting = false;
+    const line = innerHeight * .4;
+    let a = 0, b = sheets.length - 1;
+    while (a < b) { const m = (a + b + 1) >> 1; if (sheets[m].getBoundingClientRect().top <= line) a = m; else b = m - 1; }
+    const box = sheets[a].getBoundingClientRect(), part = (line - box.top) / box.height, page = Math.min(1, Math.max(0, part));
+    here = part < 0 ? null : [sheets[a], part];
+    for (const e of tag.classList.contains('si') ? [pencil, tag] : [pencil]) e.style.setProperty('--qui', ((a + page) / sheets.length).toFixed(5));
+  }
+  const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(place); } };
+  addEventListener('scroll', later, { passive: true });
+  // Turning the phone or narrowing the window changes the size of the sheets, not the line you are reading
+  addEventListener('resize', () => {
+    if (gallery.offsetHeight !== tall) {
+      tall = gallery.offsetHeight;
+      if (here) { const box = here[0].getBoundingClientRect(); scrollBy(0, box.top + box.height * here[1] - innerHeight * .4); }
+    }
+    later();
+  });
+  function go(event) {
+    const box = scale.getBoundingClientRect(), upright = box.height > box.width;
+    const part = upright ? (event.clientY - box.top) / box.height : (event.clientX - box.left) / box.width;
+    const n = Math.min(sheets.length, Math.max(1, Math.ceil(part * sheets.length)));
+    if (n === 1) scrollTo(0, 0); else sheets[n - 1].scrollIntoView();
+    tag.textContent = n + ' · ' + doors.filter(d => d[0] <= n).pop()[1];
+    clearTimeout(timer);
+    tag.classList.add('si');
+    later();
+  }
+  function moved(event) {
+    const x = Math.abs(event.clientX - start.clientX), y = Math.abs(event.clientY - start.clientY);
+    return scale.offsetHeight > scale.offsetWidth ? [y, x] : [x, y];
+  }
+  const drop = () => { held = start = door = null; };
+  // A mouse goes at once. A finger or a pen, or a press on a red mark, waits: it may tap, slide along the ruler, or only pass from here to scroll the page
+  ruler.addEventListener('pointerdown', event => {
+    if (event.button || !event.isPrimary) return;
+    held = event.pointerId;
+    ruler.setPointerCapture(held);
+    door = event.target.closest('a');
+    start = door || event.pointerType !== 'mouse' ? event : null;
+    if (!start) go(event);
+  });
+  ruler.addEventListener('pointermove', event => {
+    if (event.pointerId !== held) return;
+    if (start) { const [along, across] = moved(event); if (along < 8 || along < across) return; start = door = null; }
+    go(event);
+  });
+  ruler.addEventListener('pointerup', event => {
+    if (start && Math.max(...moved(event)) < 8) { if (door) door.click(); else go(event); }
+    drop();
+  });
+  ruler.addEventListener('pointercancel', drop);
+  // Two fingers enlarge the page, they do not turn it
+  addEventListener('pointerdown', event => { if (!event.isPrimary) drop(); }, true);
+  ruler.addEventListener('lostpointercapture', () => { drop(); clearTimeout(timer); timer = setTimeout(() => tag.classList.remove('si'), 700); });
+  place();
+})();
+</script>
+</body>
 </html>
