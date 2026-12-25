@@ -42,6 +42,7 @@ const mobileStick = document.getElementById('mobileStick');
 const mobileFlyBtn = document.getElementById('mobileFlyBtn');
 const mobileUpBtn = document.getElementById('mobileUpBtn');
 const mobileDownBtn = document.getElementById('mobileDownBtn');
+const mobilePauseBtn = document.getElementById('mobilePauseBtn');
 const mobilePortalBtn = document.getElementById('mobilePortalBtn');
 const mobileMapBtn = document.getElementById('mobileMapBtn');
 const mobileLookPad = document.getElementById('mobileLookPad');
@@ -73,12 +74,20 @@ const ZONES = {
 
 const LOOP_SECONDS = L96_META.loopSeconds || 15.0;
 const N = L96_META.N;
-const FRAME_COUNT = L96_FRAMES.length;
 const MODEL_DATA = window.LORENZ_MODEL_TRAJECTORIES || null;
 const MODEL_META = MODEL_DATA?.meta || {};
 const MODEL_TRAJECTORIES = MODEL_DATA?.trajectories || {};
+// The one reference of the hall: the physical run that starts from the same state as the networks.
+const PHYSICAL_FRAMES = getTrajectoryFrames('physical', L96_FRAMES);
+const FRAME_COUNT = PHYSICAL_FRAMES.length;
 const MODEL_FRAME_COUNT = MODEL_DATA?.time?.length || FRAME_COUNT;
+const HAS_RUNS = Boolean(MODEL_DATA?.trajectories); // without the data file there is nothing to compare
+// One instant for every number of the hall: the last whole frame of the run, one every 0.05 s.
+const frameAt = phase => Math.min(MODEL_FRAME_COUNT - 1, Math.floor(phase * (MODEL_FRAME_COUNT - 1)));
+const timeOf = frame => frame / (MODEL_FRAME_COUNT - 1) * LOOP_SECONDS;
 const IS_TOUCH_DEVICE = window.matchMedia?.('(pointer: coarse)')?.matches || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const FINGERS_ONLY = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches); // phone or tablet: no keys to name
+const FREE_MOUSE = IS_TOUCH_DEVICE && !FINGERS_ONLY; // a laptop with a touch screen: the mouse is not captured, it turns the view while its button is held
 
 const COLORS = {
   bg: 0x050814,
@@ -107,7 +116,7 @@ const STATIONS = {
   mlpNext: {
     id: 'mlpNext',
     title: 'Q2  -  MLP NEXT',
-    subtitle: 'Real rollout loaded  -  x(t) -> x(t+dt)  -  weak online stability',
+    subtitle: 'Real rollout  -  x(t) -> x(t+dt)  -  weak online stability',
     position: new THREE.Vector3(44, 0, -44),
     color: COLORS.mlpNext,
     active: true,
@@ -115,7 +124,7 @@ const STATIONS = {
   cnnTendency: {
     id: 'cnnTendency',
     title: 'Q3  -  CNN TENDENCY',
-    subtitle: 'Real rollout loaded  -  periodic CNN + dx/dt target  -  best L96 horizon',
+    subtitle: 'Real rollout  -  periodic CNN + dx/dt target  -  best L96 horizon',
     position: new THREE.Vector3(-44, 0, 44),
     color: COLORS.cnnTendency,
     active: true,
@@ -158,11 +167,11 @@ const MODEL_CATALOG = {
 };
 
 const TOUR_STEPS = [
-  'Look up: Lorenz-63 hero shows classic chaotic attractor geometry.',
+  'Look up: the Lorenz-63 attractor, the classic picture of chaos.',
   'Q1: Physical RK4 is the mathematical truth, no training.',
   'Q2: MLP next shows how one-step learning can fail in rollout.',
   'Q3: CNN tendency uses periodic spatial bias and a physical target.',
-  'Q4: clean Hovmoller-only quadrant, no diagnostic walls, only the 3D terrain.',
+  'Q4: the whole 15 s loop as a mountain range: the light walks along time, the other side is the 40 grid points, height and color are the state.',
 ];
 
 
@@ -214,12 +223,14 @@ let masterClockHalo, quadrantBeaconGroup;
 let timelineRail, detailedDiagnosticsWall;
 let mlpMetricPanel, cnnMetricPanel;
 let floorArrowGroup, hovmollerLabelsGroup;
+let spawnSigns = [];
 let displayPanels = [];
 let projectAnnexGroup, portalSystem, v16Leaderboard;
 let l63AnnexPhysicalSuite, l63AnnexDivergenceSuite, l63AnnexFtleSuite;
 let textureLoader;
 let groundTexture = null;
 let skyTexture = null;
+let skyDome = null;
 let v11RmseWall, v11ChecklistWall, v11CnnBiasWall, v11LeaderboardWall;
 
 // -----------------------------------------------------------------------------
@@ -238,7 +249,7 @@ const MAIN_ROTATION_FIX_DEG = {
 };
 
 const ANNEX_ROTATION_FIX_DEG = {
-  q1Leaderboard: 78,
+  q1Leaderboard: 0,
   q2L63Physical: 0,
   q3L63Divergence: 0,
   q4L63Ftle: 0,
@@ -266,7 +277,10 @@ function applyAnnexRotationFixes() {
   rotateGroupYDeg(l63AnnexFtleSuite?.group, ANNEX_ROTATION_FIX_DEG.q4L63Ftle);
 }
 
-init();
+init().catch(error => { // say it, instead of loading forever
+  console.error(error);
+  loaderText.textContent = 'The 3D graphics did not start in this browser. Reload the page, or try another browser.';
+});
 
 async function init() {
   if (!MODEL_DATA && modelDataWarning) modelDataWarning.classList.remove('hidden');
@@ -282,7 +296,8 @@ async function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 600);
+  camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 600);
+  camera.rotation.order = 'YXZ'; // heading, then pitch: rotation.y is where you look and the horizon stays level
   controls = new PointerLockControls(camera, document.body);
   controls.getObject().position.set(0, WORLD.playerHeight, 0);
   scene.add(controls.getObject());
@@ -303,7 +318,7 @@ async function init() {
   l96Installation = new L96RingInstallation(STATIONS.physical.position, COLORS.physical);
   root.add(l96Installation.group);
 
-  setLoader(0.54, 'building Lorenz-63 sky hero');
+  setLoader(0.54, 'building the Lorenz-63 attractor in the sky');
   l63Hero = new L63SkyHero(new THREE.Vector3(0, 0, 0));
   root.add(l63Hero.group);
 
@@ -322,7 +337,7 @@ async function init() {
     station: STATIONS.physical,
     title: 'Step 1 Animation B  -  Lorenz 96 Physical RK4',
     subtitle: 'Reference dynamics  -  physical truth  -  no learning',
-    trajectoryFrames: L96_FRAMES,
+    trajectoryFrames: PHYSICAL_FRAMES,
     color: COLORS.physical,
     compareKey: null,
     side: 0.0,
@@ -357,9 +372,9 @@ async function init() {
   // v10 cleanup: remove the freestanding diagnostics signboard from the Hovmoller quadrant.
 
   setLoader(0.78, 'adding scientific comparison layer');
-  mlpMetricPanel = new ModelMetricPanel(STATIONS.mlpNext, mlpNextInstallation, 'mlp_next');
+  mlpMetricPanel = new ModelMetricPanel(STATIONS.mlpNext, mlpNextInstallation, 'mlp_next', 1.0);
   root.add(mlpMetricPanel.group);
-  cnnMetricPanel = new ModelMetricPanel(STATIONS.cnnTendency, cnnTendencyInstallation, 'cnn_tendency');
+  cnnMetricPanel = new ModelMetricPanel(STATIONS.cnnTendency, cnnTendencyInstallation, 'cnn_tendency', -1.0);
   root.add(cnnMetricPanel.group);
   detailedDiagnosticsWall = null;
   timelineRail = new TimelineSyncRail();
@@ -397,7 +412,7 @@ async function init() {
   setTimeout(() => {
     loader.classList.add('hidden');
     state.ready = true;
-    showSyncToast('Loaded. Click to start synchronized loop.');
+    showSyncToast(`Loaded. ${FINGERS_ONLY ? 'Touch' : 'Click'} to start synchronized loop.`);
     animate(performance.now());
   }, 350);
 }
@@ -414,12 +429,17 @@ async function preloadTextures() {
   tasks.push(loadTextureSafe('assets/textures/skybox.jpg').then(t => { skyTexture = t; }));
   await Promise.all(tasks);
 
+  // The sky is a far glow behind the fog, and a small screen does not see the finest grain of the floor.
+  skyTexture = lighterPicture(skyTexture, 1024);
+  if (FINGERS_ONLY) groundTexture = lighterPicture(groundTexture, 1024);
+
   if (skyTexture) {
     skyTexture.colorSpace = THREE.SRGBColorSpace;
     const skyGeo = new THREE.SphereGeometry(260, 48, 32);
-    const skyMat = new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide, transparent: true, opacity: 0.45 });
-    const sky = new THREE.Mesh(skyGeo, skyMat);
-    scene.add(sky);
+    const skyMat = new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide, transparent: true, opacity: 0.45, depthWrite: false });
+    skyDome = new THREE.Mesh(skyGeo, skyMat);
+    skyDome.renderOrder = -1; // behind everything, in both worlds
+    scene.add(skyDome);
   }
 }
 
@@ -429,6 +449,17 @@ function loadTextureSafe(url) {
   });
 }
 
+// The same picture on a smaller canvas: the large one can leave the memory.
+function lighterPicture(texture, width) {
+  if (!texture || texture.image.width <= width) return texture;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = Math.round(width * texture.image.height / texture.image.width);
+  canvas.getContext('2d').drawImage(texture.image, 0, 0, canvas.width, canvas.height);
+  texture.image = canvas;
+  return texture;
+}
+
 function buildLights() {
   const hemi = new THREE.HemisphereLight(0x9fd7ff, 0x101020, 1.8);
   scene.add(hemi);
@@ -436,7 +467,7 @@ function buildLights() {
   const sun = new THREE.DirectionalLight(0xffffff, 2.2);
   sun.position.set(-25, 70, 35);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(FINGERS_ONLY ? 1024 : 2048);
   sun.shadow.camera.left = -100;
   sun.shadow.camera.right = 100;
   sun.shadow.camera.top = 100;
@@ -613,7 +644,7 @@ class L96RingInstallation {
 
     this.glow = new THREE.Mesh(
       new THREE.SphereGeometry(15.5, 48, 32),
-      new THREE.MeshBasicMaterial({ color: COLORS.physical, transparent: true, opacity: 0.035, side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: COLORS.physical, transparent: true, opacity: 0.035, side: THREE.BackSide, depthWrite: false })
     );
     this.glow.position.y = this.height;
     this.group.add(this.glow);
@@ -640,8 +671,8 @@ class L96RingInstallation {
     const i1 = Math.min(FRAME_COUNT - 1, i0 + 1);
     const a = f - i0;
     const out = this.current;
-    const A = L96_FRAMES[i0];
-    const B = L96_FRAMES[i1];
+    const A = PHYSICAL_FRAMES[i0];
+    const B = PHYSICAL_FRAMES[i1];
     for (let i = 0; i < this.N; i++) out[i] = A[i] * (1 - a) + B[i] * a;
     return out;
   }
@@ -806,17 +837,16 @@ class ModelComparisonRingInstallation {
 
     const glow = new THREE.Mesh(
       new THREE.SphereGeometry(13.5, 48, 24),
-      new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.035, side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: 0.035, side: THREE.BackSide, depthWrite: false })
     );
     glow.position.y = this.height;
     this.group.add(glow);
     this.glow = glow;
 
     const finalRmse = MODEL_META.rmse_15s_export_window?.[this.trajectoryKey]?.final;
-    const labelText = `REAL ROLLOUT COMPARISON\nmodel color vs blue physical ghost  -  live RMSE panel below`;
-    addTextPlane(this.group, labelText, new THREE.Vector3(0, 29.0, -11.5), 15.0, 1.8, {
+    const labelText = `REAL ROLLOUT COMPARISON\nmodel color vs blue physical ghost\nlive RMSE panel below`;
+    addTextPlane(this.group, labelText, new THREE.Vector3(0, 29.0, -11.5), 20.0, 4.4, {
       color: '#ffffff',
-      font: 34,
       bg: this.trajectoryKey === 'mlp_next' ? 'rgba(50,20,4,.48)' : 'rgba(30,12,58,.48)',
     });
   }
@@ -997,37 +1027,51 @@ function buildMiniBars(parent, origin) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(1.35, h, 0.42), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.86 }));
     bar.position.set(origin.x + i * 4.4, origin.y + h / 2, origin.z);
     parent.add(bar);
-    addTextPlane(parent, `${label}\n${value.toFixed(2)} t.u.`, new THREE.Vector3(origin.x + i * 4.4, origin.y - 0.6, origin.z - 0.05), 2.8, 1.05, { color: '#eaf2ff', font: 34 });
+    addTextPlane(parent, `${label}\n${value.toFixed(2)} t.u.`, new THREE.Vector3(origin.x + i * 4.4, origin.y - 0.6, origin.z - 0.05), 2.8, 1.05, { color: '#eaf2ff' });
   });
 }
 
 function addStationLabel(station) {
   const p = station.position.clone();
   addTextPlane(root, station.title, new THREE.Vector3(p.x, 3.5, p.z + 12), 12.0, 1.25, { color: '#ffffff', bg: station.active ? 'rgba(30,100,140,.34)' : 'rgba(20,20,28,.42)' });
-  addTextPlane(root, station.subtitle, new THREE.Vector3(p.x, 2.25, p.z + 12), 13.0, 1.0, { color: '#cdd8ee', font: 32, bg: 'rgba(0,0,0,.18)' });
+  addTextPlane(root, station.subtitle, new THREE.Vector3(p.x, 2.25, p.z + 12), 13.0, 1.0, { color: '#cdd8ee', bg: 'rgba(0,0,0,.18)' });
 }
 
 function addCentralInstructionLabels() {
-  addTextPlane(root, 'Spawn center - look upward toward Q1', new THREE.Vector3(0, 4.2, -9), 11.0, 1.1, { color: '#eaf2ff', bg: 'rgba(0,0,0,.25)' });
-  addTextPlane(root, 'Single 15 s loop: synchronizes plots, models, and ML diagnostics', new THREE.Vector3(0, 3.0, -9), 13.0, 0.9, { color: '#aeeeff', font: 30, bg: 'rgba(0,0,0,.16)' });
+  spawnSigns = [
+    addTextPlane(root, 'Spawn center - look upward toward Q1', new THREE.Vector3(0, 4.2, -9), 11.0, 1.1, { color: '#eaf2ff', bg: 'rgba(0,0,0,.25)' }),
+    addTextPlane(root, 'Single 15 s loop: synchronizes\nplots, models, and ML diagnostics', new THREE.Vector3(0, 2.85, -9), 7.6, 1.35, { color: '#aeeeff', bg: 'rgba(0,0,0,.16)' }),
+  ];
+  fitSpawnSigns();
+}
+
+// On an upright phone the view is narrower than these two signs: they shrink to it.
+function fitSpawnSigns() {
+  const view = 2 * 9 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+  spawnSigns.forEach(sign => sign.scale.setScalar(Math.min(1, 0.95 * view / sign.geometry.parameters.width)));
 }
 
 function addTextPlane(parent, text, position, width = 6, height = 1, opts = {}) {
+  // The canvas has the proportions of the plane: letters are never stretched.
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
+  canvas.width = Math.round(Math.min(1024, width * 80));
+  canvas.height = Math.round(canvas.width * height / width);
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
   const bg = opts.bg === undefined ? 'rgba(0,0,0,0.44)' : opts.bg;
   if (bg !== 'none') {
-    roundRect(ctx, 16, 20, canvas.width - 32, canvas.height - 40, 38, bg);
+    const m = canvas.height * 0.06;
+    roundRect(ctx, m, m, canvas.width - 2 * m, canvas.height - 2 * m, canvas.height * 0.2, bg);
   }
+  // Letters as large as the sign allows, for its height and for its longest line.
+  const lines = String(text).split('\n');
+  ctx.font = '900 100px Inter, Segoe UI, Arial';
+  const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
+  const size = Math.min(canvas.height * 0.66 / lines.length, canvas.width * 92 / widest);
+  const lineHeight = size * 1.25;
   ctx.fillStyle = opts.color || '#ffffff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `900 ${opts.font || 42}px Inter, Segoe UI, Arial`;
-  const lines = String(text).split('\n');
-  const lineHeight = opts.lineHeight || 54;
+  ctx.font = `900 ${size}px Inter, Segoe UI, Arial`;
   lines.forEach((line, idx) => ctx.fillText(line, canvas.width / 2, canvas.height / 2 + (idx - (lines.length - 1) / 2) * lineHeight));
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1130,9 +1174,9 @@ class L63SkyHero {
       this.group,
       'Lorenz-63 classic chaotic attractor\nsigma=10  -  rho=28  -  beta=8/3  -  loop synced',
       new THREE.Vector3(0, this.baseHeight + 13.2, -15.5),
-      18.0,
-      2.2,
-      { color: '#ffffff', font: 38, bg: 'rgba(10,16,34,.52)' }
+      30.0,
+      3.7,
+      { color: '#ffffff', bg: 'rgba(10,16,34,.52)' }
     );
     title.userData.billboard = true;
 
@@ -1249,6 +1293,15 @@ class Hovmoller3DSurface {
     geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
     const indices = [];
+    const edges = [];
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const a = r * this.cols + c, right = c < this.cols - 1, down = r < this.rows - 1;
+        if (right) edges.push(a, a + 1);
+        if (down) edges.push(a, a + this.cols);
+        if (right && down) edges.push(a + 1, a + this.cols);
+      }
+    }
     for (let r = 0; r < this.rows - 1; r++) {
       for (let c = 0; c < this.cols - 1; c++) {
         const a = r * this.cols + c;
@@ -1259,22 +1312,44 @@ class Hovmoller3DSurface {
       }
     }
     geometry.setIndex(indices);
-    geometry.computeVertexNormals();
     this.geometry = geometry;
+
+    // The whole loop, 0 to 15 s from one side to the other, stands still: only the light moves.
+    for (let r = 0, idx = 0; r < this.rows; r++) {
+      const rowTime = r / (this.rows - 1);
+      for (let c = 0; c < this.cols; c++, idx += 3) {
+        const value = this.sampleL96(rowTime * (PHYSICAL_FRAMES.length - 1), c), color = l96ColorFromValue(value);
+        this.positions.set([(c / (this.cols - 1) - 0.5) * this.width, Math.max(0.6, 7.2 + this.height * (value - this.mean) / this.std), (rowTime - 0.5) * this.depth], idx); // the valleys end inside the table
+        this.colors.set([color.r, color.g, color.b], idx);
+      }
+    }
+    this.ownColors = this.colors.slice(); // without the light
 
     this.surface = new THREE.Mesh(
       geometry,
       new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.94 })
     );
-    this.surface.position.y = 7.2;
     this.group.add(this.surface);
 
+    const wireGeometry = new THREE.BufferGeometry();
+    wireGeometry.setAttribute('position', geometry.attributes.position); // the same points as the surface
+    wireGeometry.setIndex(edges);
     this.wire = new THREE.LineSegments(
-      new THREE.WireframeGeometry(geometry),
+      wireGeometry,
       new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.10 })
     );
-    this.wire.position.y = 7.22;
+    this.wire.position.y = 0.02;
+    this.wire.renderOrder = 1; // always after the surface: before it, the lines came out black
     this.group.add(this.wire);
+
+    // The state at this instant, a white ribbon over the mountains: the same 40 numbers as the crown of Q1.
+    this.ridge = new Float32Array(this.cols * 6);
+    this.ridgeGeometry = new THREE.BufferGeometry();
+    this.ridgeGeometry.setAttribute('position', new THREE.BufferAttribute(this.ridge, 3));
+    this.ridgeGeometry.setIndex(Array.from({ length: this.cols - 1 }, (_, c) => [2 * c, 2 * c + 1, 2 * c + 2, 2 * c + 1, 2 * c + 3, 2 * c + 2]).flat());
+    const ribbon = new THREE.Mesh(this.ridgeGeometry, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+    ribbon.frustumCulled = false;
+    this.group.add(ribbon);
 
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(this.width + 2, 0.45, this.depth + 2),
@@ -1298,72 +1373,58 @@ class Hovmoller3DSurface {
     addTextPlane(
       this.group,
       'L96 Hovmoller 3D terrain\nlocation x time x state amplitude',
-      new THREE.Vector3(0, 13.8, -this.depth / 2 - 2.8),
-      14.5,
-      2.0,
-      { color: '#eafff7', font: 36, bg: 'rgba(4,18,16,.46)' }
+      new THREE.Vector3(-this.width / 2 - 1, 20.5, 0), // toward the center, above the peaks
+      18.0,
+      2.8,
+      { color: '#eafff7', bg: 'rgba(4,18,16,.46)' }
     );
 
     // V3: visible master-time cursor on the terrain table.
-    // It makes the 15s sync idea readable in-world.
+    // It makes the 15s sync idea readable in-world: its white ends run along the rim, under the light.
     this.cursor = new THREE.Mesh(
       new THREE.BoxGeometry(this.width + 1.25, 0.10, 0.22),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, depthWrite: false })
     );
-    this.cursor.position.set(0, 7.38, -this.depth / 2);
+    this.cursor.position.set(0, 0.95, -this.depth / 2);
     this.group.add(this.cursor);
 
     this.cursorGlow = new THREE.Mesh(
-      new THREE.BoxGeometry(this.width + 1.7, 0.14, 0.48),
+      new THREE.BoxGeometry(this.width + 1.7, 19.6, 0.1), // a pane of light, from the table to above the peaks
       new THREE.MeshBasicMaterial({ color: 0x4dffb1, transparent: true, opacity: 0.16, depthWrite: false })
     );
-    this.cursorGlow.position.copy(this.cursor.position);
+    this.cursorGlow.position.set(0, 10.7, -this.depth / 2);
+    this.cursorGlow.renderOrder = 2;
     this.group.add(this.cursorGlow);
   }
 
   sampleL96(frameFloat, col) {
-    const total = L96_FRAMES.length;
+    const total = PHYSICAL_FRAMES.length;
     const f = ((frameFloat % total) + total) % total;
     const i0 = Math.floor(f);
     const i1 = (i0 + 1) % total;
     const a = f - i0;
-    return L96_FRAMES[i0][col] * (1 - a) + L96_FRAMES[i1][col] * a;
+    return PHYSICAL_FRAMES[i0][col] * (1 - a) + PHYSICAL_FRAMES[i1][col] * a;
   }
 
   update(phase, elapsed) {
-    const total = L96_FRAMES.length;
-    const frameBase = phase * total;
-    let idx = 0;
-    for (let r = 0; r < this.rows; r++) {
-      const rowTime = r / (this.rows - 1);
-      const frameFloat = frameBase + rowTime * total;
-      for (let c = 0; c < this.cols; c++) {
-        const x = (c / (this.cols - 1) - 0.5) * this.width;
-        const z = (rowTime - 0.5) * this.depth;
-        const value = this.sampleL96(frameFloat, c);
-        const s = (value - this.mean) / this.std;
-        const y = this.height * s;
-        this.positions[idx * 3 + 0] = x;
-        this.positions[idx * 3 + 1] = y;
-        this.positions[idx * 3 + 2] = z;
-        const color = l96ColorFromValue(value);
-        this.colors[idx * 3 + 0] = color.r;
-        this.colors[idx * 3 + 1] = color.g;
-        this.colors[idx * 3 + 2] = color.b;
-        idx++;
-      }
+    const now = phase * (this.rows - 1);
+    for (let r = 0, i = 0; r < this.rows; r++) {
+      const ago = now - r; // rows since the light passed here: it arrives in one and fades in six
+      const light = ago < -1 || ago > 6 ? 0 : 0.8 * (ago < 0 ? 1 + ago : (1 - ago / 6) ** 1.5);
+      for (let c = 0; c < this.cols * 3; c++, i++) this.colors[i] = this.ownColors[i] + (1 - this.ownColors[i]) * light;
     }
-    this.geometry.attributes.position.needsUpdate = true;
     this.geometry.attributes.color.needsUpdate = true;
-    this.geometry.computeVertexNormals();
-    if (this.cursor) {
-      const zCursor = (phase - 0.5) * this.depth;
-      this.cursor.position.z = zCursor;
-      this.cursorGlow.position.z = zCursor;
-      this.cursor.material.opacity = 0.62 + 0.18 * Math.sin(elapsed * 5.0);
+
+    const r0 = Math.min(this.rows - 2, Math.floor(now)), a = now - r0, z = (phase - 0.5) * this.depth;
+    for (let c = 0; c < this.cols; c++) {
+      const p = (r0 * this.cols + c) * 3, q = p + this.cols * 3;
+      const y = this.positions[p + 1] * (1 - a) + this.positions[q + 1] * a;
+      this.ridge.set([this.positions[p], y, z, this.positions[p], y + 0.4, z], c * 6);
     }
-    this.wire.geometry.dispose();
-    this.wire.geometry = new THREE.WireframeGeometry(this.geometry);
+    this.ridgeGeometry.attributes.position.needsUpdate = true;
+    this.cursor.position.z = z;
+    this.cursorGlow.position.z = z;
+    this.cursor.material.opacity = 0.62 + 0.18 * Math.sin(elapsed * 5.0);
     this.group.position.y = 0.2 + 0.10 * Math.sin(elapsed * 0.7);
   }
 }
@@ -1417,8 +1478,8 @@ class LiveL96DisplayPanel {
     const i0 = Math.floor(f);
     const i1 = Math.min(FRAME_COUNT - 1, i0 + 1);
     const a = f - i0;
-    const A = L96_FRAMES[i0];
-    const B = L96_FRAMES[i1];
+    const A = PHYSICAL_FRAMES[i0];
+    const B = PHYSICAL_FRAMES[i1];
     const out = new Array(N);
     for (let i = 0; i < N; i++) out[i] = A[i] * (1 - a) + B[i] * a;
     return out;
@@ -1525,14 +1586,24 @@ function valueToCSS(value, lo, hi, alpha = 1.0) {
   return `rgba(${r.toFixed(0)},${g.toFixed(0)},${b.toFixed(0)},${alpha})`;
 }
 
+// A board is painted only while it can be seen: one behind your back, or in the other world, waits.
+const view = new THREE.Frustum(), viewMatrix = new THREE.Matrix4();
+function updateView() {
+  camera.updateMatrixWorld();
+  view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+}
+function inSight(screen, zone) {
+  return state.zone === zone && view.intersectsObject(screen);
+}
+
 class SyncedRolloutDashboardPanel {
   constructor(options) {
     this.group = new THREE.Group();
     this.station = options.station;
     this.title = options.title;
     this.subtitle = options.subtitle || '';
-    this.trajectoryFrames = options.trajectoryFrames || L96_FRAMES;
-    this.referenceFrames = L96_FRAMES;
+    this.trajectoryFrames = options.trajectoryFrames || PHYSICAL_FRAMES;
+    this.referenceFrames = PHYSICAL_FRAMES;
     this.compareKey = options.compareKey || null;
     this.color = options.color || COLORS.physical;
     this.side = options.side || 0.0;
@@ -1548,7 +1619,11 @@ class SyncedRolloutDashboardPanel {
     this.texture.magFilter = THREE.LinearFilter;
     this.totalFrames = Math.min(this.trajectoryFrames.length, this.referenceFrames.length);
     this.valueRange = computeRobustRange(this.trajectoryFrames);
-    this.lastHover = 0;
+    // the curves have a scale of their own: every peak is inside, and the legend has the bottom to itself
+    const shown = [this.trajectoryFrames, this.referenceFrames].flatMap(run => run.flatMap(f => this.targetChannels.map(ch => f[ch])));
+    const top = Math.max(...shown), low = Math.min(...shown);
+    this.signalRange = [low - (top - low) * 0.27, top + (top - low) * 0.03];
+    this.lastFrame = -1;
     this.makeObjects();
   }
 
@@ -1566,12 +1641,13 @@ class SyncedRolloutDashboardPanel {
     );
     screen.position.y = 5.5;
     this.group.add(screen);
+    this.screen = screen;
 
     const back = new THREE.Mesh(
       new THREE.BoxGeometry(17.6, 10.2, 0.35),
       new THREE.MeshStandardMaterial({ color: 0x07101f, roughness: 0.5, metalness: 0.35, emissive: this.color, emissiveIntensity: 0.03 })
     );
-    back.position.set(0, 5.5, -0.18);
+    back.position.set(0, 5.5, -0.24); // clear of the picture, also seen from the far end of the hall
     back.castShadow = true;
     this.group.add(back);
 
@@ -1595,8 +1671,12 @@ class SyncedRolloutDashboardPanel {
     ctx.fillText(title, x + 18, y - 14);
   }
 
-  drawHovmoller(ctx, x, y, w, h, revealIdx) {
-    this.drawPanelFrame(ctx, x, y, w, h, 'Progressive Hovmoller reveal');
+  // The whole run on a canvas of its own, painted once: bright for what has passed, faint for what is to come.
+  paintHovmoller(w, h, alpha) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
     const frames = this.trajectoryFrames;
     const rows = this.totalFrames;
     const cols = N;
@@ -1605,13 +1685,25 @@ class SyncedRolloutDashboardPanel {
     const [lo, hi] = this.valueRange;
     for (let i = 0; i < rows; i++) {
       const row = frames[i];
-      const alpha = i <= revealIdx ? 0.95 : 0.15;
-      const yy = y + h - (i + 1) * rowH;
+      const yy = h - (i + 1) * rowH;
       for (let j = 0; j < cols; j++) {
         ctx.fillStyle = valueToCSS(row[j], lo, hi, alpha);
-        ctx.fillRect(x + j * colW, yy, colW + 0.75, rowH + 0.75);
+        ctx.fillRect(j * colW, yy, colW + 0.75, rowH + 0.75);
       }
     }
+    return canvas;
+  }
+
+  drawHovmoller(ctx, x, y, w, h, revealIdx) {
+    this.drawPanelFrame(ctx, x, y, w, h, 'Progressive Hovmoller reveal');
+    const rowH = h / this.totalFrames;
+    if (!this.past) {
+      this.past = this.paintHovmoller(w, h, 0.95);
+      this.future = this.paintHovmoller(w, h, 0.15);
+    }
+    const now = Math.round(h - (revealIdx + 1) * rowH);
+    if (now > 0) ctx.drawImage(this.future, 0, 0, w, now, x, y, w, now);
+    ctx.drawImage(this.past, 0, now, w, h - now, x, y + now, w, h - now);
     const cursorY = y + h - (revealIdx + 0.5) * rowH;
     ctx.strokeStyle = 'rgba(255,255,255,0.88)';
     ctx.lineWidth = 2.5;
@@ -1648,7 +1740,7 @@ class SyncedRolloutDashboardPanel {
     ctx.rotate(-Math.PI / 2);
     ctx.fillStyle = '#c9d7ef';
     ctx.font = '700 20px Inter, Segoe UI, Arial';
-    ctx.fillText('Time (UM)', 0, 0);
+    ctx.fillText('Time (MTU)', 0, 0);
     ctx.restore();
     ctx.fillStyle = '#c9d7ef';
     ctx.font = '700 20px Inter, Segoe UI, Arial';
@@ -1660,7 +1752,7 @@ class SyncedRolloutDashboardPanel {
     const maxT = LOOP_SECONDS;
     const model = this.trajectoryFrames;
     const truth = this.referenceFrames;
-    const [lo, hi] = this.valueRange;
+    const [lo, hi] = this.signalRange;
     const toX = (i) => x + (i / (this.totalFrames - 1)) * w;
     const toY = (v) => y + h * (1 - (v - lo) / (hi - lo || 1));
     for (let k = 0; k <= 4; k++) {
@@ -1680,7 +1772,7 @@ class SyncedRolloutDashboardPanel {
       const val = hi - (hi - lo) * k / 4;
       ctx.fillStyle = '#b7c8e4';
       ctx.font = '700 18px Inter, Segoe UI, Arial';
-      ctx.fillText(val.toFixed(1), x - 54, yy + 6);
+      ctx.textAlign = 'right'; ctx.fillText(val.toFixed(1), x - 8, yy + 6); ctx.textAlign = 'left';
     }
 
     this.targetChannels.forEach((ch, idx) => {
@@ -1710,7 +1802,7 @@ class SyncedRolloutDashboardPanel {
       ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
     });
 
-    let lx = x + 12, ly = y + h - 58;
+    let lx = x + 12, ly = y + h - 80;
     this.targetChannels.forEach((ch, idx) => {
       ctx.fillStyle = this.channelColors[idx];
       ctx.fillRect(lx, ly + idx * 22, 18, 3);
@@ -1722,7 +1814,7 @@ class SyncedRolloutDashboardPanel {
     });
     ctx.fillStyle = '#c9d7ef';
     ctx.font = '700 20px Inter, Segoe UI, Arial';
-    ctx.fillText('Time (UM)', x + w / 2 - 48, y + h + 46);
+    ctx.fillText('Time (MTU)', x + w / 2 - 52, y + h + 46);
     ctx.save();
     ctx.translate(x - 72, y + h / 2 + 30);
     ctx.rotate(-Math.PI / 2);
@@ -1735,13 +1827,15 @@ class SyncedRolloutDashboardPanel {
     const w = this.canvas.width;
     const h = this.canvas.height;
     const revealIdx = Math.min(this.totalFrames - 1, Math.floor(phase * (this.totalFrames - 1)));
+    if (revealIdx === this.lastFrame || !inSight(this.screen, 'main')) return; // painted once per frame of the run
+    this.lastFrame = revealIdx;
     const frame = this.trajectoryFrames[revealIdx];
     const refFrame = this.referenceFrames[revealIdx];
     let liveRmse = 0;
     if (this.compareKey) {
       let s = 0;
       for (let i = 0; i < N; i++) { const d = frame[i] - refFrame[i]; s += d * d; }
-      liveRmse = Math.sqrt(s / N);
+      liveRmse = HAS_RUNS ? Math.sqrt(s / N) : NaN;
     }
 
     ctx.clearRect(0, 0, w, h);
@@ -1756,10 +1850,10 @@ class SyncedRolloutDashboardPanel {
     ctx.fillText(this.title, 42, 62);
     ctx.fillStyle = '#dce8ff';
     ctx.font = '700 22px Inter, Segoe UI, Arial';
-    ctx.fillText(this.subtitle, 44, 94);
+    ctx.fillText(this.compareKey && !HAS_RUNS ? 'Rollout data missing  -  the physical run stands in its place' : this.subtitle, 44, 94);
     ctx.fillStyle = '#a9b8d4';
     ctx.font = '800 22px Inter, Segoe UI, Arial';
-    ctx.fillText(`t = ${(phase * LOOP_SECONDS).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s  -  frame ${revealIdx + 1}/${this.totalFrames}`, 44, 124);
+    ctx.fillText(`t = ${timeOf(revealIdx).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s  -  frame ${revealIdx + 1}/${this.totalFrames}`, 44, 124);
     if (this.compareKey) {
       ctx.fillStyle = '#f7e4c4';
       ctx.fillText(`live RMSE vs physical = ${fmtMetric(liveRmse)}  -  15 s final RMSE ~ ${fmtMetric(MODEL_META.rmse_15s_export_window?.[this.compareKey]?.final)}`, 44, 152);
@@ -1768,15 +1862,15 @@ class SyncedRolloutDashboardPanel {
       ctx.fillText('Physical truth reference  -  no learned approximation', 44, 152);
     }
 
-    this.drawHovmoller(ctx, 48, 186, 520, 450, revealIdx);
-    this.drawSignalPlot(ctx, 632, 186, 600, 450, revealIdx);
+    this.drawHovmoller(ctx, 84, 200, 470, 420, revealIdx);
+    this.drawSignalPlot(ctx, 650, 200, 582, 420, revealIdx);
 
     ctx.fillStyle = '#cddaf1';
     ctx.font = '700 18px Inter, Segoe UI, Arial';
     const phaseNote = this.compareKey ? 'solid model = current station  -  dashed lines = physical truth' : '2D scientific display synchronized with the 3D loop in this quadrant';
-    ctx.fillText(phaseNote, 48, 678);
+    ctx.fillText(phaseNote, 48, 704);
     ctx.textAlign = 'right';
-    ctx.fillText(`mean=${mean(frame).toFixed(2)}  -  std=${std(frame).toFixed(2)}  -  min=${Math.min(...frame).toFixed(2)}  -  max=${Math.max(...frame).toFixed(2)}`, 1234, 678);
+    ctx.fillText(`mean=${mean(frame).toFixed(2)}  -  std=${std(frame).toFixed(2)}  -  min=${Math.min(...frame).toFixed(2)}  -  max=${Math.max(...frame).toFixed(2)}`, 1234, 704);
     ctx.textAlign = 'left';
 
     this.texture.needsUpdate = true;
@@ -1939,6 +2033,13 @@ function drawPanelBg(ctx, w, h, title, subtitle) {
   ctx.fillText(subtitle, 60, 122);
 }
 
+// The panel of an exhibit follows its ball every 8 steps of 1500, whatever the pace of the device, and exactly when the clock stands still.
+function due(exhibit, idx) {
+  if (idx === exhibit.painted || (!state.paused && Math.abs(idx - exhibit.painted) < 8) || !inSight(exhibit.panel.mesh, 'annex')) return false;
+  exhibit.painted = idx;
+  return true;
+}
+
 class L63AnnexPhysicalSuite {
   constructor(position) {
     this.group = new THREE.Group();
@@ -1952,8 +2053,7 @@ class L63AnnexPhysicalSuite {
   }
 
   makeObjects() {
-    const title = addTextPlane(this.group, 'Q2  -  L63 physical RK4 run\nstate trajectory + data-generation display', new THREE.Vector3(0, 17.3, -9.5), 18, 2.0, { color: '#ffffff', font: 34, bg: 'rgba(8,13,28,.50)' });
-    title.userData.billboard = false;
+    addTextPlane(this.group, 'Q2  -  L63 physical RK4 run\nstate trajectory + data-generation display', new THREE.Vector3(0, 20.5, -9.5), 22, 2.8, { color: '#ffffff', bg: 'rgba(8,13,28,.50)' });
 
     const line = makeLineFromPath(this.path, 0x56ccf2, 0.35, 8.0);
     this.group.add(line);
@@ -1969,7 +2069,7 @@ class L63AnnexPhysicalSuite {
     this.glow = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 12), new THREE.MeshBasicMaterial({ color: 0xff5cc8, transparent: true, opacity: 0.18, depthWrite: false }));
     this.group.add(this.glow);
 
-    const panelGroup = makeFacingScreenGroup(new THREE.Vector3(14, 0, 2), new THREE.Vector3(0, 6, 0));
+    const panelGroup = makeFacingScreenGroup(new THREE.Vector3(14, 0, 2), new THREE.Vector3(0, 6, 40));
     panelGroup.scale.setScalar(0.82);
     addScreenFrame(panelGroup, 17, 10.4, 6.3, 0, 0x07101f, 0x56ccf2);
     const pan = makePanelCanvasMesh(16.4, 9.8, 1400, 850);
@@ -1991,14 +2091,14 @@ class L63AnnexPhysicalSuite {
     roundRectCanvas(ctx, 70, 165, 390, 285, 18, 'rgba(255,255,255,.045)');
     ctx.fillStyle = '#dcecff'; ctx.font = '800 24px Inter, Segoe UI, Arial'; ctx.fillText('L63 phase-space projection', 92, 203);
     ctx.strokeStyle = '#9ad7ff'; ctx.lineWidth = 2; ctx.beginPath();
-    for (let i=0;i<this.series.raw.length;i+=8){ const p=this.series.raw[i]; const x=265+p.x*8.5; const y=395-(p.z-20)*9; if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+    for (let i=0;i<this.series.raw.length;i+=8){ const p=this.series.raw[i]; const x=265+p.x*6; const y=436-p.z*4.5; if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
     ctx.stroke();
-    ctx.fillStyle = '#ff4d7e'; ctx.beginPath(); ctx.arc(265+raw.x*8.5,395-(raw.z-20)*9,7,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ff4d7e'; ctx.beginPath(); ctx.arc(265+raw.x*6,436-raw.z*4.5,7,0,Math.PI*2); ctx.fill();
 
     // time series
     roundRectCanvas(ctx, 505, 165, 820, 285, 18, 'rgba(255,255,255,.045)');
     ctx.fillStyle = '#dcecff'; ctx.font = '800 24px Inter, Segoe UI, Arial'; ctx.fillText('Transient trajectories x(t), y(t), z(t)', 530, 203);
-    const plotX=540, plotY=420, plotW=725, plotH=180;
+    const plotX=540, plotY=335, plotW=725, plotH=180;
     const colors=['#56ccf2','#ff9f43','#4dffb1'];
     ['x','y','z'].forEach((name,k)=>{ ctx.strokeStyle=colors[k]; ctx.lineWidth=2.4; ctx.beginPath(); for(let i=0;i<this.series.raw.length;i+=5){ const p=this.series.raw[i]; const val=k===0?p.x:(k===1?p.y:p.z-25); const x=plotX+(i/this.series.raw.length)*plotW; const y=plotY-val*3.6; if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); ctx.fillStyle=colors[k]; ctx.fillText(name.toUpperCase(), 1115+k*55, 203); });
     const cursorX=plotX+phase*plotW; ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cursorX,230); ctx.lineTo(cursorX,440); ctx.stroke();
@@ -2020,28 +2120,28 @@ class L63AnnexPhysicalSuite {
     this.particle.position.set(p.x, 8 + p.y, p.z); this.glow.position.copy(this.particle.position); this.glow.scale.setScalar(1+0.18*Math.sin(elapsed*5));
     for(let j=0;j<this.trailCount;j++){ const q=this.path[Math.max(0, idx-(this.trailCount-1-j))]; this.trailPositions[j*3]=q.x; this.trailPositions[j*3+1]=8+q.y; this.trailPositions[j*3+2]=q.z; }
     this.trailGeometry.attributes.position.needsUpdate=true;
-    if (idx % 8 === 0) this.drawPanel(phase);
+    if (due(this, idx)) this.drawPanel(phase);
   }
 }
 
 class L63AnnexDivergenceSuite {
   constructor(position) { this.group=new THREE.Group(); this.group.position.copy(position); this.base=generateLorenz63PhysicalSeries(); this.ref=this.base.show; const second=generateLorenz63PerturbedSeries(this.base.raw,this.base.dt); this.pert=second.show; this.sep=this.base.raw.map((q,i)=>q.distanceTo(second.raw[i])); this.count=this.ref.length; this.makeObjects(); }
   makeObjects(){
-    const title=addTextPlane(this.group,'Q3  -  nearby-trajectory divergence\ntiny initial differences separate',new THREE.Vector3(0,16.8,-9.0),18,2.0,{color:'#ffffff',font:34,bg:'rgba(8,13,28,.50)'}); title.userData.billboard=false;
+    addTextPlane(this.group,'Q3  -  nearby-trajectory divergence\ntiny initial differences separate',new THREE.Vector3(0,20.5,-9.0),22,2.8,{color:'#ffffff',bg:'rgba(8,13,28,.50)'});
     this.group.add(makeLineFromPath(this.ref,0x56ccf2,0.34,8)); this.group.add(makeLineFromPath(this.pert,0xff9f43,0.34,8));
     this.refPt=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),new THREE.MeshBasicMaterial({color:0x56ccf2})); this.pertPt=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),new THREE.MeshBasicMaterial({color:0xff9f43})); this.group.add(this.refPt,this.pertPt);
     this.connectorGeo=new THREE.BufferGeometry(); this.connectorGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)); this.connector=new THREE.Line(this.connectorGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7})); this.group.add(this.connector);
-    const panelGroup=makeFacingScreenGroup(new THREE.Vector3(0,0,13),new THREE.Vector3(0,6,0)); panelGroup.scale.setScalar(.82); addScreenFrame(panelGroup,17,10.4,6.3,0,0x07101f,0xff9f43); const pan=makePanelCanvasMesh(16.4,9.8,1400,850); pan.mesh.position.y=6.3; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0,this.sep[0]);
+    const panelGroup=makeFacingScreenGroup(new THREE.Vector3(14,0,2),new THREE.Vector3(0,6,40)); panelGroup.scale.setScalar(.82); addScreenFrame(panelGroup,17,10.4,6.3,0,0x07101f,0xff9f43); const pan=makePanelCanvasMesh(16.4,9.8,1400,850); pan.mesh.position.y=6.3; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0,this.sep[0]);
   }
   draw(phase, sep){ const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'L63 sensitivity experiment','two RK4 runs of the same equations, started 0.001 apart in x'); const plot={x:95,y:205,w:1180,h:430}; roundRectCanvas(ctx,plot.x,plot.y,plot.w,plot.h,22,'rgba(255,255,255,.045)'); ctx.fillStyle='#dcecff'; ctx.font='800 26px Inter, Segoe UI, Arial'; ctx.fillText('log separation ||delta(t)||',plot.x+25,plot.y+45); const yOf=d=>plot.y+plot.h-65-(Math.log10(d)+4)/6*(plot.h-130); ctx.fillStyle='#8fa3c7'; ctx.font='700 18px Inter, Segoe UI, Arial'; for(const v of [0.001,0.1,10]) ctx.fillText(String(v),plot.x+8,yOf(v)+6); ctx.strokeStyle='#ff9f43'; ctx.lineWidth=4; ctx.beginPath(); for(let i=0;i<this.count;i+=4){ const x=plot.x+60+(i/this.count)*(plot.w-110); const y=yOf(this.sep[i]); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); const cx=plot.x+60+phase*(plot.w-110); ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,plot.y+70); ctx.lineTo(cx,plot.y+plot.h-45); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 42px Inter, Segoe UI, Arial'; ctx.fillText(`current separation: ${sep.toFixed(3)}`,120,710); ctx.fillStyle='#b8c7e8'; ctx.font='700 25px Inter, Segoe UI, Arial'; ctx.fillText('Q2 shows where the physical system goes; this panel shows how quickly a nearby forecast loses track.',120,755); texture.needsUpdate=true; }
-  update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const a=this.ref[idx],b=this.pert[idx]; this.refPt.position.set(a.x,8+a.y,a.z); this.pertPt.position.set(b.x,8+b.y,b.z); const arr=this.connectorGeo.attributes.position.array; arr[0]=a.x;arr[1]=8+a.y;arr[2]=a.z;arr[3]=b.x;arr[4]=8+b.y;arr[5]=b.z; this.connectorGeo.attributes.position.needsUpdate=true; if(idx%8===0)this.draw(phase,this.sep[idx]); }
+  update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const a=this.ref[idx],b=this.pert[idx]; this.refPt.position.set(a.x,8+a.y,a.z); this.pertPt.position.set(b.x,8+b.y,b.z); const arr=this.connectorGeo.attributes.position.array; arr[0]=a.x;arr[1]=8+a.y;arr[2]=a.z;arr[3]=b.x;arr[4]=8+b.y;arr[5]=b.z; this.connectorGeo.attributes.position.needsUpdate=true; if(due(this,idx))this.draw(phase,this.sep[idx]); }
 }
 
 class L63AnnexFtleSuite {
   constructor(position){ this.group=new THREE.Group(); this.group.position.copy(position); this.series=generateLorenz63PhysicalSeries(); this.path=this.series.show; this.count=this.path.length; this.ftle=lorenz63Ftle(this.series.raw,this.series.dt,100); this.lo=Math.min(...this.ftle); this.hi=Math.max(...this.ftle); this.level=i=>(this.ftle[i]-this.lo)/(this.hi-this.lo); this.makeObjects(); }
-  makeObjects(){ const title=addTextPlane(this.group,'Q4  -  FTLE predictability map\nwhere nearby states separate fastest',new THREE.Vector3(0,16.8,-9.2),18,2.0,{color:'#ffffff',font:34,bg:'rgba(8,13,28,.50)'}); title.userData.billboard=false; const pos=new Float32Array(this.path.length*3), col=new Float32Array(this.path.length*3); for(let i=0;i<this.path.length;i++){ const p=this.path[i], v=this.level(i); const c=new THREE.Color().setHSL((1-v)*0.58,0.95,0.58); pos[i*3]=p.x;pos[i*3+1]=8+p.y;pos[i*3+2]=p.z; col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;} const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); this.group.add(new THREE.Points(geo,new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.88,depthWrite:false}))); this.cursor=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),new THREE.MeshBasicMaterial({color:0xffffff})); this.group.add(this.cursor); const panelGroup=makeFacingScreenGroup(new THREE.Vector3(13,0,2),new THREE.Vector3(0,6,0)); panelGroup.scale.setScalar(.74); addScreenFrame(panelGroup,16,8.8,5.7,0,0x07101f,0xb278ff); const pan=makePanelCanvasMesh(15.4,8.2,1300,720); pan.mesh.position.y=5.7; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0); }
+  makeObjects(){ addTextPlane(this.group,'Q4  -  FTLE predictability map\nwhere nearby states separate fastest',new THREE.Vector3(0,20.5,-9.2),22,2.8,{color:'#ffffff',bg:'rgba(8,13,28,.50)'}); const pos=new Float32Array(this.path.length*3), col=new Float32Array(this.path.length*3); for(let i=0;i<this.path.length;i++){ const p=this.path[i], v=this.level(i); const c=new THREE.Color().setHSL((1-v)*0.58,0.95,0.58); pos[i*3]=p.x;pos[i*3+1]=8+p.y;pos[i*3+2]=p.z; col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;} const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); this.group.add(new THREE.Points(geo,new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.88,depthWrite:false}))); this.cursor=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),new THREE.MeshBasicMaterial({color:0xffffff})); this.group.add(this.cursor); const panelGroup=makeFacingScreenGroup(new THREE.Vector3(13,0,2),new THREE.Vector3(0,6,40)); panelGroup.scale.setScalar(.74); addScreenFrame(panelGroup,16,8.8,5.7,0,0x07101f,0xb278ff); const pan=makePanelCanvasMesh(15.4,8.2,1300,720); pan.mesh.position.y=5.7; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0); }
   draw(phase){ const idx=Math.floor(phase*(this.count-1)); const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'Finite-time Lyapunov field','not a trajectory: a local predictability map'); roundRectCanvas(ctx,80,170,1140,250,22,'rgba(255,255,255,.045)'); const barX=120,barY=270,barW=1040,barH=42; const grad=ctx.createLinearGradient(barX,0,barX+barW,0); grad.addColorStop(0,'#56ccf2'); grad.addColorStop(.5,'#ffe08a'); grad.addColorStop(1,'#ff4d7e'); roundRectCanvas(ctx,barX,barY,barW,barH,18,grad); ctx.strokeStyle='#fff'; ctx.lineWidth=5; const x=barX+barW*this.level(idx); ctx.fillStyle='#8fa3c7'; ctx.font='700 22px Inter, Segoe UI, Arial'; ctx.fillText(this.lo.toFixed(1),barX,barY+barH+42); ctx.fillText(this.hi.toFixed(1),barX+barW-34,barY+barH+42); ctx.beginPath(); ctx.moveTo(x,barY-18); ctx.lineTo(x,barY+barH+18); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 50px Inter, Segoe UI, Arial'; ctx.fillText(`FTLE(t, T=1) = ${this.ftle[idx].toFixed(2)}`,100,505); ctx.fillStyle='#b8c7e8'; ctx.font='700 26px Inter, Segoe UI, Arial'; ctx.fillText('blue/cyan = lower local growth  -  yellow/red = faster local error growth',100,565); ctx.fillText('Global Lyapunov gives one average number; FTLE shows where the attractor is locally fragile.',100,610); texture.needsUpdate=true; }
-  update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const p=this.path[idx]; this.cursor.position.set(p.x,8+p.y,p.z); this.cursor.scale.setScalar(1+.18*Math.sin(elapsed*6)); if(idx%8===0)this.draw(phase); }
+  update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const p=this.path[idx]; this.cursor.position.set(p.x,8+p.y,p.z); this.cursor.scale.setScalar(1+.18*Math.sin(elapsed*6)); if(due(this,idx))this.draw(phase); }
 }
 
 // -----------------------------------------------------------------------------
@@ -2081,7 +2181,7 @@ function buildPortalAnnex() {
   projectAnnexGroup.add(l63AnnexFtleSuite.group);
 
   // V22 layout cleanup: every annex exhibit faces the annex center in local coordinates.
-  const annexLookTarget = new THREE.Vector3(0, 5, 0);
+  const annexLookTarget = ZONES.annex.center.clone().add(new THREE.Vector3(0, 5, 0)); // lookAt wants world coordinates
   [v16Leaderboard?.group, l63AnnexPhysicalSuite?.group, l63AnnexDivergenceSuite?.group, l63AnnexFtleSuite?.group]
     .filter(Boolean)
     .forEach(group => group.lookAt(annexLookTarget));
@@ -2126,9 +2226,11 @@ class LightweightPortalSystem {
   constructor() {
     this.group = new THREE.Group();
     this.mainPortalPos = new THREE.Vector3(18, 2.2, 18);
-    this.annexPortalPos = ZONES.annex.center.clone().add(new THREE.Vector3(0, 2.2, 56));
+    const back = new THREE.Vector3(24, 2.2, 52); // beside the FTLE exhibit, not in front of it
+    this.annexPortalPos = ZONES.annex.center.clone().add(back);
     this.mainPortal = this.makePortal(this.mainPortalPos, 'PORTAL TO LEADERBOARD ANNEX', COLORS.diagnostics);
     this.annexPortal = this.makePortal(this.annexPortalPos, 'RETURN TO MAIN SHOWROOM', COLORS.physical);
+    this.annexPortal.rotation.y = -Math.atan2(back.z, back.x); // open toward the annex center
     this.group.add(this.mainPortal, this.annexPortal);
   }
 
@@ -2160,8 +2262,8 @@ class LightweightPortalSystem {
     particles.userData.spin = true;
     group.add(particles);
 
-    addTextPlane(group, title, new THREE.Vector3(0, 4.8, 0), 12.5, 1.1, { color: '#ffffff', font: 34, bg: 'rgba(0,0,0,.40)' });
-    addTextPlane(group, 'PC: E  -  Mobile: PORTAL', new THREE.Vector3(0, -3.9, 0), 10.5, 0.9, { color: '#c9ffe7', font: 28, bg: 'rgba(0,0,0,.28)' });
+    addTextPlane(group, title, new THREE.Vector3(0, 5.3, 0), 12.5, 1.1, { color: '#ffffff', bg: 'rgba(0,0,0,.40)' });
+    addTextPlane(group, FINGERS_ONLY ? 'touch PORTAL' : 'PC: E  -  Mobile: PORTAL', new THREE.Vector3(0, 4.4, 0), 7.0, 0.7, { color: '#c9ffe7', bg: 'rgba(0,0,0,.28)' });
     return group;
   }
 
@@ -2203,9 +2305,11 @@ function teleportToZone(zoneId) {
   state.zone = zoneId;
   state.nearPortal = null;
 
-  // Pure translation only: preserve camera orientation and local offset.
+  // Same local offset, then look at the leaderboard in the annex, at the center in the main hall.
   obj.position.add(delta);
   obj.position.y = Math.max(obj.position.y, WORLD.playerHeight);
+  if (zoneId === 'annex') camera.lookAt(toZone.center.x, 9.6, toZone.center.z - 60);
+  else camera.lookAt(toZone.center.x, obj.position.y, toZone.center.z);
 
   if (zoneId === 'annex') showSyncToast('Leaderboard Annex  -  same synchronized clock');
   else showSyncToast('Main showroom  -  sync preserved');
@@ -2344,9 +2448,10 @@ function updateSkyQuadrantBeacons(group, phase, elapsed) {
 // -----------------------------------------------------------------------------
 
 class ModelMetricPanel {
-  constructor(station, installation, trajectoryKey) {
+  constructor(station, installation, trajectoryKey, side) {
     this.group = new THREE.Group();
     this.station = station;
+    this.side = side;
     this.installation = installation;
     this.trajectoryKey = trajectoryKey;
     this.catalog = MODEL_CATALOG[trajectoryKey];
@@ -2356,14 +2461,16 @@ class ModelMetricPanel {
     this.ctx = this.canvas.getContext('2d');
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.lastDrawnBucket = '';
+    this.lastFrame = -1;
     this.makeObjects();
   }
 
   makeObjects() {
     const center = new THREE.Vector3(0, 0, 0);
     const dir = center.clone().sub(this.station.position).normalize();
-    const pos = this.station.position.clone().addScaledVector(dir, 13.8);
+    const sideVec = new THREE.Vector3(-dir.z, 0, dir.x);
+    // In line with the large board, on the side it leaves free.
+    const pos = this.station.position.clone().addScaledVector(dir, 20).addScaledVector(sideVec, this.side * 10.85);
     this.group.position.set(pos.x, 0, pos.z);
     this.group.lookAt(new THREE.Vector3(0, 3.5, 0));
 
@@ -2371,28 +2478,39 @@ class ModelMetricPanel {
       new THREE.PlaneGeometry(12.0, 6.0),
       new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide, transparent: true })
     );
-    screen.position.y = 8.2;
+    screen.position.y = 5.5;
     this.group.add(screen);
+    this.screen = screen;
 
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(12.5, 6.45, 0.28),
       new THREE.MeshStandardMaterial({ color: 0x07101f, emissive: this.station.color, emissiveIntensity: 0.035, roughness: 0.45, metalness: 0.35 })
     );
-    frame.position.set(0, 8.2, -0.18);
+    frame.position.set(0, 5.5, -0.18);
     frame.castShadow = true;
     this.group.add(frame);
+
+    // the legs of the large board beside it
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x12213e, roughness: 0.45, metalness: 0.45 });
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.6, 10), legMat);
+      leg.position.set(side * 4.4, 1.2, -0.25);
+      leg.castShadow = true;
+      this.group.add(leg);
+    }
   }
 
-  update(phase, elapsed) {
-    const rmse = this.installation?.lastRmse || 0;
-    const mae = this.installation?.lastMeanAbsError || 0;
-    const maxErr = this.installation?.lastMaxAbsError || 0;
+  update(phase) {
+    const idx = frameAt(phase); // the same frame as the large board beside it, so the same error
+    if (idx === this.lastFrame || !inSight(this.screen, 'main')) return;
+    this.lastFrame = idx;
+    const run = getTrajectoryFrames(this.trajectoryKey, PHYSICAL_FRAMES)[idx], errors = PHYSICAL_FRAMES[idx].map((v, i) => HAS_RUNS ? Math.abs(run[i] - v) : NaN);
+    const rmse = Math.sqrt(errors.reduce((s, e) => s + e * e, 0) / N);
+    const mae = mean(errors);
+    const maxErr = Math.max(...errors);
     const finalRmse = MODEL_META.rmse_15s_export_window?.[this.trajectoryKey]?.final;
     const horizon = MODEL_META.horizon?.[this.trajectoryKey] ?? L96_RESULTS[this.trajectoryKey]?.horizon;
     const lambda = MODEL_META.lambda1?.[this.trajectoryKey];
-    const bucket = `${Math.round(rmse * 10)}-${Math.round(phase * 100)}-${state.paused}-${state.speed.toFixed(1)}`;
-    if (bucket === this.lastDrawnBucket) return;
-    this.lastDrawnBucket = bucket;
 
     const ctx = this.ctx;
     const w = this.canvas.width, h = this.canvas.height;
@@ -2418,22 +2536,24 @@ class ModelMetricPanel {
     ctx.fillStyle = 'rgba(255,255,255,.10)';
     roundRectCanvas(ctx, barX, barY, barW, barH, 18, 'rgba(255,255,255,.10)');
     const denom = this.trajectoryKey === 'mlp_next' ? 300 : 8;
-    const frac = Math.max(0, Math.min(1, rmse / denom));
+    const frac = Math.max(0, Math.min(1, rmse / denom)) || 0;
     roundRectCanvas(ctx, barX, barY, barW * frac, barH, 18, color);
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 32px Inter, Segoe UI, Arial';
     ctx.fillText(`current RMSE = ${fmtMetric(rmse)}`, 70, 166);
-    ctx.fillText(`${Math.round(frac * 100)}% of display scale`, barX + barW + 18, barY + 38);
+    ctx.textAlign = 'right';
+    ctx.fillText(`scale 0 - ${denom}`, barX + barW, 166);
+    ctx.textAlign = 'left';
 
     ctx.fillStyle = '#e3ecff';
     ctx.font = '800 29px Inter, Segoe UI, Arial';
     ctx.fillText(`MAE ${fmtMetric(mae)}  -  max |error| ${fmtMetric(maxErr)}`, 70, 290);
-    ctx.fillText(`15s final RMSE ${fmtMetric(finalRmse)}  -  horizon ${fmtMetric(horizon)} t.u.  -  lambda1 ${fmtMetric(lambda)}`, 70, 332);
+    ctx.fillText(`15s final RMSE ${fmtMetric(finalRmse)}  -  horizon ${fmtMetric(horizon)} MTU  -  lambda1 ${fmtMetric(lambda)}`, 70, 332);
 
     ctx.fillStyle = '#a8b8d8';
     ctx.font = '700 23px Inter, Segoe UI, Arial';
     ctx.fillText(this.catalog.summary, 70, 390);
-    ctx.fillText(`sync phase ${(phase * LOOP_SECONDS).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s`, 70, 430);
+    ctx.fillText(`sync phase ${timeOf(idx).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s`, 70, 430);
 
     ctx.strokeStyle = 'rgba(255,255,255,.18)';
     ctx.lineWidth = 3;
@@ -2443,6 +2563,7 @@ class ModelMetricPanel {
 }
 
 function roundRectCanvas(ctx, x, y, w, h, r, fill) {
+  r = Math.min(r, w / 2, h / 2); // a bar shorter than its corners
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -2470,9 +2591,10 @@ class TimelineSyncRail {
     const ticksMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.36 });
     for (let i = 0; i <= 15; i += 3) {
       const tick = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.15), ticksMat);
-      tick.position.set(-19 + 38 * i / 15, 0.06, 0);
+      const x = 19 - 38 * i / 15; // 0 s on the left of whoever looks from the center
+      tick.position.set(x, 0.06, 0);
       this.group.add(tick);
-      addTextPlane(this.group, `${i}s`, new THREE.Vector3(-19 + 38 * i / 15, 1.1, 0.8), 2.2, 0.7, { color: '#dcecff', font: 32, bg: 'rgba(0,0,0,.18)' });
+      addTextPlane(this.group, `${i}s`, new THREE.Vector3(x, 1.1, -0.8), 2.2, 0.7, { color: '#dcecff', bg: 'rgba(0,0,0,.18)' });
     }
 
     this.bead = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -2482,11 +2604,11 @@ class TimelineSyncRail {
     this.glow.position.copy(this.bead.position);
     this.group.add(this.glow);
 
-    addTextPlane(this.group, 'MASTER SYNC TIMELINE  -  all installations read the same 15s clock', new THREE.Vector3(0, 2.0, 1.2), 18, 0.8, { color: '#ffffff', font: 30, bg: 'rgba(0,0,0,.30)' });
+    addTextPlane(this.group, 'MASTER SYNC TIMELINE\nall installations read the same 15s clock', new THREE.Vector3(0, 2.4, 1.2), 11, 1.5, { color: '#ffffff', bg: 'rgba(0,0,0,.30)' });
   }
 
   update(phase, elapsed) {
-    const x = -19 + 38 * phase;
+    const x = 19 - 38 * phase;
     this.bead.position.x = x;
     this.glow.position.x = x;
     this.glow.scale.setScalar(1.0 + 0.16 * Math.sin(elapsed * 6.0));
@@ -2639,6 +2761,7 @@ class V19DynamicLeaderboardWall {
     );
     screen.position.y = 9.6;
     this.group.add(screen);
+    this.screen = screen;
 
     const legMat = new THREE.MeshStandardMaterial({ color: 0x12213e, roughness: 0.45, metalness: 0.45 });
     [-11.5, 11.5].forEach(x => {
@@ -2656,7 +2779,7 @@ class V19DynamicLeaderboardWall {
   }
 
   draw(phase, elapsed) {
-    const idx = Math.min(MODEL_FRAME_COUNT - 1, Math.floor(phase * (MODEL_FRAME_COUNT - 1)));
+    const idx = frameAt(phase);
     if (idx === this.lastFrame) return;
     this.lastFrame = idx;
 
@@ -2669,11 +2792,12 @@ class V19DynamicLeaderboardWall {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    const t = phase * LOOP_SECONDS;
+    const t = timeOf(idx);
     const rows = this.models.map(m => ({
       ...m,
-      liveRmse: m.rmse?.[idx] ?? Infinity,
-    })).sort((a, b) => a.liveRmse - b.liveRmse);
+      liveRmse: HAS_RUNS ? m.rmse[idx] : NaN,
+    })).sort((a, b) => a.liveRmse - b.liveRmse || 0);
+    const apart = rows[3].liveRmse > 0; // from the first step on: before it, and without runs, nobody leads
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 72px Inter, Segoe UI, Arial';
@@ -2691,7 +2815,7 @@ class V19DynamicLeaderboardWall {
 
     const railX = 480, railY = 226, railW = 1080, railH = 20;
     roundRectCanvas(ctx, railX, railY, railW, railH, 10, 'rgba(255,255,255,.16)');
-    roundRectCanvas(ctx, railX, railY, railW * phase, railH, 10, '#4dffb1');
+    roundRectCanvas(ctx, railX, railY, railW * t / LOOP_SECONDS, railH, 10, '#4dffb1');
     ctx.fillStyle = '#dcecff';
     ctx.font = '700 22px Inter, Segoe UI, Arial';
     for (let s = 0; s <= 15; s += 3) {
@@ -2706,13 +2830,13 @@ class V19DynamicLeaderboardWall {
     ctx.fillText('RANK', 115, headerY);
     ctx.fillText('MODEL', 250, headerY);
     ctx.fillText('LIVE RMSE', 760, headerY);
-    ctx.fillText('HORIZON', 1060, headerY);
+    ctx.fillText('HORIZON, MTU', 1060, headerY);
     ctx.fillText('lambda1', 1285, headerY);
     ctx.fillText('FINAL RMSE', 1415, headerY);
 
     rows.forEach((r, i) => {
       const y = 400 + i * 125;
-      const isWinner = i === 0;
+      const isWinner = apart && i === 0;
       roundRectCanvas(ctx, 90, y - 52, 1620, 98, 28, isWinner ? 'rgba(77,255,177,.16)' : 'rgba(255,255,255,.055)');
       ctx.strokeStyle = isWinner ? r.color : 'rgba(255,255,255,.12)';
       ctx.lineWidth = isWinner ? 5 : 2;
@@ -2720,7 +2844,7 @@ class V19DynamicLeaderboardWall {
 
       ctx.fillStyle = isWinner ? '#ffffff' : '#dce8ff';
       ctx.font = '900 50px Inter, Segoe UI, Arial';
-      ctx.fillText(`#${i + 1}`, 120, y + 14);
+      ctx.fillText(HAS_RUNS ? `#${i + 1}` : '-', 120, y + 14);
 
       ctx.fillStyle = r.color;
       ctx.font = '900 42px Inter, Segoe UI, Arial';
@@ -2737,25 +2861,25 @@ class V19DynamicLeaderboardWall {
       ctx.fillText(fmtMetric(r.finalRmse), 1415, y + 10);
 
       const miniX = 760, miniY = y + 29, miniW = 190, miniH = 12;
-      const scale = r.key === 'mlp_next' ? 300 : 8;
+      const bar = Math.max(0, Math.min(1, Math.log10(Math.max(r.liveRmse, 0.01) / 0.01) / Math.log10(300 / 0.01))) || 0; // one scale for all, in powers of ten
       roundRectCanvas(ctx, miniX, miniY, miniW, miniH, 6, 'rgba(255,255,255,.13)');
-      roundRectCanvas(ctx, miniX, miniY, miniW * Math.min(1, r.liveRmse / scale), miniH, 6, r.color);
+      roundRectCanvas(ctx, miniX, miniY, miniW * bar, miniH, 6, r.color);
     });
 
     const winner = rows[0];
     ctx.fillStyle = '#ffd166';
     ctx.font = '900 32px Inter, Segoe UI, Arial';
-    ctx.fillText(`current leader: ${winner.label}  -  lowest live RMSE at this instant`, 90, 930);
+    ctx.fillText(!HAS_RUNS ? 'rollout data missing: no error and no ranking to show' : apart ? `current leader: ${winner.label}  -  lowest live RMSE at this instant` : 'same start for all four: every error is zero at this instant', 90, 930);
 
     ctx.fillStyle = '#91a8ca';
     ctx.font = '700 24px Inter, Segoe UI, Arial';
-    ctx.fillText('Ranking updates by live RMSE; horizon, lambda1 and final RMSE stay fixed. Main showroom stays clean.', 90, 970);
+    ctx.fillText('Live RMSE is the distance from the physical run with the same start; horizon, lambda1 and final RMSE stay fixed. Bars: one log scale, 0.01 - 300.', 90, 970);
 
     this.texture.needsUpdate = true;
   }
 
   update(phase, elapsed) {
-    this.draw(phase, elapsed);
+    if (inSight(this.screen, 'annex')) this.draw(phase, elapsed);
   }
 }
 
@@ -2764,12 +2888,12 @@ class V19DynamicLeaderboardWall {
 // -----------------------------------------------------------------------------
 function computeRmseSeriesForTrajectory(key) {
   const model = getTrajectoryFrames(key, L96_FRAMES);
-  const total = Math.min(model.length, L96_FRAMES.length);
+  const total = Math.min(model.length, PHYSICAL_FRAMES.length);
   const out = [];
   for (let f = 0; f < total; f++) {
     let s = 0;
     const A = model[f];
-    const B = L96_FRAMES[f];
+    const B = PHYSICAL_FRAMES[f];
     for (let i = 0; i < N; i++) {
       const d = Number(A[i] || 0) - Number(B[i] || 0);
       s += d * d;
@@ -2916,9 +3040,9 @@ class V11ProjectDChecklistWall {
       ['ML emulators', 'MLP and periodic 1-D CNN, next-state and tendency targets'],
       ['Autoregressive rollout', 'real exported L96 rollouts are shown in the 3D rings and 2D panels'],
       ['RMSE(t) log scale', 'RMSE wall shows online divergence against RK4 reference'],
-      ['Lyapunov comparison', 'lambda1 summary retained in diagnostics wall'],
+      ['Lyapunov comparison', 'lambda1 of the four networks is on the annex leaderboard, physical value 1.68'],
       ['Scientific ranking', 'leaderboard condenses the main results into a quick showroom takeaway'],
-      ['Attractor diagnostics', 'power spectrum / attractor geometry display reserved for final polish'],
+      ['Attractor diagnostics', 'L63 trajectory, nearby-trajectory divergence and FTLE map in the annex'],
     ];
     let y = 200;
     items.forEach((it, i) => {
@@ -3028,7 +3152,7 @@ class V11ScientificLeaderboardWall {
     ctx.fillStyle = '#ffffff'; ctx.font = '900 30px Inter, Segoe UI, Arial'; ctx.fillText('All compared models  -  real numbers from the showroom export', 86, 426);
 
     const headers = [
-      ['Model', 90], ['Horizon (UM)', 390], ['lambda1', 620], ['|Deltalambda1| vs phys', 760], ['Final RMSE', 970]
+      ['Model', 90], ['Horizon (MTU)', 390], ['lambda1', 620], ['|Deltalambda1| vs phys', 760], ['Final RMSE', 970]
     ];
     ctx.fillStyle = '#9fb0d0'; ctx.font = '800 20px Inter, Segoe UI, Arial';
     headers.forEach(([txt, x]) => ctx.fillText(txt, x, 462));
@@ -3056,12 +3180,12 @@ class V11ScientificLeaderboardWall {
 function buildFloorArrows() {
   const group = new THREE.Group();
   const items = [
-    [STATIONS.physical, 'PHYSICAL', COLORS.physical],
-    [STATIONS.mlpNext, 'MLP NEXT', COLORS.mlpNext],
-    [STATIONS.cnnTendency, 'CNN TEND', COLORS.cnnTendency],
-    [STATIONS.diagnostics, 'DIAGNOSTICS', COLORS.diagnostics],
+    [STATIONS.physical, 'PHYSICAL', COLORS.physical, -4.8],
+    [STATIONS.mlpNext, 'MLP NEXT', COLORS.mlpNext, 4.8],
+    [STATIONS.cnnTendency, 'CNN TEND', COLORS.cnnTendency, -7.5], // outside the timeline and its seconds
+    [STATIONS.diagnostics, 'HOVMOLLER 3D', COLORS.diagnostics, 7.5],
   ];
-  for (const [st, label, color] of items) {
+  for (const [st, label, color, side] of items) {
     const dir = st.position.clone().setY(0).normalize();
     const angle = Math.atan2(dir.x, dir.z);
     const arrow = new THREE.Group();
@@ -3073,7 +3197,8 @@ function buildFloorArrows() {
     const head = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.2, 3), mat);
     head.position.z = 11.0; head.position.y = 0.10; head.rotation.x = Math.PI / 2;
     arrow.add(shaft, head);
-    addTextPlane(arrow, label, new THREE.Vector3(0, 1.0, 3.2), 4.5, 0.8, { color: '#ffffff', font: 34, bg: 'rgba(0,0,0,.20)' });
+    // beside the arrow: in line with it stand a pillar and, toward Q4, the portal
+    addTextPlane(arrow, label, new THREE.Vector3(side, 1.0, 3.2), 4.5, 0.8, { color: '#ffffff', bg: 'rgba(0,0,0,.20)' });
     group.add(arrow);
   }
   root.add(group);
@@ -3082,7 +3207,7 @@ function buildFloorArrows() {
 
 function updateFloorArrows(group, elapsed) {
   group.children.forEach((arrow, i) => {
-    arrow.children.forEach(child => { if (child.material?.opacity) child.material.opacity = 0.30 + 0.16 * Math.sin(elapsed * 1.7 + i); });
+    arrow.children.forEach(child => { if (!child.userData.billboard) child.material.opacity = 0.30 + 0.16 * Math.sin(elapsed * 1.7 + i); });
   });
 }
 
@@ -3090,9 +3215,9 @@ function addHovmollerAxisLabels(hov) {
   const group = new THREE.Group();
   if (!hov) return group;
   hov.group.add(group);
-  addTextPlane(group, 'space index k = 0...39', new THREE.Vector3(0, 4.2, hov.depth / 2 + 2.0), 8.5, 0.8, { color: '#eafff7', font: 30, bg: 'rgba(0,0,0,.22)' });
-  addTextPlane(group, 'time within 15s loop', new THREE.Vector3(hov.width / 2 + 3.0, 4.2, 0), 7.4, 0.75, { color: '#eafff7', font: 28, bg: 'rgba(0,0,0,.22)' });
-  addTextPlane(group, 'height/color = L96 state amplitude', new THREE.Vector3(0, 11.7, hov.depth / 2 + 2.2), 10.8, 0.75, { color: '#ffffff', font: 28, bg: 'rgba(0,0,0,.20)' });
+  addTextPlane(group, 'space index k = 0...39', new THREE.Vector3(0, 4.2, hov.depth / 2 + 2.0), 8.5, 0.8, { color: '#eafff7', bg: 'rgba(0,0,0,.22)' });
+  addTextPlane(group, 'time within 15s loop', new THREE.Vector3(hov.width / 2 + 3.0, 4.2, 0), 7.4, 0.75, { color: '#eafff7', bg: 'rgba(0,0,0,.22)' });
+  addTextPlane(group, 'height/color = L96 state amplitude', new THREE.Vector3(0, 11.7, hov.depth / 2 + 2.2), 10.8, 0.75, { color: '#ffffff', bg: 'rgba(0,0,0,.20)' });
   return group;
 }
 
@@ -3129,7 +3254,28 @@ function bindEvents() {
   window.addEventListener('resize', onResize);
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', letGo);
+  document.addEventListener('pointerlockerror', () => {
+    transitionOverlay.classList.remove('active');
+    lockText.textContent = 'The browser did not give the mouse. Right after ESC it needs about a second: press the button again.';
+  });
+  document.body.classList.toggle('hasTouch', IS_TOUCH_DEVICE);
+  if (FREE_MOUSE) lockText.textContent = lockText.textContent.replace('mouse to look', 'hold the mouse button and drag to look');
   bindMobileControls();
+  holdHall(true);
+}
+
+// While the menu is open, what lies behind it cannot be reached with Tab or by a screen reader.
+function holdHall(held) {
+  for (const el of [document.getElementById('hud'), note, mobileControls, mapToggleBtn, pauseBanner, tourPanel]) if (el) el.inert = held;
+}
+
+// Every key and finger lifted: the release may never arrive if the window or the menu took it.
+function letGo() {
+  state.keys.clear();
+  state.touchVertical = 0;
+  state.touchLookId = null;
+  resetStick();
 }
 
 function setTransitionMessage(title, subtitle) {
@@ -3141,11 +3287,15 @@ function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  fitSpawnSigns();
 }
 
 function onKeyDown(e) {
+  if (!controls.isLocked && !state.mobileActive) return; // behind the menu the hall does not listen
+  if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return; // a shortcut of the browser
   state.keys.add(e.code);
-  if (['Space', 'ControlLeft', 'ControlRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Space') e.preventDefault();
+  if (e.repeat && !e.code.startsWith('Bracket')) return; // held down: only the speed goes on changing
   if (e.code === 'KeyF') toggleFlyMode();
   if (e.code === 'KeyE') tryUsePortal();
   if (e.code === 'KeyO') toggleDiagnosticMap();
@@ -3153,10 +3303,11 @@ function onKeyDown(e) {
   if (e.code === 'KeyP') togglePause();
   if (e.code === 'Digit1') state.orbitMode = !state.orbitMode;
   if (e.code === 'KeyM') requestReturnToMenu();
+  if (e.code === 'Escape' && state.mobileActive) state.mapOpen ? toggleDiagnosticMap(false) : requestReturnToMenu(); // with the mouse captured the browser does it
   if (e.code === 'KeyT') toggleTourMode();
   if (e.code === 'KeyN') nextTourStep();
-  if (e.code === 'BracketLeft') { state.speed = Math.max(0.1, state.speed - 0.1); showSyncToast(`Speed ${state.speed.toFixed(1)}x`); }
-  if (e.code === 'BracketRight') { state.speed = Math.min(3.0, state.speed + 0.1); showSyncToast(`Speed ${state.speed.toFixed(1)}x`); }
+  if (e.code === 'BracketLeft') setSpeed(Math.max(0.1, state.speed - 0.1));
+  if (e.code === 'BracketRight') setSpeed(Math.min(3.0, state.speed + 0.1));
 }
 
 function onKeyUp(e) {
@@ -3187,6 +3338,7 @@ function requestReturnToMenu() {
 }
 
 function onControlsLock() {
+  holdHall(false);
   lockOverlay.classList.add('hidden');
   lockOverlay.classList.remove('returning');
   document.body.classList.add('inShowroom');
@@ -3212,21 +3364,24 @@ function onControlsLock() {
 }
 
 function onControlsUnlock() {
+  letGo();
+  if (state.mapOpen) toggleDiagnosticMap(false);
+  holdHall(true);
   document.body.classList.remove('inShowroom');
   if (state.started && !state.paused) {
+    state.elapsedBeforePause = getMasterElapsed(); // read the clock before stopping it
     state.paused = true;
     state.pauseAt = performance.now();
-    state.elapsedBeforePause = getMasterElapsed();
     state.pausedForMenu = true;
     pauseBanner.classList.add('hidden');
   }
   lockOverlay.classList.remove('hidden');
   lockOverlay.classList.add('returning');
-  if (lockKicker) lockKicker.textContent = state.firstEntryDone ? 'Menu reopened  -  synchronized loop paused' : 'Showroom v25 ready - English UI and Android touch look loaded';
-  if (lockTitle) lockTitle.textContent = state.firstEntryDone ? 'Return to menu' : 'Click to enter';
+  if (lockKicker) lockKicker.textContent = state.firstEntryDone ? 'Menu reopened  -  synchronized loop paused' : 'DEMOL v25 ready';
+  if (lockTitle) lockTitle.textContent = state.firstEntryDone ? 'Paused' : 'Click to enter';
   if (lockText) lockText.textContent = state.firstEntryDone
-    ? 'The 15 s loop is paused in the background. Press START to resume from the same synchronized time, or press R after entering to restart from t=0.'
-    : 'WASD to move - mouse to look - F fly mode - O map - Space up - Ctrl/C down. On mobile use joystick, FLY, UP/DOWN, MAP.';
+    ? 'The 15 s loop is paused in the background. Press RESUME to go on from the same synchronized time, or press R after entering to restart from t=0.'
+    : 'WASD to move - mouse to look - F fly mode - O map - Space up - C down. On mobile use joystick, FLY, UP/DOWN, MAP.';
   enterBtn.textContent = state.firstEntryDone ? 'RESUME SHOWROOM' : 'START SYNCHRONIZED LOOP';
   showSyncToast(state.firstEntryDone ? 'Menu opened  -  loop paused' : 'Pointer unlocked');
   setTimeout(() => transitionOverlay.classList.remove('active'), 220);
@@ -3250,13 +3405,14 @@ function bindMobileControls() {
   mobileControls.classList.toggle('touchDevice', IS_TOUCH_DEVICE);
 
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  // at the first touch, and with Enter for whoever comes with Tab or a screen reader
+  const press = (button, action) => {
+    if (!button) return;
+    button.addEventListener('pointerdown', (e) => { stop(e); action(); });
+    button.addEventListener('click', (e) => { if (!e.detail) action(); });
+  };
 
   if (mobileJoystick && mobileStick) {
-    const resetStick = () => {
-      state.touchMoveX = 0;
-      state.touchMoveY = 0;
-      mobileStick.style.transform = 'translate(-50%, -50%)';
-    };
     mobileJoystick.addEventListener('pointerdown', (e) => {
       stop(e);
       mobileJoystick.setPointerCapture?.(e.pointerId);
@@ -3269,27 +3425,18 @@ function bindMobileControls() {
     mobileJoystick.addEventListener('pointercancel', (e) => { stop(e); resetStick(); });
   }
 
-  if (mobileFlyBtn) {
-    mobileFlyBtn.addEventListener('pointerdown', (e) => { stop(e); toggleFlyMode(); });
-  }
+  press(mobileFlyBtn, toggleFlyMode);
   if (mobileUpBtn) {
     mobileUpBtn.addEventListener('pointerdown', (e) => { stop(e); state.touchVertical = 1; });
     mobileUpBtn.addEventListener('pointerup', (e) => { stop(e); state.touchVertical = 0; });
     mobileUpBtn.addEventListener('pointercancel', (e) => { stop(e); state.touchVertical = 0; });
     mobileUpBtn.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') state.touchVertical = 0; });
   }
-  if (mobilePortalBtn) {
-    mobilePortalBtn.addEventListener('pointerdown', (e) => { stop(e); tryUsePortal(); });
-  }
-  if (mobileMapBtn) {
-    mobileMapBtn.addEventListener('pointerdown', (e) => { stop(e); toggleDiagnosticMap(); });
-  }
-  if (mapToggleBtn) {
-    mapToggleBtn.addEventListener('pointerdown', (e) => { stop(e); toggleDiagnosticMap(); });
-  }
-  if (mapCloseBtn) {
-    mapCloseBtn.addEventListener('pointerdown', (e) => { stop(e); toggleDiagnosticMap(false); });
-  }
+  press(mobilePauseBtn, togglePause);
+  press(mobilePortalBtn, tryUsePortal);
+  press(mobileMapBtn, () => toggleDiagnosticMap());
+  press(mapToggleBtn, () => toggleDiagnosticMap());
+  press(mapCloseBtn, () => toggleDiagnosticMap(false));
   if (mobileDownBtn) {
     mobileDownBtn.addEventListener('pointerdown', (e) => { stop(e); state.touchVertical = -1; });
     mobileDownBtn.addEventListener('pointerup', (e) => { stop(e); state.touchVertical = 0; });
@@ -3302,6 +3449,12 @@ function bindMobileControls() {
   lookTarget.addEventListener('pointermove', onMobileLookMove, { passive: false });
   lookTarget.addEventListener('pointerup', onMobileLookEnd, { passive: false });
   lookTarget.addEventListener('pointercancel', onMobileLookEnd, { passive: false });
+}
+
+function resetStick() {
+  state.touchMoveX = 0;
+  state.touchMoveY = 0;
+  if (mobileStick) mobileStick.style.transform = 'translate(-50%, -50%)';
 }
 
 function updateMobileJoystick(e) {
@@ -3369,7 +3522,7 @@ function toggleDiagnosticMap(force) {
   mapOverlay.setAttribute('aria-hidden', String(!next));
   if (next) {
     renderDiagnosticMap();
-    showSyncToast('Top-down diagnostic map opened');
+    showSyncToast('Top-down map opened');
   }
 }
 
@@ -3382,13 +3535,34 @@ function mapPercent(localX, localZ) {
 function makeMapItem(item) {
   const [left, top] = mapPercent(item.x, item.z);
   const el = document.createElement('div');
-  el.className = `mapItem ${item.kind || ''}`;
-  el.style.left = `${left}%`;
+  el.className = `mapItem ${item.kind || ''} ${item.side || ''}`;
+  el.style.left = `clamp(var(--edge), ${left}%, calc(100% - var(--edge)))`; // a label never leaves the map
   el.style.top = `${top}%`;
-  el.innerHTML = `${item.label}<small>local (${item.x.toFixed(0)}, ${item.z.toFixed(0)})  -  yaw ${item.yaw}</small>`;
+  el.innerHTML = `${item.label}<small>local (${item.x.toFixed(0)}, ${item.z.toFixed(0)})  -  ${item.yaw}</small>`;
   return el;
 }
 
+// Your arrow stands exactly where you are; your words take the first side where they cover nothing.
+function placeYou(x, z, yaw) {
+  const [left, top] = mapPercent(x, z), arrow = document.createElement('i');
+  arrow.className = 'mapYou';
+  arrow.style.cssText = `left:${left}%;top:${top}%;transform:translate(-50%,-50%) rotate(${-yaw}deg)`;
+  const taken = [...mapGrid.querySelectorAll('.mapItem,.mapBoundsLabel')].map(e => e.getBoundingClientRect());
+  const label = makeMapItem({ label: 'YOU', x, z, yaw: `yaw ${yaw.toFixed(0)} deg`, kind: 'player' });
+  mapGrid.append(arrow, label);
+  const G = mapGrid.getBoundingClientRect(), w = label.offsetWidth, h = label.offsetHeight, px = left / 100 * G.width, py = top / 100 * G.height;
+  let best = null;
+  for (const gap of [16, 32, 52, 76]) for (const [sx, sy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const l = px + sx * (w / 2 + gap) - w / 2, t = py + sy * (h / 2 + gap) - h / 2;
+    const over = (x0, y0, x1, y1) => Math.max(0, Math.min(l + w, x1) - Math.max(l, x0)) * Math.max(0, Math.min(t + h, y1) - Math.max(t, y0));
+    const cost = w * h - over(3, 3, G.width - 5, G.height - 5) + taken.reduce((s, o) => s + over(o.left - G.left, o.top - G.top, o.right - G.left, o.bottom - G.top), 0);
+    if (!best || cost < best.cost - 1) best = { cost, l, t };
+  }
+  label.style.left = `${best.l}px`;
+  label.style.top = `${best.t}px`;
+}
+
+let mapDrawn = '';
 function renderDiagnosticMap() {
   if (!mapGrid) return;
   const obj = controls.getObject();
@@ -3398,32 +3572,35 @@ function renderDiagnosticMap() {
   const localZ = obj.position.z - center.z;
   const yawDeg = THREE.MathUtils.radToDeg(obj.rotation.y || 0);
   const normYaw = ((yawDeg % 360) + 360) % 360;
+  const drawn = [zone, localX.toFixed(1), localZ.toFixed(1), normYaw.toFixed(0), mapGrid.clientWidth, mapGrid.clientHeight].join();
+  if (drawn === mapDrawn) return; // nothing moved
+  mapDrawn = drawn;
 
   const mainItems = [
-    { label:'Q1 PHYSICAL RK4', x:-44, z:-44, yaw:'toward center', kind:'l63' },
-    { label:'Q2 MLP NEXT', x:44, z:-44, yaw:'toward center', kind:'divergence' },
-    { label:'Q3 CNN TENDENCY', x:-44, z:44, yaw:'toward center', kind:'ftle' },
-    { label:'Q4 HOVMOLLER 3D', x:44, z:44, yaw:'clean quadrant', kind:'leaderboard' },
-    { label:'PORTAL TO ANNEX', x:18, z:18, yaw:'trigger', kind:'portal' },
-    { label:'SPAWN/CENTER', x:0, z:0, yaw:'origin', kind:'portal' },
+    { label:'Q1 PHYSICAL RK4', x:-44, z:-44, yaw:'faces center', kind:'l63' },
+    { label:'Q2 MLP NEXT', x:44, z:-44, yaw:'faces center', kind:'divergence' },
+    { label:'Q3 CNN TENDENCY', x:-44, z:44, yaw:'faces center', kind:'ftle' },
+    { label:'Q4 HOVMOLLER 3D', x:54, z:24, yaw:'walk around it', kind:'leaderboard', side:'below' },
+    { label:'PORTAL TO ANNEX', x:18, z:18, yaw:'stand close', kind:'portal', side:'beside' },
+    { label:'SPAWN/CENTER', x:0, z:0, yaw:'origin', kind:'portal', side:'above' },
   ];
 
   const annexItems = [
-    { label:'Q1 L96 LEADERBOARD', x:0, z:-60, yaw:'faces center', kind:'leaderboard' },
-    { label:'Q2 L63 PHYSICAL RK4', x:-60, z:0, yaw:'faces center', kind:'l63' },
-    { label:'Q3 L63 DIVERGENCE', x:60, z:0, yaw:'faces center', kind:'divergence' },
-    { label:'Q4 L63 FTLE MAP', x:0, z:60, yaw:'faces center', kind:'ftle' },
-    { label:'RETURN PORTAL', x:0, z:56, yaw:'to main', kind:'portal' },
-    { label:'ANNEX CENTER', x:0, z:0, yaw:'origin', kind:'portal' },
+    { label:'Q1 L96 LEADERBOARD', x:0, z:-60, yaw:'faces center', kind:'leaderboard', side:'below' },
+    { label:'Q2 L63 PHYSICAL RK4', x:-60, z:0, yaw:'faces center', kind:'l63', side:'below' },
+    { label:'Q3 L63 DIVERGENCE', x:60, z:0, yaw:'faces center', kind:'divergence', side:'below' },
+    { label:'Q4 L63 FTLE MAP', x:0, z:60, yaw:'faces center', kind:'ftle', side:'below' },
+    { label:'RETURN PORTAL', x:24, z:52, yaw:'stand close', kind:'portal', side:'beside' },
+    { label:'ANNEX CENTER', x:0, z:0, yaw:'origin', kind:'portal', side:'above' },
   ];
 
   const items = zone === 'annex' ? annexItems : mainItems;
   mapGrid.innerHTML = '<div class="mapAxisX"></div><div class="mapAxisZ"></div><div class="mapBoundsLabel">local coordinates  -  X horizontal  -  Z vertical  -  bounds +/-85</div>';
   items.forEach(item => mapGrid.appendChild(makeMapItem(item)));
-  mapGrid.appendChild(makeMapItem({ label:'YOU', x:localX, z:localZ, yaw:`${normYaw.toFixed(0)} deg`, kind:'player' }));
+  placeYou(localX, localZ, normYaw);
 
   if (mapZoneLabel) mapZoneLabel.textContent = `current zone: ${zone.toUpperCase()}  -  player local (${localX.toFixed(1)}, ${localZ.toFixed(1)})  -  yaw ${normYaw.toFixed(0)} deg`;
-  if (mapLegend) mapLegend.innerHTML = '<b>OCR note:</b> screenshot this panel to report layout problems. Q labels, local coordinates and yaw notes are plain text. Toggle with <code>O</code> on PC or <code>MAP</code> on mobile.';
+  if (mapLegend) mapLegend.innerHTML = `<b>From above:</b> the top is where you first look, the arrow is you. ${FINGERS_ONLY ? 'Close it with <code>x</code>.' : 'Toggle with <code>O</code> on PC or <code>MAP</code> on mobile.'}`;
 }
 
 
@@ -3440,10 +3617,11 @@ function resetClock(options = {}) {
 
 function togglePause() {
   if (!state.started) return;
+  state.pausedForMenu = false;
   if (!state.paused) {
+    state.elapsedBeforePause = getMasterElapsed(); // read the clock before stopping it
     state.paused = true;
     state.pauseAt = performance.now();
-    state.elapsedBeforePause = getMasterElapsed();
     pauseBanner.classList.remove('hidden');
     showSyncToast('Paused  -  all loops frozen');
   } else {
@@ -3452,6 +3630,13 @@ function togglePause() {
     pauseBanner.classList.add('hidden');
     showSyncToast('Resumed  -  sync preserved');
   }
+}
+
+function setSpeed(speed) {
+  const elapsed = getMasterElapsed();
+  state.speed = speed;
+  state.startMs = performance.now() - elapsed * 1000 / speed; // same instant, new pace
+  showSyncToast(`Speed ${state.speed.toFixed(1)}x`);
 }
 
 function showSyncToast(message) {
@@ -3489,14 +3674,14 @@ function updatePlayer(dt) {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     obj.position.x += (right * cos - forward * sin) * distance;
-    obj.position.z += (right * sin + forward * cos) * distance;
+    obj.position.z -= (right * sin + forward * cos) * distance;
   } else {
     if (forward) controls.moveForward(distance * forward);
     if (right) controls.moveRight(distance * right);
   }
 
   if (state.flyMode) {
-    const keyUp = (state.keys.has('Space') ? 1 : 0) - (state.keys.has('ControlLeft') || state.keys.has('ControlRight') || state.keys.has('KeyC') ? 1 : 0);
+    const keyUp = (state.keys.has('Space') ? 1 : 0) - (state.keys.has('KeyC') ? 1 : 0);
     const vertical = THREE.MathUtils.clamp(keyUp + state.touchVertical, -1, 1);
     obj.position.y += vertical * WORLD.flyVerticalSpeed * dt;
   } else {
@@ -3510,7 +3695,7 @@ function updatePlayer(dt) {
 function updateBillboards() {
   root.traverse((o) => {
     if (o.userData && o.userData.billboard) {
-      o.quaternion.copy(camera.quaternion);
+      o.parent.getWorldQuaternion(o.quaternion).invert().multiply(camera.quaternion); // also inside a turned group
     }
     if (o.userData && o.userData.spin) {
       o.rotation.x += 0.006;
@@ -3521,6 +3706,7 @@ function updateBillboards() {
 
 function updateHud(elapsed, phase) {
   if (state.tourMode) updateTourPanel();
+  if (mobilePauseBtn) mobilePauseBtn.classList.toggle('active', state.paused);
   clockText.textContent = `t = ${(phase * LOOP_SECONDS).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s`;
   speedText.textContent = `${state.paused ? 'paused  -  ' : ''}speed ${state.speed.toFixed(1)}x  -  fly ${state.flyMode ? 'ON' : 'OFF'}${state.flyMode ? `  -  alt ${controls.getObject().position.y.toFixed(1)}` : ''}`;
 
@@ -3528,22 +3714,22 @@ function updateHud(elapsed, phase) {
   updatePortalProximity(pos);
   if (state.nearPortal) {
     const target = state.nearPortal === 'mainToAnnex' ? 'Project Annex' : 'Main Showroom';
-    note.innerHTML = `<b>Portal ready:</b> press E on PC or PORTAL on mobile to enter in ${target}.`;
+    note.innerHTML = `<b>Portal ready:</b> ${FINGERS_ONLY ? 'touch PORTAL' : 'press E on PC or PORTAL on mobile'} to enter the ${target}.`;
     return;
   }
   if (state.zone === 'annex') {
-    note.innerHTML = '<b>Project Annex:</b> clean dynamic leaderboard synchronized with the same clock as the main world.';
+    note.innerHTML = '<b>Project Annex:</b> dynamic leaderboard of the four networks and three L63 experiments, on the same clock as the main world.';
     return;
   }
   const dPhysical = pos.distanceTo(new THREE.Vector3(STATIONS.physical.position.x, WORLD.playerHeight, STATIONS.physical.position.z));
   if (dPhysical < 26) {
-    note.innerHTML = '<b>Physical RK4:</b> reference truth. Q2/Q3 use real rollouts exported from the 100k checkpoints.';
-  } else if (pos.x > 18 && pos.z > 18) {
-    note.innerHTML = '<b>Clean Q4:</b> Hovmoller 3D terrain only, without diagnostic walls or green signboards.';
+    note.innerHTML = '<b>Physical RK4:</b> reference truth. Q2/Q3 use real rollouts exported from the 100k checkpoints. One second of the loop is one model time unit (MTU).';
+  } else if (pos.x > 18 && pos.z > 2) {
+    note.innerHTML = '<b>Hovmoller 3D:</b> the whole 15 s loop as a mountain range. The light walks along time, the other side is the 40 grid points; height and color are the state.';
   } else if (pos.x > 18 && pos.z < -18) {
-    note.innerHTML = '<b>Real MLP next:</b> checkpoint rollout loaded. Compare the orange ring with the blue physical ghost.';
+    note.innerHTML = '<b>MLP next:</b> rollout of the trained network. Compare the orange ring with the blue physical ghost.';
   } else if (pos.x < -18 && pos.z > 18) {
-    note.innerHTML = '<b>Real CNN tendency:</b> checkpoint rollout loaded, dx/dt target, and periodic CNN. This is the main comparison.';
+    note.innerHTML = '<b>CNN tendency:</b> rollout of the periodic CNN trained on dx/dt. This is the main comparison.';
   } else {
     note.innerHTML = '<b>Center:</b> DEMOL v25 synchronizes physical RK4, MLP next, CNN tendency, and L63 diagnostics in both 3D and animated 2D panels.';
   }
@@ -3560,6 +3746,7 @@ function animate(now) {
   const elapsed = getMasterElapsed();
   const phase = ((elapsed % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS / LOOP_SECONDS;
 
+  updateView();
   l96Installation.update(phase, elapsed);
 
   if (mlpNextInstallation) mlpNextInstallation.update(phase, elapsed);
@@ -3591,6 +3778,7 @@ function animate(now) {
   updateHud(elapsed, phase);
 
   if (state.mapOpen) renderDiagnosticMap();
+  if (skyDome) skyDome.position.copy(camera.position); // the sky has no wall to walk through
   renderer.render(scene, camera);
 }
 

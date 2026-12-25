@@ -18,7 +18,7 @@
       --pattern:#fee2e2; --pattern-b:#dc2626;
       --const:#e0f2fe; --const-b:#0284c7;
     }
-    html{scroll-behavior:smooth;}
+    html{scroll-behavior:smooth; -webkit-text-size-adjust:100%;}
     body{margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:linear-gradient(135deg,#0f172a,#1e293b); color:var(--ink); line-height:1.55;}
     header{color:white; padding:34px 22px 18px; max-width:1180px; margin:auto;}
     header h1{margin:0 0 8px; font-size:clamp(1.8rem,4vw,3.1rem);}
@@ -67,6 +67,9 @@
 .figure-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .figure-controls label{font-weight:700;font-size:.9rem}
 .figure-controls select,.figure-controls input,.figure-controls button{font:inherit;border-radius:9px;border:1px solid #64748b;padding:7px 9px;background:inherit;color:inherit}
+header .figure-controls select{color-scheme:dark}
+/* Safari on iPhone zooms the page when a field under 16px is touched */
+@media (pointer: coarse){.figure-controls select,.figure-panel input,.figure-panel select{font-size:16px}}
 .figure-panel{margin-top:14px;border:1px solid rgba(100,116,139,.45);border-radius:13px;background:rgba(148,163,184,.08)}
 .figure-panel>summary{cursor:pointer;padding:10px 12px;font-weight:800;list-style:none}
 .figure-panel>summary::-webkit-details-marker{display:none}
@@ -108,6 +111,7 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
 <h1>Formulario 2 V7.1 - Equazioni operative</h1>
 <p>Formulario pratico per scritto e ripasso rapido. Formule, pattern, unità e trappole. <strong>V6:</strong> base V5 con strumenti trasversali per conti veloci e controlli fisici.</p>
 <div class="topbar">
+<a class="btn" href="../index.html#formulari">← FDSDM · hub formulari</a>
 <a class="btn" href="Formulario1_V7.1.html">← Vai al Formulario 1 V7.1</a>
 <button class="btn dark layout-toggle" data-scroll-target="bottom" type="button">Vai giù ↓</button>
 <button class="btn dark layout-toggle" id="layoutToggle2" type="button">Vista due colonne</button>
@@ -714,7 +718,7 @@ mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden}
 <button data-scroll-target="top" title="Torna su" type="button">↑</button>
 <button data-scroll-target="bottom" title="Vai giù" type="button">↓</button>
 </div>
-<footer id="bottom"><p>Formulario 2 V7.1 - V5 ampliata con costanti, ordini di grandezza, algebra rapida e analisi dimensionale. <a class="btn" href="Formulario1_V7.1.html">← Torna al Formulario 1 V7.1</a></p></footer>
+<footer id="bottom"><p>Formulario 2 V7.1 - V5 ampliata con costanti, ordini di grandezza, algebra rapida e analisi dimensionale. <a class="btn" href="../index.html#formulari">← Torna a FDSDM · hub formulari</a> <a class="btn" href="Formulario1_V7.1.html">Vai al Formulario 1 V7.1</a></p></footer>
 <script>
   document.addEventListener("DOMContentLoaded", function() {
     document.querySelectorAll('a[href^="#"]').forEach(function(link) {
@@ -1158,7 +1162,8 @@ function copyText(text){
   window.prompt('Copia il percorso:',text);
 }
 function activateImage(img,item){
-  const wanted=figurePath(item);
+  const wanted=figurePath(item),box=img.nextElementSibling;
+  if(box?.className==='figure-error'){box.remove();img.style.display=''}
   img.dataset.currentPath=wanted;
   img.src=absoluteFigureUrl(wanted);
   img.onerror=()=>{
@@ -1167,7 +1172,7 @@ function activateImage(img,item){
       img.src=absoluteFigureUrl(FIGURE_ROOTS.originali+'/'+item.originalRel);
       img.title='Ricreazione non trovata: mostrato originale';
     }else{
-      img.replaceWith(Object.assign(document.createElement('div'),{className:'figure-error',textContent:'Immagine non trovata: '+wanted}));
+      img.style.display='none';img.after(Object.assign(document.createElement('div'),{className:'figure-error',textContent:'Immagine non trovata: '+wanted}));
     }
   };
 }
