@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07100f">
-  <meta name="description" content="A mobile S2 field map with exact L14 and L17 cells, accepted Wayfarer contributions, account-owned Street View 360 panoramas, and reviewed Google Maps media.">
+  <meta name="description" content="An S2 field map with exact L14 and L17 cells, accepted Wayfarer contributions, Street View 360 panoramas and Google Maps photos.">
   <meta property="og:title" content="S2 Field Map - Fractal Atlas">
   <meta property="og:description" content="Inspect real S2 L14 and L17 cells on an interactive field map.">
   <meta property="og:type" content="website">
@@ -29,7 +29,7 @@
   </header>
 
   <main class="map-shell">
-    <div id="map" aria-label="Interactive map with S2 cells, accepted contribution POIs, Street View 360 panoramas, and reviewed Google Maps photos and videos"></div>
+    <div id="map" aria-label="Interactive map with S2 cells and map points"></div>
 
     <section class="map-intro" aria-labelledby="mapTitle">
       <p class="map-kicker">Wayfarer planning layer</p>
@@ -62,53 +62,48 @@
 
     <section class="floating-panel poi-panel" id="poiPanel" aria-label="POI layer selection" hidden>
       <p class="panel-label">Map point layers</p>
-      <label class="layer-choice"><span class="marker-key all-poi-key"></span><span><strong>Show map points</strong><small>Master visibility</small></span><input id="showPoi" type="checkbox" checked></label>
-      <label class="layer-choice"><span class="marker-key wayspot-key"></span><span><strong>Wayspot Submission</strong><small>Load on request</small></span><input id="showWayspots" type="checkbox"></label>
-      <label class="layer-choice"><span class="marker-key photo-key"></span><span><strong>Photo Submission</strong><small>Load on request</small></span><input id="showPhotoSubmissions" type="checkbox"></label>
-      <label class="layer-choice"><span class="marker-key streetview-key"></span><span><strong>Street View 360</strong><small>Your public spherical photos</small></span><input id="showStreetView" type="checkbox" checked></label>
-      <label class="layer-choice"><span class="marker-key google-photo-key"></span><span><strong>Google Maps Photo</strong><small>Separate POI type - load on request</small></span><input id="showGooglePhotos" type="checkbox"></label>
-      <label class="layer-choice"><span class="marker-key google-video-key"></span><span><strong>Google Maps Video</strong><small>Separate POI type - load on request</small></span><input id="showGoogleVideos" type="checkbox"></label>
-      <div class="poi-summary"><span>Loaded <output id="poiLoadedCount">0</output></span><span>Visible <output id="poiVisibleCount">0</output></span><span>Google POI <output id="googlePoiCount">0</output></span></div>
-      <div class="dataset-loader">
-        <button class="panel-action" id="loadWayfarerButton" type="button">Load Wayfarer data</button>
-        <button class="panel-action google-action" id="loadGooglePhotosButton" type="button">Load Google media data</button>
+      <label class="layer-choice"><span class="marker-key all-poi-key"></span><span><strong>Show map points</strong><small>All the layers below</small></span><input id="showPoi" type="checkbox" checked></label>
+      <label class="layer-choice"><span class="marker-key wayspot-key"></span><span><strong>Wayspot Submission</strong><small></small></span><input id="showWayspots" type="checkbox"></label>
+      <label class="layer-choice"><span class="marker-key photo-key"></span><span><strong>Photo Submission</strong><small></small></span><input id="showPhotoSubmissions" type="checkbox"></label>
+      <label class="layer-choice"><span class="marker-key streetview-key"></span><span><strong>Street View 360</strong><small></small></span><input id="showStreetView" type="checkbox" checked></label>
+      <label class="layer-choice"><span class="marker-key google-photo-key"></span><span><strong>Google Maps Photo</strong><small></small></span><input id="showGooglePhotos" type="checkbox"></label>
+      <label class="layer-choice"><span class="marker-key google-video-key"></span><span><strong>Google Maps Video</strong><small></small></span><input id="showGoogleVideos" type="checkbox"></label>
+      <div class="poi-actions">
+        <button class="panel-action" id="fitPoiButton" type="button">Fit visible map points</button>
         <button class="panel-action secondary-action" id="browseGooglePhotosButton" type="button">Browse Google media gallery</button>
-        <div class="data-progress" id="poiLoadProgress" role="status"><span id="poiLoadProgressBar"></span></div>
-        <small id="poiLoadProgressText">Loading Street View 360</small>
       </div>
-      <button class="panel-action" id="fitPoiButton" type="button">Fit visible map points</button>
-      <p class="dataset-state" id="poiDatasetState">Loading Street View 360</p>
     </section>
 
-    <section class="google-photo-sheet" id="googlePhotoSheet" aria-label="Reviewed Google Maps media gallery" hidden>
+    <section class="google-photo-sheet" id="googlePhotoSheet" aria-label="Google Maps media gallery" hidden>
       <button class="sheet-close" id="closeGooglePhotos" type="button" aria-label="Close Google media gallery">x</button>
-      <p class="panel-label">Reviewed Google Maps media</p>
+      <p class="panel-label">Google Maps media</p>
       <div class="google-gallery-heading">
         <div>
-          <h2>Your approved public media.</h2>
-          <p id="googleGallerySummary">Load the reviewed dataset to browse the gallery.</p>
+          <h2>Your public photos, place by place.</h2>
+          <p id="googleGallerySummary" role="status"></p>
         </div>
-        <div class="google-gallery-counts" aria-live="polite">
+        <div class="google-gallery-counts">
           <span><strong id="googleGalleryTotal">0</strong> media</span>
           <span><strong id="googleGalleryMapped">0</strong> mapped</span>
         </div>
       </div>
       <div class="google-gallery-toolbar">
-        <label><span>Search</span><input id="googlePhotoSearch" type="search" placeholder="Place or title"></label>
+        <label><span>Search</span><input id="googlePhotoSearch" type="search" placeholder="Place or address"></label>
         <label><span>Media</span><select id="googleMediaTypeFilter"><option value="all">Photos and videos</option><option value="photo">Photos</option><option value="video">Videos</option></select></label>
         <label><span>Location</span><select id="googlePhotoLocationFilter"><option value="all">All media</option><option value="mapped">Mapped</option><option value="gallery">Gallery only</option></select></label>
       </div>
       <div class="google-photo-grid" id="googlePhotoGrid"></div>
-      <button class="panel-action google-gallery-more" id="googlePhotoLoadMore" type="button" hidden>Show more photos</button>
+      <button class="panel-action google-gallery-more" id="googlePhotoLoadMore" type="button" hidden></button>
+      <div class="google-gallery-viewer" id="googleGalleryViewer"></div>
     </section>
 
     <section class="selection-sheet" id="selectionSheet" aria-live="polite" hidden>
       <button class="sheet-close" id="closeSelection" type="button" aria-label="Close cell details">x</button>
       <p class="panel-label">Selected point</p>
-      <div class="coordinate" id="selectedCoordinate">41.90280, 12.49640</div>
+      <div class="coordinate" id="selectedCoordinate"></div>
       <div class="cell-readout">
-        <div><span class="line-key l17-key"></span><span><small>L17 cell</small><strong id="selectedL17">F1 - L17</strong><code id="tokenL17">token</code></span></div>
-        <div><span class="line-key l14-key"></span><span><small>L14 parent</small><strong id="selectedL14">F1 - L14</strong><code id="tokenL14">token</code></span></div>
+        <div><span class="line-key l17-key"></span><span><small>L17 cell</small><strong id="selectedL17"></strong><span id="sizeL17"></span><code id="tokenL17"></code><span class="cell-inside" id="insideL17"></span></span></div>
+        <div><span class="line-key l14-key"></span><span><small>L14 parent</small><strong id="selectedL14"></strong><span id="sizeL14"></span><code id="tokenL14"></code><span class="cell-inside" id="insideL14"></span></span></div>
       </div>
       <button class="copy-button" id="copyView" type="button">Copy map link</button>
     </section>
@@ -128,18 +123,14 @@
 
     <section class="info-sheet" id="infoSheet" hidden>
       <button class="sheet-close" id="closeInfo" type="button" aria-label="Close information">x</button>
-      <p class="panel-label">About this layer</p>
-      <h2>S2 geometry with contribution and panorama layers.</h2>
-      <p>The boundaries are calculated locally from the S2 quadratic cube projection. The map loads static exports without requesting private Wayfarer or Google account services from the browser.</p>
-      <p>Wayspot nominations use the primary and support photos. Accepted photo contributions use only Your Image Submission. Images flagged during privacy review are excluded from the published dataset.</p>
-      <p>Street View 360 points are account-owned public panoramas. Their thumbnails and public Google Maps links come from a local Street View Publish API export.</p>
-      <p>Reviewed Google Maps photos and videos load only on request. Each media item keeps its public Google Place ID. Verified place pins appear on the map, while unresolved places remain available in the gallery without invented coordinates.</p>
-      <p>Only Street View 360 loads at startup. The larger Wayfarer and Google media datasets are downloaded only when you request them.</p>
-      <p>L17 is drawn from zoom 16 and L14 from zoom 12 to keep mobile interaction fast.</p>
+      <p class="panel-label">About this map</p>
+      <h2>One rule, repeated: cut the square in four.</h2>
+      <p>S2 projects the Earth on the six faces of a cube and cuts each face in four, then every piece in four again, up to thirty times. Level 14 is the fourteenth cut. Level 17 comes three cuts later, so one amber cell holds 64 green ones.</p>
+      <p>The cells are computed in your browser with the quadratic projection of the S2 library. They are not all equal: select a point to read the size of its cells on the ground.</p>
+      <p>The points are the author's: places and photos accepted on Wayfarer, 360 panoramas on Street View, photos and videos on Google Maps. Only the panoramas load at startup. Google's pictures open in Google's own viewer. Photos and videos stand on the pin of their place, not where they were taken, and stay in the gallery when that place has no verified pin.</p>
+      <p>L14 is drawn from zoom 12 and L17 from zoom 16.</p>
       <div class="source-links"><a href="https://s2geometry.io/" target="_blank" rel="noopener">S2 Geometry</a><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue</a></div>
     </section>
-
-    <div class="loading-indicator" id="loadingIndicator" role="status"><span></span>Calculating visible cells</div>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>

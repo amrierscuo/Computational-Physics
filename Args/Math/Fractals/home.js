@@ -160,34 +160,39 @@
       ctx.stroke();
     });
 
-    const grid = [
-      [[-0.08, 0.11], [0.34, 0.05], [0.75, 0.12], [1.08, 0.26]],
-      [[-0.08, 0.58], [0.31, 0.54], [0.7, 0.59], [1.08, 0.74]],
-      [[0.2, -0.08], [0.16, 0.27], [0.14, 0.65], [0.18, 1.08]],
-      [[0.62, -0.08], [0.58, 0.29], [0.57, 0.68], [0.61, 1.08]],
-      [[0.83, -0.08], [0.79, 0.33], [0.79, 0.76], [0.83, 1.08]]
-    ];
-    ctx.strokeStyle = "rgba(69, 240, 139, 0.88)";
-    ctx.lineWidth = Math.max(1.2, dpr * 1.2);
-    grid.forEach((line) => {
+    // The streets are a drawing, the cells are the real ones of the centre of Rome, where the map opens
+    const { Cell, gridLines } = window.S2Grid;
+    const place = { lat: 41.9028, lng: 12.4964 };
+    const [cell, small] = [14, 17].map((level) => Cell.fromLatLng(place, level));
+    const middle = cell.center();
+    const stretch = Math.cos(middle.lat * Math.PI / 180);
+    const tall = cell.corners().map((corner) => corner.lat);
+    const scale = height * 0.9 / (Math.max(...tall) - Math.min(...tall));
+    const toCanvas = ({ lat, lng }) => [width * 0.5 + (lng - middle.lng) * stretch * scale, height * 0.5 - (lat - middle.lat) * scale];
+    const view = [-0.6, -0.3, 0, 0.3, 0.6].flatMap((x) => [-0.6, 0, 0.6].map((y) => (
+      { lat: middle.lat + y * height / scale, lng: middle.lng + x * width / scale / stretch }
+    )));
+    const trace = (points) => points.forEach((point, index) => (index ? ctx.lineTo(...toCanvas(point)) : ctx.moveTo(...toCanvas(point))));
+    const drawLines = (lines, color, weight) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = weight;
       ctx.beginPath();
-      line.forEach((point, index) => {
-        const x = point[0] * width;
-        const y = point[1] * height;
-        if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
+      lines.forEach(trace);
       ctx.stroke();
-    });
+    };
+    ctx.fillStyle = "rgba(69, 240, 139, 0.24)";
+    ctx.beginPath();
+    trace(small.corners());
+    ctx.fill();
+    drawLines(gridLines(view, 17, 8), "rgba(69, 240, 139, 0.58)", Math.max(1.2, dpr * 1.2));
+    drawLines(gridLines(view, 14), "rgba(255, 209, 102, 0.92)", Math.max(2.4, dpr * 2.2));
 
-    ctx.strokeStyle = "rgba(255, 209, 102, 0.92)";
-    ctx.lineWidth = Math.max(2.4, dpr * 2.2);
-    ctx.strokeRect(width * 0.15, height * 0.06, width * 0.65, height * 0.63);
     ctx.fillStyle = "#2979ff";
     ctx.beginPath();
-    ctx.arc(width * 0.53, height * 0.49, Math.max(7, width * 0.012), 0, Math.PI * 2);
+    ctx.arc(...toCanvas(small.center()), Math.max(5, width * 0.007), 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = "#88bfff";
-    ctx.lineWidth = Math.max(3, dpr * 2);
+    ctx.lineWidth = Math.max(2, dpr * 1.6);
     ctx.stroke();
   }
 

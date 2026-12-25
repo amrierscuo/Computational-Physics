@@ -3,16 +3,50 @@
 
   const DEFAULT_VIEW = { lat: 41.9028, lng: 12.4964, zoom: 17 };
   const DISPLAY_LEVELS = {
-    14: { minZoom: 12, limit: 650, color: "#ffd166", pane: "s2L14Pane", weight: 2.8 },
-    17: { minZoom: 16, limit: 1300, color: "#45f08b", pane: "s2L17Pane", weight: 1.45 }
+    14: { minZoom: 12, color: "#ffd166", pane: "s2L14Pane", weight: 2.8, edge: true },
+    17: { minZoom: 16, color: "#45f08b", pane: "s2L17Pane", weight: 1.45, edge: false }
   };
+  // From this zoom every position has its own mark. Farther away the points of one S2 cell share a mark: the level of
+  // the cell is the zoom itself, which makes cells of about 80 pixels at any distance
+  const PLACE_ZOOM = 15;
+  const POINT_TYPES = {
+    "Wayspot Submission": {
+      kind: "wayspot", color: "#56f0a3", dataset: "wayfarer", control: "showWayspots",
+      name: ["wayspot", "wayspots"], about: "Your accepted places"
+    },
+    "Photo Submission": {
+      kind: "photo", color: "#ff8066", dataset: "wayfarer", control: "showPhotoSubmissions",
+      name: ["photo submission", "photo submissions"], about: "Your accepted photos of a place"
+    },
+    "Street View 360": {
+      kind: "streetview", color: "#1a73e8", dataset: "streetView", control: "showStreetView",
+      name: ["panorama", "panoramas"], about: "Your public spherical photos"
+    },
+    "Google Maps Photo": {
+      kind: "google", color: "#ffd35c", dataset: "googleMedia", control: "showGooglePhotos",
+      name: ["photo", "photos"], about: "Your public photos"
+    },
+    "Google Maps Video": {
+      kind: "google-video", color: "#ff668f", dataset: "googleMedia", control: "showGoogleVideos",
+      name: ["video", "videos"], about: "Your public videos"
+    }
+  };
+  const DATASETS = {
+    wayfarer: { url: "data/wayfarer-poi.json", keep: () => true },
+    streetView: { url: "data/streetview-360.json", keep: (record) => record.publishStatus === "PUBLISHED" },
+    googleMedia: { url: "data/google-photos.json", keep: (record) => record.reviewStatus === "keep" && record.photoId }
+  };
+  const GALLERY_PAGE = 48;
+  const MAX_LATITUDE = L.Projection.SphericalMercator.MAX_LATITUDE;
+  // Grid and points are ready for a third of a window beyond every side, to be there while the map is dragged
+  const MARGIN = 0.35;
+
   const viewParams = new URLSearchParams(window.location.search);
-  const storedView = readStoredView();
-  const start = {
-    lat: boundedNumber(viewParams.get("lat"), -85, 85, storedView.lat ?? DEFAULT_VIEW.lat),
-    lng: boundedNumber(viewParams.get("lng"), -180, 180, storedView.lng ?? DEFAULT_VIEW.lng),
-    zoom: boundedNumber(viewParams.get("z"), 3, 20, storedView.zoom ?? DEFAULT_VIEW.zoom)
-  };
+  const controls = collectControls();
+  const start = readView(
+    { lat: viewParams.get("lat"), lng: viewParams.get("lng"), zoom: viewParams.get("z") },
+    readView(readStoredView(), DEFAULT_VIEW)
+  );
 
   const map = L.map("map", {
     zoomControl: false,
@@ -23,20 +57,11 @@
     worldCopyJump: true
   }).setView([start.lat, start.lng], start.zoom);
 
-  map.createPane("s2L14Pane");
-  map.createPane("s2L17Pane");
-  map.createPane("s2SelectionPane");
-  map.createPane("poiPane");
-  map.getPane("s2L14Pane").style.zIndex = "440";
-  map.getPane("s2L17Pane").style.zIndex = "450";
-  map.getPane("s2SelectionPane").style.zIndex = "460";
-  map.getPane("poiPane").style.zIndex = "470";
+  // Level 14 lies above level 17: its borders are borders of level 17 too, and there they would disappear
+  ["s2L17Pane", "s2L14Pane", "s2SelectionPane", "poiPane"].forEach((name, index) => {
+    map.createPane(name).style.zIndex = String(440 + index * 10);
+  });
 
-  const renderers = {
-    14: L.canvas({ pane: "s2L14Pane", padding: 0.35 }),
-    17: L.canvas({ pane: "s2L17Pane", padding: 0.35 }),
-    selection: L.canvas({ pane: "s2SelectionPane", padding: 0.35 })
-  };
   const basemaps = {
     street: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 20,
@@ -49,116 +74,57 @@
       attribution: "Tiles &copy; Esri, Vantor, Earthstar Geographics, and the GIS User Community"
     })
   };
-  const gridLayers = { 14: L.layerGroup(), 17: L.layerGroup() };
+  const gridLayers = { 14: gridLayer(14), 17: gridLayer(17) };
+  const selectionRenderer = L.canvas({ pane: "s2SelectionPane", padding: MARGIN });
   const selectionLayer = L.layerGroup().addTo(map);
   const locationLayer = L.layerGroup().addTo(map);
   const poiLayer = L.layerGroup().addTo(map);
-  const controls = collectControls();
   const state = {
     basemap: readStoredBasemap(),
     show: { 14: true, 17: true },
-    opacity: Number(controls.gridOpacity.value) / 100,
     renderFrame: 0,
     selected: null,
     cellStatus: "",
+    notice: "",
+    noticeTimer: 0,
+    dragged: false,
+    popupWhole: false,
     poi: {
-      records: [],
-      loaded: false,
-      error: null,
-      visibleCount: 0,
       show: true,
-      types: {
-        "Wayspot Submission": false,
-        "Photo Submission": false,
-        "Street View 360": true,
-        "Google Maps Photo": false,
-        "Google Maps Video": false
-      },
-      datasets: {
-        wayfarer: { status: "idle", records: [], summary: "Wayfarer data available on demand" },
-        streetView: { status: "idle", records: [], summary: "Loading Street View 360" },
-        googlePhotos: { status: "idle", records: [], allRecords: [], summary: "Google media gallery available on demand" }
-      },
-      googleGallery: {
-        visibleLimit: 48,
-        search: "",
-        mediaType: "all",
-        locationFilter: "all"
-      }
-    }
+      types: Object.fromEntries(Object.keys(POINT_TYPES).map((type) => [type, type === "Street View 360"])),
+      datasets: Object.fromEntries(Object.keys(DATASETS).map((name) => [name, { status: "idle", records: [], allRecords: [] }])),
+      markers: new Map()
+    },
+    gallery: { limit: GALLERY_PAGE, search: "", mediaType: "all", location: "all", previews: null, opener: null }
   };
 
   basemaps[state.basemap].addTo(map);
-  gridLayers[14].addTo(map);
-  gridLayers[17].addTo(map);
   L.control.scale({ imperial: false, position: "bottomleft", maxWidth: 120 }).addTo(map);
   markBasemapChoice();
+  setGridOpacity();
   bindControls();
   bindMapEvents();
   selectPoint(map.getCenter(), false);
   scheduleRender();
-  loadDefaultPoiDataset();
+  loadDataset("streetView");
 
   function collectControls() {
+    const ids = [
+      "basemapButton", "cellsButton", "poiButton", "locateButton", "homeButton", "zoomInButton", "zoomOutButton",
+      "basemapPanel", "cellsPanel", "poiPanel", "showL14", "showL17", "gridOpacity", "opacityValue",
+      "showPoi", "showWayspots", "showPhotoSubmissions", "showStreetView", "showGooglePhotos", "showGoogleVideos",
+      "browseGooglePhotosButton", "fitPoiButton",
+      "googlePhotoSheet", "closeGooglePhotos", "googleGallerySummary", "googleGalleryTotal", "googleGalleryMapped",
+      "googlePhotoSearch", "googleMediaTypeFilter", "googlePhotoLocationFilter", "googleGalleryViewer",
+      "googlePhotoGrid", "googlePhotoLoadMore",
+      "selectionSheet", "closeSelection", "selectedCoordinate", "selectedL17", "selectedL14", "sizeL17", "sizeL14",
+      "tokenL17", "tokenL14", "insideL17", "insideL14", "copyView",
+      "mapStatus", "l14Count", "l17Count", "poiCount", "infoButton", "infoSheet", "closeInfo"
+    ];
     return {
-      basemapButton: document.getElementById("basemapButton"),
-      cellsButton: document.getElementById("cellsButton"),
-      poiButton: document.getElementById("poiButton"),
-      locateButton: document.getElementById("locateButton"),
-      homeButton: document.getElementById("homeButton"),
-      zoomInButton: document.getElementById("zoomInButton"),
-      zoomOutButton: document.getElementById("zoomOutButton"),
-      basemapPanel: document.getElementById("basemapPanel"),
-      cellsPanel: document.getElementById("cellsPanel"),
-      poiPanel: document.getElementById("poiPanel"),
-      showL14: document.getElementById("showL14"),
-      showL17: document.getElementById("showL17"),
-      gridOpacity: document.getElementById("gridOpacity"),
-      opacityValue: document.getElementById("opacityValue"),
-      showPoi: document.getElementById("showPoi"),
-      showWayspots: document.getElementById("showWayspots"),
-      showPhotoSubmissions: document.getElementById("showPhotoSubmissions"),
-      showStreetView: document.getElementById("showStreetView"),
-      showGooglePhotos: document.getElementById("showGooglePhotos"),
-      showGoogleVideos: document.getElementById("showGoogleVideos"),
-      loadWayfarerButton: document.getElementById("loadWayfarerButton"),
-      loadGooglePhotosButton: document.getElementById("loadGooglePhotosButton"),
-      browseGooglePhotosButton: document.getElementById("browseGooglePhotosButton"),
-      poiLoadProgress: document.getElementById("poiLoadProgress"),
-      poiLoadProgressBar: document.getElementById("poiLoadProgressBar"),
-      poiLoadProgressText: document.getElementById("poiLoadProgressText"),
-      fitPoiButton: document.getElementById("fitPoiButton"),
-      poiLoadedCount: document.getElementById("poiLoadedCount"),
-      poiVisibleCount: document.getElementById("poiVisibleCount"),
-      googlePoiCount: document.getElementById("googlePoiCount"),
-      poiDatasetState: document.getElementById("poiDatasetState"),
-      googlePhotoSheet: document.getElementById("googlePhotoSheet"),
-      closeGooglePhotos: document.getElementById("closeGooglePhotos"),
-      googleGallerySummary: document.getElementById("googleGallerySummary"),
-      googleGalleryTotal: document.getElementById("googleGalleryTotal"),
-      googleGalleryMapped: document.getElementById("googleGalleryMapped"),
-      googlePhotoSearch: document.getElementById("googlePhotoSearch"),
-      googleMediaTypeFilter: document.getElementById("googleMediaTypeFilter"),
-      googlePhotoLocationFilter: document.getElementById("googlePhotoLocationFilter"),
-      googlePhotoGrid: document.getElementById("googlePhotoGrid"),
-      googlePhotoLoadMore: document.getElementById("googlePhotoLoadMore"),
-      selectionSheet: document.getElementById("selectionSheet"),
-      closeSelection: document.getElementById("closeSelection"),
-      selectedCoordinate: document.getElementById("selectedCoordinate"),
-      selectedL17: document.getElementById("selectedL17"),
-      selectedL14: document.getElementById("selectedL14"),
-      tokenL17: document.getElementById("tokenL17"),
-      tokenL14: document.getElementById("tokenL14"),
-      copyView: document.getElementById("copyView"),
-      mapStatus: document.getElementById("mapStatus"),
-      l14Count: document.getElementById("l14Count"),
-      l17Count: document.getElementById("l17Count"),
-      poiCount: document.getElementById("poiCount"),
-      infoButton: document.getElementById("infoButton"),
-      infoSheet: document.getElementById("infoSheet"),
-      closeInfo: document.getElementById("closeInfo"),
-      loadingIndicator: document.getElementById("loadingIndicator"),
+      ...Object.fromEntries(ids.map((id) => [id, document.getElementById(id)])),
       intro: document.querySelector(".map-intro"),
+      toolRail: document.querySelector(".tool-rail"),
       basemapChoices: Array.from(document.querySelectorAll("[data-basemap]"))
     };
   }
@@ -170,94 +136,46 @@
     controls.basemapChoices.forEach((button) => {
       button.addEventListener("click", () => setBasemap(button.dataset.basemap));
     });
-    controls.showL14.addEventListener("change", () => setLayerVisibility(14, controls.showL14.checked));
-    controls.showL17.addEventListener("change", () => setLayerVisibility(17, controls.showL17.checked));
-    controls.gridOpacity.addEventListener("input", () => {
-      state.opacity = Number(controls.gridOpacity.value) / 100;
-      controls.opacityValue.value = `${controls.gridOpacity.value}%`;
-      scheduleRender();
+    [14, 17].forEach((level) => {
+      const box = controls[`showL${level}`];
+      box.addEventListener("change", () => {
+        state.show[level] = box.checked;
+        scheduleRender();
+      });
     });
+    controls.gridOpacity.addEventListener("input", setGridOpacity);
     controls.showPoi.addEventListener("change", () => {
       state.poi.show = controls.showPoi.checked;
-      renderPoiLayer();
+      renderPoints();
     });
-    controls.showWayspots.addEventListener("change", async () => {
-      state.poi.types["Wayspot Submission"] = controls.showWayspots.checked;
-      if (controls.showWayspots.checked && state.poi.datasets.wayfarer.status !== "loaded") {
-        await loadWayfarerDataset();
-        return;
-      }
-      renderPoiLayer();
+    Object.entries(POINT_TYPES).forEach(([type, { control, dataset }]) => {
+      controls[control].addEventListener("change", () => {
+        state.poi.types[type] = controls[control].checked;
+        if (controls[control].checked) loadDataset(dataset);
+        renderPoints();
+      });
     });
-    controls.showPhotoSubmissions.addEventListener("change", async () => {
-      state.poi.types["Photo Submission"] = controls.showPhotoSubmissions.checked;
-      if (controls.showPhotoSubmissions.checked && state.poi.datasets.wayfarer.status !== "loaded") {
-        await loadWayfarerDataset();
-        return;
-      }
-      renderPoiLayer();
-    });
-    controls.showStreetView.addEventListener("change", () => {
-      state.poi.types["Street View 360"] = controls.showStreetView.checked;
-      renderPoiLayer();
-    });
-    controls.showGooglePhotos.addEventListener("change", async () => {
-      state.poi.types["Google Maps Photo"] = controls.showGooglePhotos.checked;
-      if (controls.showGooglePhotos.checked && state.poi.datasets.googlePhotos.status !== "loaded") {
-        await loadGooglePhotosDataset();
-        return;
-      }
-      renderPoiLayer();
-    });
-    controls.showGoogleVideos.addEventListener("change", async () => {
-      state.poi.types["Google Maps Video"] = controls.showGoogleVideos.checked;
-      if (controls.showGoogleVideos.checked && state.poi.datasets.googlePhotos.status !== "loaded") {
-        await loadGooglePhotosDataset();
-        return;
-      }
-      renderPoiLayer();
-    });
-    controls.loadWayfarerButton.addEventListener("click", async () => {
-      controls.showWayspots.checked = true;
-      controls.showPhotoSubmissions.checked = true;
-      state.poi.types["Wayspot Submission"] = true;
-      state.poi.types["Photo Submission"] = true;
-      await loadWayfarerDataset();
-    });
-    controls.loadGooglePhotosButton.addEventListener("click", async () => {
-      controls.showGooglePhotos.checked = true;
-      state.poi.types["Google Maps Photo"] = true;
-      await loadGooglePhotosDataset();
-    });
-    controls.browseGooglePhotosButton.addEventListener("click", async () => {
-      if (state.poi.datasets.googlePhotos.status !== "loaded") await loadGooglePhotosDataset();
-      if (state.poi.datasets.googlePhotos.status === "loaded") openGooglePhotoGallery();
-    });
-    controls.closeGooglePhotos.addEventListener("click", () => {
-      controls.googlePhotoSheet.hidden = true;
-    });
+    controls.browseGooglePhotosButton.addEventListener("click", openGallery);
+    controls.closeGooglePhotos.addEventListener("click", closeGallery);
     controls.googlePhotoSearch.addEventListener("input", () => {
-      state.poi.googleGallery.search = controls.googlePhotoSearch.value.trim().toLocaleLowerCase();
-      state.poi.googleGallery.visibleLimit = 48;
-      renderGooglePhotoGallery();
+      state.gallery.search = controls.googlePhotoSearch.value.trim().toLocaleLowerCase();
+      renderGallery(true);
     });
     controls.googleMediaTypeFilter.addEventListener("change", () => {
-      state.poi.googleGallery.mediaType = controls.googleMediaTypeFilter.value;
-      state.poi.googleGallery.visibleLimit = 48;
-      renderGooglePhotoGallery();
+      state.gallery.mediaType = controls.googleMediaTypeFilter.value;
+      renderGallery(true);
     });
     controls.googlePhotoLocationFilter.addEventListener("change", () => {
-      state.poi.googleGallery.locationFilter = controls.googlePhotoLocationFilter.value;
-      state.poi.googleGallery.visibleLimit = 48;
-      renderGooglePhotoGallery();
+      state.gallery.location = controls.googlePhotoLocationFilter.value;
+      renderGallery(true);
     });
     controls.googlePhotoLoadMore.addEventListener("click", () => {
-      state.poi.googleGallery.visibleLimit += 48;
-      renderGooglePhotoGallery();
+      state.gallery.limit += GALLERY_PAGE;
+      renderGallery();
     });
-    controls.fitPoiButton.addEventListener("click", fitVisiblePoi);
+    controls.fitPoiButton.addEventListener("click", fitVisiblePoints);
     controls.locateButton.addEventListener("click", () => {
-      controls.mapStatus.textContent = "Requesting your location";
+      notify("Requesting your location", 60000);
       map.locate({ setView: true, maxZoom: 18, enableHighAccuracy: true });
     });
     controls.homeButton.addEventListener("click", () => map.setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom));
@@ -270,11 +188,20 @@
     controls.copyView.addEventListener("click", copyViewLink);
     controls.infoButton.addEventListener("click", () => {
       closePanels();
-      controls.googlePhotoSheet.hidden = true;
+      closeGallery();
       controls.infoSheet.hidden = false;
     });
     controls.closeInfo.addEventListener("click", () => {
       controls.infoSheet.hidden = true;
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || (event.target === controls.googlePhotoSearch && event.target.value)) return;
+      if (controls.googlePhotoSheet.classList.contains("has-viewer")) showInGallery(null);
+      else if (!controls.googlePhotoSheet.hidden) closeGallery();
+      else {
+        closePanels();
+        controls.infoSheet.hidden = true;
+      }
     });
     window.setTimeout(dismissIntro, 4200);
   }
@@ -282,14 +209,32 @@
   function bindMapEvents() {
     map.on("click", (event) => {
       dismissIntro();
-      closePanels();
+      closeGallery();
       selectPoint(event.latlng, true);
     });
-    map.on("dragstart zoomstart", dismissIntro);
-    map.on("moveend zoomend resize", (event) => {
+    map.on("dragstart zoomstart popupopen", dismissIntro);
+    map.on("popupopen", ({ popup }) => {
+      selectPoint(popup.getLatLng(), false);
+      closePanels();
+      makeRoom();
+      showWholePopup();
+    });
+    // A pop-up stays whole when the scale or the window change, unless it was dragged out of the way
+    map.on("dragstart", () => {
+      state.dragged = true;
+    });
+    map.on("moveend", () => {
+      if (state.dragged) state.popupWhole = popupShift().every((distance) => Math.abs(distance) < 1);
+      state.dragged = false;
+    });
+    map.on("resize zoomend", () => {
+      if (!state.popupWhole || !openPopup()) return;
+      if (controls.infoSheet.hidden) makeRoom();
+      showWholePopup();
+    });
+    map.on("moveend resize", () => {
       persistView();
       scheduleRender();
-      if (event.type === "zoomend" && state.poi.loaded) renderPoiLayer();
     });
     map.on("locationfound", (event) => {
       locationLayer.clearLayers();
@@ -304,55 +249,49 @@
         icon: L.divIcon({ className: "", html: '<span class="location-marker"></span>', iconSize: [22, 22], iconAnchor: [11, 11] })
       }).addTo(locationLayer);
       selectPoint(event.latlng, true);
-      controls.mapStatus.textContent = `Position found within ${Math.round(event.accuracy)} m`;
+      notify(`Position found within ${Math.round(event.accuracy)} m`);
     });
-    map.on("locationerror", () => {
-      controls.mapStatus.textContent = "Location unavailable - choose a point on the map";
-    });
+    map.on("locationerror", () => notify("Location unavailable - choose a point on the map"));
     Object.values(basemaps).forEach((layer) => {
-      layer.on("tileerror", () => {
-        controls.mapStatus.textContent = "A map tile could not load - cell geometry is still available";
-      });
+      layer.on("tileerror", () => notify("A map tile could not load - cell geometry is still available"));
     });
   }
 
   function togglePanel(name) {
-    const showBasemap = name === "basemap" && controls.basemapPanel.hidden;
-    const showCells = name === "cells" && controls.cellsPanel.hidden;
-    const showPoi = name === "poi" && controls.poiPanel.hidden;
-    controls.basemapPanel.hidden = !showBasemap;
-    controls.cellsPanel.hidden = !showCells;
-    controls.poiPanel.hidden = !showPoi;
-    controls.basemapButton.setAttribute("aria-expanded", String(showBasemap));
-    controls.cellsButton.setAttribute("aria-expanded", String(showCells));
-    controls.poiButton.setAttribute("aria-expanded", String(showPoi));
+    const panel = controls[`${name}Panel`];
+    const open = panel.hidden;
+    closePanels();
+    closeGallery();
+    makeRoom();
+    panel.hidden = !open;
+    controls[`${name}Button`].setAttribute("aria-expanded", String(open));
+  }
+
+  // For a panel or a pop-up. The sheet with the cells stays open beside them only in a wide window
+  function makeRoom() {
     controls.infoSheet.hidden = true;
-    controls.googlePhotoSheet.hidden = true;
+    if (map.getSize().x < 1000) controls.selectionSheet.hidden = true;
   }
 
   function closePanels() {
-    controls.basemapPanel.hidden = true;
-    controls.cellsPanel.hidden = true;
-    controls.poiPanel.hidden = true;
-    controls.basemapButton.setAttribute("aria-expanded", "false");
-    controls.cellsButton.setAttribute("aria-expanded", "false");
-    controls.poiButton.setAttribute("aria-expanded", "false");
+    ["basemap", "cells", "poi"].forEach((name) => {
+      controls[`${name}Panel`].hidden = true;
+      controls[`${name}Button`].setAttribute("aria-expanded", "false");
+    });
   }
 
   function setBasemap(name) {
-    if (!basemaps[name] || name === state.basemap) {
-      closePanels();
-      return;
+    if (basemaps[name] && name !== state.basemap) {
+      map.removeLayer(basemaps[state.basemap]);
+      state.basemap = name;
+      basemaps[name].addTo(map);
+      try {
+        localStorage.setItem("s2-map-basemap", name);
+      } catch {
+        // The selected map still works when storage is disabled.
+      }
+      markBasemapChoice();
     }
-    map.removeLayer(basemaps[state.basemap]);
-    state.basemap = name;
-    basemaps[name].addTo(map);
-    try {
-      localStorage.setItem("s2-map-basemap", name);
-    } catch {
-      // The selected map still works when storage is disabled.
-    }
-    markBasemapChoice();
     closePanels();
   }
 
@@ -364,81 +303,69 @@
     });
   }
 
-  function setLayerVisibility(level, visible) {
-    state.show[level] = visible;
-    if (visible) {
-      gridLayers[level].addTo(map);
-    } else {
-      gridLayers[level].clearLayers();
-      map.removeLayer(gridLayers[level]);
-      controls[`l${level}Count`].textContent = "0";
-    }
-    scheduleRender();
+  // The amber lines have a thin dark edge, to be seen on light streets too
+  function gridLayer(level) {
+    const { pane, color, weight, edge } = DISPLAY_LEVELS[level];
+    const style = { pane, renderer: L.canvas({ pane, padding: MARGIN }), smoothFactor: 0, interactive: false };
+    const layers = [L.polyline([], { ...style, color, weight, share: 1 })];
+    if (edge) layers.unshift(L.polyline([], { ...style, color: "#07100f", weight: weight * 2, share: 0.4 }));
+    return layers.map((layer) => layer.addTo(map));
+  }
+
+  function setGridOpacity() {
+    const opacity = Number(controls.gridOpacity.value) / 100;
+    controls.opacityValue.value = `${controls.gridOpacity.value}%`;
+    Object.values(gridLayers).flat().forEach((layer) => layer.setStyle({ opacity: opacity * layer.options.share }));
   }
 
   function scheduleRender() {
     window.cancelAnimationFrame(state.renderFrame);
-    controls.loadingIndicator.classList.add("is-visible");
     state.renderFrame = window.requestAnimationFrame(() => {
-      window.setTimeout(renderVisibleCells, 0);
+      renderGrid();
+      renderPoints();
     });
   }
 
-  function renderVisibleCells() {
+  function renderGrid() {
     const zoom = map.getZoom();
+    const size = map.getSize();
     const counts = { 14: 0, 17: 0 };
+    const drawn = (level) => state.show[level] && zoom >= DISPLAY_LEVELS[level].minZoom;
 
     [14, 17].forEach((level) => {
-      const config = DISPLAY_LEVELS[level];
-      gridLayers[level].clearLayers();
-      if (!state.show[level] || zoom < config.minZoom) return;
-
-      const cells = collectVisibleCells(level, config.limit);
-      cells.forEach((cell) => {
-        const boundary = unwrapPoints(cell.boundary(level === 14 ? 8 : 4), map.getCenter().lng);
-        L.polyline([...boundary, boundary[0]], {
-          pane: config.pane,
-          renderer: renderers[level],
-          color: config.color,
-          opacity: state.opacity,
-          weight: config.weight,
-          lineCap: "round",
-          lineJoin: "round",
-          interactive: false
-        }).addTo(gridLayers[level]);
-      });
-      counts[level] = cells.length;
+      if (!drawn(level)) {
+        gridLayers[level].forEach((layer) => layer.setLatLngs([]));
+        return;
+      }
+      // Every eighth line of level 17 is a border of level 14 and is drawn there
+      const lines = S2Grid.gridLines(windowPoints(MARGIN), level, level === 17 && drawn(14) ? 8 : 0)
+        .map((line) => unwrapPoints(line, map.getCenter().lng));
+      gridLayers[level].forEach((layer) => layer.setLatLngs(lines));
+      counts[level] = S2Grid.countCells(windowPoints(0), level, (position) => (
+        map.latLngToContainerPoint(unwrapPoints([position], map.getCenter().lng)[0])
+      ), size.x, size.y);
     });
 
     controls.l14Count.textContent = String(counts[14]);
     controls.l17Count.textContent = String(counts[17]);
     state.cellStatus = statusMessage(zoom, counts);
     updateMapStatus();
-    controls.loadingIndicator.classList.remove("is-visible");
   }
 
-  function collectVisibleCells(level, limit) {
-    const paddedBounds = map.getBounds().pad(0.15);
-    const seed = S2Grid.Cell.fromLatLng(map.getCenter(), level);
-    const queue = [seed];
-    let cursor = 0;
-    const seen = new Set();
-    const cells = [];
-
-    while (cursor < queue.length && cells.length < limit) {
-      const cell = queue[cursor];
-      cursor += 1;
-      const key = cell.key();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const corners = unwrapPoints(cell.corners(), map.getCenter().lng);
-      if (!paddedBounds.intersects(L.latLngBounds(corners))) continue;
-      cells.push(cell);
-      cell.neighbors().forEach((neighbor) => {
-        if (!seen.has(neighbor.key())) queue.push(neighbor);
-      });
+  // Positions spread over the window, with a margin on every side: they tell which part of the grid is in view
+  function windowPoints(margin) {
+    const bounds = map.getBounds().pad(margin);
+    const steps = 8;
+    const points = [];
+    for (let row = 0; row <= steps; row += 1) {
+      for (let column = 0; column <= steps; column += 1) {
+        points.push({
+          lat: Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, bounds.getSouth() + (bounds.getNorth() - bounds.getSouth()) * row / steps)),
+          lng: bounds.getWest() + (bounds.getEast() - bounds.getWest()) * column / steps
+        });
+      }
     }
-    return cells;
+    return points;
   }
 
   function statusMessage(zoom, counts) {
@@ -448,180 +375,59 @@
     return `${counts[14]} L14 and ${counts[17]} L17 cells in view`;
   }
 
-  async function loadDefaultPoiDataset() {
-    controls.fitPoiButton.disabled = true;
-    const dataset = state.poi.datasets.streetView;
+  async function loadDataset(name) {
+    const dataset = state.poi.datasets[name];
+    if (dataset.status === "loading" || dataset.status === "loaded") return dataset.ready;
     dataset.status = "loading";
-    setPoiLoadProgress("Loading Street View 360", 0, true);
-    try {
-      const payload = await loadJsonDataset("data/streetview-360.json", (received, total) => {
-        setPoiLoadProgress("Loading Street View 360", progressPercent(received, total), true);
-      });
-      dataset.records = payload.records.filter((record) => (
-        record.panoramaType === "Street View 360"
-        && record.publishStatus === "PUBLISHED"
-        && hasValidCoordinates(record)
-      )).map((record) => ({ ...record, submissionType: "Street View 360" }));
-      dataset.summary = `${dataset.records.length} public panoramas${payload.nonPublishedCount ? ` - ${payload.nonPublishedCount} non-published hidden` : ""}`;
+    dataset.ready = readDataset(name).then((records) => {
+      dataset.allRecords = records;
+      dataset.records = records.filter((record) => record.position);
       dataset.status = "loaded";
-      setPoiLoadProgress("Street View 360 ready", 100, false);
-    } catch {
-      dataset.records = [];
-      dataset.summary = "Street View 360 dataset unavailable";
+    }).catch(() => {
       dataset.status = "error";
-      setPoiLoadProgress("Street View 360 could not load", 0, false);
-    }
-    rebuildPoiRecords();
-  }
-
-  async function loadWayfarerDataset() {
-    const dataset = state.poi.datasets.wayfarer;
-    if (dataset.status === "loaded") {
-      rebuildPoiRecords();
-      return;
-    }
-    if (dataset.status === "loading") return;
-
-    dataset.status = "loading";
-    controls.loadWayfarerButton.disabled = true;
-    controls.loadWayfarerButton.textContent = "Loading Wayfarer data";
-    setPoiLoadProgress("Loading Wayfarer data", 0, true);
-    try {
-      const payload = await loadJsonDataset("data/wayfarer-poi.json", (received, total) => {
-        const percent = progressPercent(received, total);
-        controls.loadWayfarerButton.textContent = percent > 0 ? `Loading Wayfarer data ${percent}%` : "Loading Wayfarer data";
-        setPoiLoadProgress("Loading Wayfarer data", percent, true);
+      Object.entries(POINT_TYPES).filter(([, info]) => info.dataset === name).forEach(([type, info]) => {
+        state.poi.types[type] = false;
+        controls[info.control].checked = false;
       });
-      dataset.records = payload.records.filter((record) => (
-        (record.submissionType === "Wayspot Submission" || record.submissionType === "Photo Submission")
-        && hasValidCoordinates(record)
-      ));
-      dataset.summary = payload.publicReady && payload.reviewStatus === "complete"
-        ? `${dataset.records.length} reviewed contributions - ${payload.imageCounts?.excluded || 0} images excluded`
-        : `${dataset.records.length} local contributions`;
-      dataset.status = "loaded";
-      controls.loadWayfarerButton.textContent = "Wayfarer data loaded";
-      setPoiLoadProgress("Wayfarer data ready", 100, false);
-    } catch {
-      dataset.records = [];
-      dataset.summary = "Wayfarer data unavailable - tap to retry";
-      dataset.status = "error";
-      state.poi.types["Wayspot Submission"] = false;
-      state.poi.types["Photo Submission"] = false;
-      controls.showWayspots.checked = false;
-      controls.showPhotoSubmissions.checked = false;
-      controls.loadWayfarerButton.disabled = false;
-      controls.loadWayfarerButton.textContent = "Retry Wayfarer data";
-      setPoiLoadProgress("Wayfarer data could not load", 0, false);
-    }
-    rebuildPoiRecords();
+    }).then(() => {
+      describeLayers();
+      renderPoints();
+    });
+    describeLayers();
+    return dataset.ready;
   }
 
-  async function loadGooglePhotosDataset() {
-    const dataset = state.poi.datasets.googlePhotos;
-    if (dataset.status === "loaded") {
-      rebuildPoiRecords();
-      return;
-    }
-    if (dataset.status === "loading") return;
-
-    dataset.status = "loading";
-    controls.loadGooglePhotosButton.disabled = true;
-    controls.browseGooglePhotosButton.disabled = true;
-    controls.loadGooglePhotosButton.textContent = "Loading Google media data";
-    setPoiLoadProgress("Loading Google media data", 0, true);
-    try {
-      const payload = await loadJsonDataset("data/google-photos.json", (received, total) => {
-        const percent = progressPercent(received, total);
-        controls.loadGooglePhotosButton.textContent = percent > 0 ? `Loading Google media ${percent}%` : "Loading Google media data";
-        setPoiLoadProgress("Loading Google media", percent, true);
-      });
-      dataset.allRecords = payload.records.filter((record) => (
-        (record.submissionType === "Google Maps Photo" || record.submissionType === "Google Maps Video")
-        && record.reviewStatus === "keep"
-        && record.photoId
-        && record.thumbnailUrl
-      ));
-      dataset.records = dataset.allRecords.filter(hasValidCoordinates);
-      const photoCount = dataset.allRecords.filter((record) => record.submissionType === "Google Maps Photo").length;
-      const videoCount = dataset.allRecords.length - photoCount;
-      dataset.summary = `${photoCount} Google photos and ${videoCount} videos - ${dataset.records.length} mapped, ${dataset.allRecords.length - dataset.records.length} gallery only`;
-      dataset.status = "loaded";
-      dataset.payload = payload;
-      controls.loadGooglePhotosButton.textContent = "Google media data loaded";
-      controls.browseGooglePhotosButton.disabled = false;
-      setPoiLoadProgress("Google media data ready", 100, false);
-      renderGooglePhotoGallery();
-    } catch {
-      dataset.records = [];
-      dataset.allRecords = [];
-      dataset.summary = "Google photo dataset unavailable - tap to retry";
-      dataset.status = "error";
-      state.poi.types["Google Maps Photo"] = false;
-      state.poi.types["Google Maps Video"] = false;
-      controls.showGooglePhotos.checked = false;
-      controls.showGoogleVideos.checked = false;
-      controls.loadGooglePhotosButton.disabled = false;
-      controls.browseGooglePhotosButton.disabled = false;
-      controls.loadGooglePhotosButton.textContent = "Retry Google media data";
-      setPoiLoadProgress("Google media data could not load", 0, false);
-    }
-    rebuildPoiRecords();
-  }
-
-  function rebuildPoiRecords() {
-    const datasets = state.poi.datasets;
-    state.poi.records = [...datasets.wayfarer.records, ...datasets.streetView.records, ...datasets.googlePhotos.records];
-    state.poi.loaded = state.poi.records.length > 0;
-    state.poi.error = state.poi.records.length ? null : "Map point datasets unavailable";
-    controls.poiLoadedCount.value = String(state.poi.records.length);
-    controls.googlePoiCount.value = String(datasets.googlePhotos.records.length);
-    controls.poiDatasetState.textContent = [datasets.streetView.summary, datasets.wayfarer.summary, datasets.googlePhotos.summary].filter(Boolean).join("\n");
-    controls.loadWayfarerButton.disabled = datasets.wayfarer.status === "loaded" || datasets.wayfarer.status === "loading";
-    controls.loadGooglePhotosButton.disabled = datasets.googlePhotos.status === "loaded" || datasets.googlePhotos.status === "loading";
-    controls.browseGooglePhotosButton.disabled = datasets.googlePhotos.status === "loading";
-    controls.fitPoiButton.disabled = state.poi.records.length === 0;
-    renderPoiLayer();
-  }
-
-  async function loadJsonDataset(url, onProgress) {
-    const response = await fetch(url, { cache: "no-store" });
+  // The browser asks whether the file has changed and downloads it again only in that case
+  async function readDataset(name) {
+    const response = await fetch(DATASETS[name].url, { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const total = Number(response.headers.get("content-length")) || 0;
-    let payload;
-    if (response.body && typeof response.body.getReader === "function") {
-      const reader = response.body.getReader();
-      const chunks = [];
-      let received = 0;
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        received += value.byteLength;
-        onProgress?.(received, total);
+    const { records } = await response.json();
+    return records.filter((record) => {
+      const info = POINT_TYPES[record.submissionType || record.panoramaType];
+      return info && info.dataset === name && DATASETS[name].keep(record);
+    }).map((record) => {
+      const point = { ...record, submissionType: record.submissionType || record.panoramaType };
+      if (hasValidCoordinates(record)) {
+        point.position = L.latLng(Number(record.latitude), Number(record.longitude));
+        point.cell = S2Grid.Cell.fromLatLng(point.position, S2Grid.MAX_LEVEL);
       }
-      const bytes = new Uint8Array(received);
-      let offset = 0;
-      chunks.forEach((chunk) => {
-        bytes.set(chunk, offset);
-        offset += chunk.byteLength;
-      });
-      payload = JSON.parse(new TextDecoder().decode(bytes));
-    } else {
-      payload = await response.json();
-    }
-    if (!payload || !Array.isArray(payload.records)) throw new Error("Invalid dataset structure");
-    return payload;
+      return point;
+    });
   }
 
-  function progressPercent(received, total) {
-    return total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
-  }
-
-  function setPoiLoadProgress(label, percent, visible) {
-    controls.poiLoadProgress.hidden = !visible;
-    controls.poiLoadProgressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
-    controls.poiLoadProgressText.textContent = percent > 0 ? `${label} ${percent}%` : label;
+  function describeLayers() {
+    Object.entries(POINT_TYPES).forEach(([type, { control, dataset, about }]) => {
+      const { status, allRecords, records } = state.poi.datasets[dataset];
+      const all = allRecords.filter((record) => record.submissionType === type).length;
+      const mapped = records.filter((record) => record.submissionType === type).length;
+      const text = {
+        idle: "load when turned on",
+        loading: "loading",
+        error: "could not load, turn on to try again",
+        loaded: `${mapped.toLocaleString("en")}${all > mapped ? `, and ${(all - mapped).toLocaleString("en")} in the gallery only` : ""}`
+      }[status];
+      controls[control].closest("label").querySelector("small").textContent = `${about} - ${text}`;
+    });
   }
 
   function hasValidCoordinates(record) {
@@ -630,519 +436,313 @@
     return Number.isFinite(Number(record.latitude)) && Number.isFinite(Number(record.longitude));
   }
 
-  function visiblePoiRecords() {
+  function visiblePoints() {
     if (!state.poi.show) return [];
-    return state.poi.records.filter((record) => state.poi.types[record.submissionType]);
+    return Object.values(state.poi.datasets).flatMap((dataset) => dataset.records)
+      .filter((record) => state.poi.types[record.submissionType]);
   }
 
-  function renderPoiLayer() {
-    poiLayer.clearLayers();
-    const records = visiblePoiRecords();
-
-    records.filter((record) => (
-      record.submissionType !== "Street View 360"
-      && record.submissionType !== "Google Maps Photo"
-      && record.submissionType !== "Google Maps Video"
-    )).forEach((record) => {
-      const marker = L.marker([Number(record.latitude), Number(record.longitude)], {
-        pane: "poiPane",
-        title: record.title,
-        keyboard: true,
-        icon: poiMarkerIcon(record.submissionType)
-      });
-      marker.bindPopup(buildPoiPopup(record), {
-        className: "poi-leaflet-popup",
-        maxWidth: 310,
-        minWidth: 220
-      });
-      marker.on("click", () => {
-        selectPoint(L.latLng(Number(record.latitude), Number(record.longitude)), false);
-      });
-      marker.addTo(poiLayer);
+  // Only the marks in view are on the map, and those already there stay where they are: with 3,631 points a phone
+  // could not redo them all at every zoom
+  function renderPoints() {
+    const records = visiblePoints();
+    const view = map.getBounds().pad(MARGIN);
+    // A pop-up can be as long as the window and closes with its mark, which stays until all of it is out of sight
+    const open = [...state.poi.markers.values()].find((marker) => marker.isPopupOpen())?.getLatLng();
+    if (open && map.getBounds().pad(1).contains(open)) view.extend(open);
+    const wanted = new Set();
+    groupPoints(records, view).forEach((group) => {
+      if (!view.contains(group.center)) return;
+      const key = `${group.key} ${group.counts.join(" ")}`;
+      wanted.add(key);
+      if (!state.poi.markers.has(key)) state.poi.markers.set(key, pointMarker(group).addTo(poiLayer));
     });
-
-    groupStreetViewRecords(records.filter((record) => record.submissionType === "Street View 360")).forEach((group) => {
-      const center = streetViewGroupCenter(group);
-      const marker = L.marker(center, {
-        pane: "poiPane",
-        title: group.length === 1 ? group[0].title : `${group.length} Street View 360 panoramas`,
-        keyboard: true,
-        icon: poiMarkerIcon("Street View 360", group.length)
-      });
-      marker.bindPopup(group.length > 8 ? buildStreetViewClusterPopup(group, center) : buildStreetViewPopup(group), {
-        className: "poi-leaflet-popup",
-        maxWidth: 310,
-        minWidth: 220
-      });
-      marker.on("click", () => {
-        selectPoint(L.latLng(center[0], center[1]), false);
-      });
-      marker.addTo(poiLayer);
+    state.poi.markers.forEach((marker, key) => {
+      if (wanted.has(key)) return;
+      poiLayer.removeLayer(marker);
+      state.poi.markers.delete(key);
     });
-
-    ["Google Maps Photo", "Google Maps Video"].forEach((submissionType) => {
-      groupGoogleMediaRecords(records.filter((record) => record.submissionType === submissionType)).forEach((group) => {
-        const center = [Number(group[0].latitude), Number(group[0].longitude)];
-        const mediaLabel = submissionType === "Google Maps Video" ? "videos" : "photos";
-        const marker = L.marker(center, {
-          pane: "poiPane",
-          title: group.length === 1 ? group[0].title : `${group.length} reviewed Google Maps ${mediaLabel}`,
-          keyboard: true,
-          icon: poiMarkerIcon(submissionType, group.length)
-        });
-        marker.bindPopup(buildGoogleMediaPopup(group), {
-          className: "poi-leaflet-popup",
-          maxWidth: 330,
-          minWidth: 230
-        });
-        marker.on("click", () => {
-          selectPoint(L.latLng(center[0], center[1]), false);
-        });
-        marker.addTo(poiLayer);
-      });
-    });
-
-    state.poi.visibleCount = records.length;
-    controls.poiVisibleCount.value = String(records.length);
     controls.poiCount.textContent = String(records.length);
     controls.fitPoiButton.disabled = records.length === 0;
+    if (!controls.selectionSheet.hidden) describeSelection();
     updateMapStatus();
   }
 
-  function groupStreetViewRecords(records) {
+  function groupPoints(records, view) {
+    const zoom = map.getZoom();
+    const near = zoom >= PLACE_ZOOM;
     const groups = new Map();
     records.forEach((record) => {
-      const key = map.getZoom() >= 15
-        ? `${Number(record.latitude).toFixed(7)},${Number(record.longitude).toFixed(7)}`
-        : (() => {
-            const point = map.project([Number(record.latitude), Number(record.longitude)], map.getZoom());
-            const cellSize = map.getZoom() < 9 ? 56 : 44;
-            return `${Math.floor(point.x / cellSize)},${Math.floor(point.y / cellSize)}`;
-          })();
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(record);
+      if (near && !view.contains(record.position)) return;
+      const cell = near ? null : record.cell.parent(zoom);
+      const key = near ? positionKey(record) : cell.key();
+      if (!groups.has(key)) groups.set(key, { key, cell, records: [] });
+      groups.get(key).records.push(record);
     });
-    return Array.from(groups.values());
-  }
-
-  function groupGoogleMediaRecords(records) {
-    const groups = new Map();
-    records.forEach((record) => {
-      const key = `${Number(record.latitude).toFixed(7)},${Number(record.longitude).toFixed(7)}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(record);
+    groups.forEach((group) => {
+      const { cell, records: points } = group;
+      const mean = (axis) => points.reduce((sum, record) => sum + record.position[axis], 0) / points.length;
+      const center = { lat: mean("lat"), lng: mean("lng") };
+      group.onePlace = points.every((record) => positionKey(record) === positionKey(points[0]));
+      group.counts = Object.keys(POINT_TYPES).map((type) => points.filter((record) => record.submissionType === type).length);
+      // In the middle of its points, but not so close to a side of the cell that it covers the mark of the next one
+      group.center = L.latLng(cell && !group.onePlace ? cell.within(center, 0.23) : center);
     });
-    return Array.from(groups.values()).map((group) => group.sort((left, right) => Number(right.views) - Number(left.views)));
+    return groups;
   }
 
-  function streetViewGroupCenter(records) {
-    const total = records.reduce((sum, record) => ({
-      lat: sum.lat + Number(record.latitude),
-      lng: sum.lng + Number(record.longitude)
-    }), { lat: 0, lng: 0 });
-    return [total.lat / records.length, total.lng / records.length];
+  function positionKey({ position }) {
+    return `${position.lat.toFixed(7)},${position.lng.toFixed(7)}`;
   }
 
-  function poiMarkerIcon(submissionType, count = 1) {
-    const kind = submissionType === "Photo Submission"
-      ? "photo"
-      : submissionType === "Street View 360"
-        ? "streetview"
-        : submissionType === "Google Maps Photo"
-          ? "google"
-          : submissionType === "Google Maps Video"
-            ? "google-video"
-          : "wayspot";
-    const isStreetViewCluster = kind === "streetview" && count > 1;
-    const isGoogleCluster = (kind === "google" || kind === "google-video") && count > 1;
-    const countBadge = isStreetViewCluster || isGoogleCluster ? `<b class="poi-marker__count">${count}</b>` : "";
-    const clusterClass = isStreetViewCluster || isGoogleCluster ? " is-cluster" : "";
-    const size = kind === "streetview" ? (isStreetViewCluster ? 28 : 14) : isGoogleCluster ? 27 : 19;
+  function pointMarker(group) {
+    const { records, center, onePlace } = group;
+    const marker = L.marker(center, {
+      pane: "poiPane",
+      title: [onePlace ? records[0].title : "", records.length > 1 ? countNames(records).join(", ") : ""].filter(Boolean).join(" - "),
+      keyboard: true,
+      icon: pointIcon(group)
+    });
+    if (onePlace) {
+      marker.bindPopup(() => buildPopup(records), {
+        className: "poi-leaflet-popup",
+        maxWidth: 330,
+        minWidth: 220,
+        autoPan: false
+      });
+    } else {
+      marker.on("click keypress", ({ type, originalEvent }) => {
+        if (type === "keypress" && originalEvent.key !== "Enter") return;
+        const bounds = L.latLngBounds(records.map((record) => record.position));
+        const zoom = Math.max(map.getZoom() + 1, map.getBoundsZoom(bounds, false, L.point(96, 96)));
+        map.setView(bounds.getCenter(), Math.min(zoom, 17));
+      });
+    }
+    return marker;
+  }
+
+  function countNames(records) {
+    return Object.entries(POINT_TYPES).map(([type, { name }]) => {
+      const count = records.filter((record) => record.submissionType === type).length;
+      return count ? `${count.toLocaleString("en")} ${name[count === 1 ? 0 : 1]}` : "";
+    }).filter(Boolean);
+  }
+
+  function pointIcon({ records, counts }) {
+    const kinds = Object.values(POINT_TYPES).map((info, index) => ({ ...info, count: counts[index] })).filter(({ count }) => count);
+    const cluster = records.length > 1;
+    const kind = kinds.length > 1 ? "mixed" : kinds[0].kind;
+    const size = cluster ? 24 + 4 * String(records.length).length : kind === "streetview" ? 14 : 19;
+    let style = "";
+    if (kind === "mixed") {
+      // A ring with the share of each kind of point
+      let end = 0;
+      const shares = kinds.map(({ color, count }) => `${color} ${end}% ${end += count / records.length * 100}%`);
+      style = ` style="background:conic-gradient(${shares.join(",")})"`;
+    }
+    const count = cluster ? `<b>${records.length}</b>` : "";
     return L.divIcon({
       className: "poi-marker-icon",
-      html: `<span class="poi-marker poi-marker--${kind}${clusterClass}" aria-hidden="true">${countBadge}</span>`,
+      html: `<span class="poi-marker poi-marker--${kind}${cluster ? " is-cluster" : ""}"${style} aria-hidden="true">${count}</span>`,
       iconSize: [size, size],
-      iconAnchor: [Math.ceil(size / 2), Math.ceil(size / 2)],
-      popupAnchor: [0, -Math.ceil(size / 2) - 2]
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -size / 2 - 2]
     });
   }
 
-  function buildPoiPopup(record) {
-    const popup = document.createElement("article");
-    popup.className = "poi-popup";
+  function element(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
 
-    const type = document.createElement("p");
-    type.className = "poi-popup__type";
-    type.textContent = record.submissionType;
-    popup.append(type);
+  function outsideLink(className, text, href) {
+    const link = element("a", className, text);
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }
 
-    const title = document.createElement("h3");
-    title.textContent = record.title || "Untitled contribution";
-    popup.append(title);
+  // All the points of one position: a wayspot and its photo submissions often share it
+  function buildPopup(records) {
+    const popup = element("article", "poi-popup");
+    const ofType = (...types) => types.flatMap((type) => records.filter((record) => record.submissionType === type));
+    const panoramas = ofType("Street View 360");
+    const media = ofType("Google Maps Photo", "Google Maps Video");
+    ofType("Wayspot Submission", "Photo Submission").forEach((record) => popup.append(...contributionEntry(record)));
+    if (panoramas.length) popup.append(...streetViewEntry(panoramas));
+    if (media.length) popup.append(...googleMediaEntry(media));
 
-    const meta = document.createElement("p");
-    meta.className = "poi-popup__meta";
-    meta.textContent = [record.submissionDate, record.locality].filter(Boolean).join(" - ");
-    popup.append(meta);
-
-    const images = record.submissionType === "Photo Submission"
-      ? [{ url: record.submittedPhotoUrl, label: "Your image submission" }]
-      : [
-          { url: record.mainSubmissionPhotoUrl, label: "Primary nomination photo" },
-          { url: record.supportingPhotoUrl, label: "Supporting photo" }
-        ];
-    const availableImages = images.filter((image) => image.url);
-
-    if (availableImages.length) {
-      const imageRow = document.createElement("div");
-      imageRow.className = `poi-popup__images${availableImages.length === 1 ? " is-single" : ""}`;
-      availableImages.forEach((image) => {
-        const element = document.createElement("img");
-        element.src = image.url;
-        element.alt = image.label;
-        element.loading = "lazy";
-        element.decoding = "async";
-        imageRow.append(element);
-      });
-      popup.append(imageRow);
-    }
-
-    if (record.address) {
-      const address = document.createElement("p");
-      address.className = "poi-popup__address";
-      address.textContent = record.address;
-      popup.append(address);
-    }
-
-    if (record.description || record.supportingInformation) {
-      const details = document.createElement("details");
-      details.className = "poi-popup__details";
-      const summary = document.createElement("summary");
-      summary.textContent = "Submission details";
-      details.append(summary);
-      [record.description, record.supportingInformation].filter(Boolean).forEach((value) => {
-        const paragraph = document.createElement("p");
-        paragraph.textContent = value;
-        details.append(paragraph);
-      });
-      popup.append(details);
-    }
-
-    const review = document.createElement("p");
-    review.className = "poi-popup__review";
-    const reviewRoles = record.submissionType === "Photo Submission" ? ["submitted"] : ["primary", "support"];
-    const reviewComplete = reviewRoles.every((role) => ["keep", "exclude"].includes(record.imageReview?.[role]));
-    review.textContent = reviewComplete
-      ? "Privacy review complete"
-      : "Privacy review pending - local preview only";
-    popup.append(review);
-
-    const l17 = S2Grid.Cell.fromLatLng({ lat: Number(record.latitude), lng: Number(record.longitude) }, 17);
-    const l14 = l17.parent(14);
-    const cells = document.createElement("p");
-    cells.className = "poi-popup__cells";
-    cells.textContent = `L17 ${l17.token()} | L14 ${l14.token()}`;
-    popup.append(cells);
-
+    const l17 = records[0].cell.parent(17);
+    popup.append(element("p", "poi-popup__cells", `L17 ${l17.token()} | L14 ${l17.parent(14).token()}`));
     return popup;
   }
 
-  function buildGoogleMediaPopup(records) {
-    const first = records[0];
-    const isVideo = first.submissionType === "Google Maps Video";
-    const singular = isVideo ? "video" : "photo";
-    const plural = isVideo ? "videos" : "photos";
-    const popup = document.createElement("article");
-    popup.className = "poi-popup";
+  function openPopup() {
+    return map.getPane("popupPane").lastElementChild;
+  }
 
-    const type = document.createElement("p");
-    type.className = "poi-popup__type";
-    type.textContent = `Reviewed Google Maps ${plural}`;
-    popup.append(type);
+  // Leaflet makes room for a pop-up only when it opens, and does not know the tools and the sheet with the cells. Here
+  // the map moves as little as needed also when a text is opened, the scale changes or the telephone is turned
+  function showWholePopup() {
+    state.popupWhole = true;
+    const distances = popupShift();
+    if (distances.some(Boolean)) map.panBy(distances);
+  }
 
-    const title = document.createElement("h3");
-    title.textContent = records.length === 1 ? first.title : `${records.length} ${plural} at this mapped place`;
-    popup.append(title);
+  function popupShift() {
+    const popup = openPopup()?.getBoundingClientRect();
+    if (!popup) return [0, 0];
+    const view = map.getContainer().getBoundingClientRect();
+    const sheet = controls.selectionSheet.getBoundingClientRect();
+    const shift = (start, end, from, to) => Math.min(start - from, Math.max(0, end - to));
+    const y = shift(popup.top, popup.bottom, view.top + 14, view.bottom - 34);
+    const left = !controls.selectionSheet.hidden && popup.bottom - y > sheet.top - 10 ? sheet.right + 10 : view.left + 12;
+    return [shift(popup.left, popup.right, left, controls.toolRail.getBoundingClientRect().left - 10), y];
+  }
 
-    const totalViews = records.reduce((sum, record) => sum + Number(record.views || 0), 0);
-    const meta = document.createElement("p");
-    meta.className = "poi-popup__meta";
-    const duration = isVideo && records.length === 1 && first.duration ? ` - ${first.duration}` : "";
-    meta.textContent = `${totalViews.toLocaleString()} total views - ${records.length} approved ${records.length === 1 ? singular : plural}${duration}`;
-    popup.append(meta);
+  function contributionEntry(record) {
+    const parts = [
+      element("p", "poi-popup__type", record.submissionType),
+      element("h3", "", record.title || "Untitled contribution"),
+      element("p", "poi-popup__meta", [record.submissionDate, record.locality].filter(Boolean).join(" - "))
+    ];
 
-    const gallery = document.createElement("div");
-    gallery.className = "google-popup-gallery";
-    records.slice(0, 12).forEach((record) => {
-      const link = document.createElement("a");
-      link.href = record.thumbnailUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.setAttribute("aria-label", `Open ${record.title} ${singular} thumbnail`);
-      const image = document.createElement("img");
-      image.src = record.thumbnailUrl;
-      image.alt = record.title;
-      image.loading = "lazy";
-      image.decoding = "async";
-      link.append(image);
-      gallery.append(link);
-    });
-    popup.append(gallery);
-
-    if (records.length > 12) {
-      const remainder = document.createElement("p");
-      remainder.className = "poi-popup__meta";
-      remainder.textContent = `${records.length - 12} more ${plural} are available in the full gallery.`;
-      popup.append(remainder);
+    const photo = record.submissionType === "Photo Submission";
+    const images = (photo
+      ? [[record.submittedPhotoUrl, "Your image submission"]]
+      : [[record.mainSubmissionPhotoUrl, "Primary nomination photo"], [record.supportingPhotoUrl, "Supporting photo"]]
+    ).filter(([url]) => url);
+    if (images.length) {
+      const row = element("div", `poi-popup__images${images.length === 1 ? " is-single" : ""}`);
+      images.forEach(([url, label]) => {
+        const image = element("img");
+        image.alt = label;
+        image.decoding = "async";
+        image.addEventListener("error", () => image.remove());
+        image.src = url;
+        row.append(image);
+      });
+      parts.push(row);
     }
 
-    const address = document.createElement("p");
-    address.className = "poi-popup__address";
-    address.textContent = first.placeLabel;
-    popup.append(address);
+    if (record.address) parts.push(element("p", "poi-popup__address", record.address));
+    const words = [record.description, record.supportingInformation].filter(Boolean);
+    if (words.length) {
+      const details = element("details", "poi-popup__details");
+      details.append(element("summary", "", "Submission details"), ...words.map((text) => element("p", "", text)));
+      details.addEventListener("toggle", showWholePopup);
+      parts.push(details);
+    }
+    // For the author, who tries new data on the computer before publishing them
+    const waiting = (photo ? ["submitted"] : ["primary", "support"]).some((role) => !["keep", "exclude"].includes(record.imageReview?.[role]));
+    if (waiting && ["localhost", "127.0.0.1"].includes(window.location.hostname)) parts.push(element("p", "poi-popup__review", "Privacy review pending - local preview only"));
+    return parts;
+  }
 
-    const search = document.createElement("a");
-    search.className = "google-popup-action";
-    search.href = first.placeUrl || googleMapsSearchUrl(first.placeLabel, first.placeId);
-    search.target = "_blank";
-    search.rel = "noopener noreferrer";
-    search.textContent = "Open place in Google Maps";
-    popup.append(search);
-
-    const browse = document.createElement("button");
+  function googleMediaEntry(records) {
+    const [first] = records;
+    const browse = element("button", "panel-action secondary-action", "Browse the gallery");
     browse.type = "button";
-    browse.className = "panel-action secondary-action";
-    browse.textContent = "Browse the reviewed gallery";
     browse.addEventListener("click", () => {
       map.closePopup();
-      openGooglePhotoGallery();
+      openGallery();
     });
-    popup.append(browse);
-
-    const review = document.createElement("p");
-    review.className = "poi-popup__review";
-    review.textContent = "Position uses the verified pin of the associated Google Maps Place ID";
-    popup.append(review);
-
-    const l17 = S2Grid.Cell.fromLatLng({ lat: Number(first.latitude), lng: Number(first.longitude) }, 17);
-    const l14 = l17.parent(14);
-    const cells = document.createElement("p");
-    cells.className = "poi-popup__cells";
-    cells.textContent = `L17 ${l17.token()} | L14 ${l14.token()}`;
-    popup.append(cells);
-    return popup;
+    return [
+      element("p", "poi-popup__type", records.every((record) => isVideo(record) === isVideo(first)) ? first.submissionType : "Google Maps media"),
+      element("h3", "", first.title),
+      element("p", "poi-popup__meta", mediaSummary(records)),
+      mediaViewer(records),
+      element("p", "poi-popup__address", placeAddress(first)),
+      outsideLink("google-popup-action", "Open place in Google Maps", googlePlaceUrl(first)),
+      browse
+    ];
   }
 
-  function buildStreetViewPopup(records) {
-    const record = records[0];
-    const popup = document.createElement("article");
-    popup.className = "poi-popup";
-
-    const type = document.createElement("p");
-    type.className = "poi-popup__type";
-    type.textContent = "Street View 360";
-    popup.append(type);
-
-    const title = document.createElement("h3");
-    title.textContent = records.length === 1 ? "Spherical panorama" : `${records.length} spherical panoramas at this point`;
-    popup.append(title);
-
-    const meta = document.createElement("p");
-    meta.className = "poi-popup__meta";
-    meta.textContent = records.length === 1
-      ? `Captured ${panoramaDate(record)}`
-      : `${records.length} captures - newest ${panoramaDate(record)}`;
-    popup.append(meta);
-
-    const gallery = document.createElement("div");
-    gallery.className = `panorama-gallery${records.length === 1 ? " is-single" : ""}`;
-    records.forEach((panorama) => {
-      const card = document.createElement("a");
-      card.className = "panorama-card";
-      card.href = panorama.shareLink;
-      card.target = "_blank";
-      card.rel = "noopener noreferrer";
-      card.setAttribute("aria-label", `Open Street View panorama captured ${panoramaDate(panorama)}`);
-
-      const image = document.createElement("img");
-      image.src = panorama.thumbnailUrl;
-      image.alt = `Street View 360 panorama captured ${panoramaDate(panorama)}`;
-      image.loading = "lazy";
-      image.decoding = "async";
-      card.append(image);
-
-      const action = document.createElement("span");
-      action.textContent = "Open panorama";
-      card.append(action);
-
-      const date = document.createElement("small");
-      date.textContent = panoramaDate(panorama);
-      card.append(date);
-      gallery.append(card);
-    });
-    popup.append(gallery);
-
-    const ownership = document.createElement("p");
-    ownership.className = "poi-popup__review";
-    ownership.textContent = "Account-owned public Street View photo";
-    popup.append(ownership);
-
-    const l17 = S2Grid.Cell.fromLatLng({ lat: Number(record.latitude), lng: Number(record.longitude) }, 17);
-    const l14 = l17.parent(14);
-    const cells = document.createElement("p");
-    cells.className = "poi-popup__cells";
-    cells.textContent = `L17 ${l17.token()} | L14 ${l14.token()}`;
-    popup.append(cells);
-
-    return popup;
+  function streetViewEntry(records) {
+    return [
+      element("p", "poi-popup__type", "Street View 360"),
+      element("h3", "", records.length === 1 ? "Spherical panorama" : `${records.length} spherical panoramas at this point`),
+      mediaViewer(records)
+    ];
   }
 
-  function buildStreetViewClusterPopup(records, center) {
-    const popup = document.createElement("article");
-    popup.className = "poi-popup";
+  // Google's own frame, the one of Share > Embed. It asks for no key, and the identifier of a picture does not expire
+  // as the addresses of its previews do. Asked by identifier alone, it never falls back on a picture by somebody else
+  function googleFrame(record) {
+    const panorama = record.submissionType === "Street View 360";
+    const id = panorama
+      ? record.photoId.replace(/\./g, "=")
+      : btoa(`\x08\x0a\x12${String.fromCharCode(record.photoId.length)}${record.photoId}`).replace(/\+/g, "-").replace(/\//g, "_");
+    const heading = panorama ? Number(/([\d.]+)h,/.exec(record.shareLink)?.[1] || 0) : 0;
+    const frame = element("iframe");
+    frame.title = panorama ? `Street View panorama, ${panoramaDate(record)}` : `Google Maps photo, ${record.title}`;
+    frame.allow = "fullscreen; accelerometer; gyroscope";
+    frame.src = `https://www.google.com/maps/embed?pb=!4v1!6m6!1m5!1s${encodeURIComponent(id)}!2m0!3f${heading}!4f0!5f0.8`;
+    return frame;
+  }
 
-    const type = document.createElement("p");
-    type.className = "poi-popup__type";
-    type.textContent = "Street View 360 collection";
-    popup.append(type);
+  // One picture at a time, with two buttons to go through the others of the same place
+  function mediaViewer(records) {
+    const viewer = element("div", "media-viewer");
+    const stage = element("div", `media-viewer__stage${records.every(isVideo) ? " is-text" : ""}`);
+    const bar = element("div", "media-viewer__bar");
+    const caption = element("span");
+    const link = outsideLink("", "Open panorama", "#");
+    const note = element("p", "poi-popup__meta", "Google may not show here a photo without a position. It stays on its page in Google Maps.");
+    let index = 0;
+    const show = (step) => {
+      index = (index + step + records.length) % records.length;
+      const record = records[index];
+      const panorama = record.submissionType === "Street View 360";
+      stage.replaceChildren(isVideo(record)
+        ? element("p", "", `Video${record.duration ? ` of ${record.duration}` : ""}: it plays in Google Maps only`)
+        : googleFrame(record));
+      caption.textContent = [
+        records.length > 1 ? `${index + 1} of ${records.length}` : "",
+        panorama ? panoramaDate(record) : `${Number(record.views || 0).toLocaleString("en")} views`
+      ].filter(Boolean).join(" - ");
+      link.hidden = !record.shareLink;
+      link.href = record.shareLink || "#";
+      note.hidden = isVideo(record) || Boolean(record.position);
+    };
+    const turn = (text, label, step) => {
+      const button = element("button", "", text);
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", () => show(step));
+      return button;
+    };
+    caption.setAttribute("role", "status");
+    if (records.length > 1) bar.append(turn("<", "Previous", -1), turn(">", "Next", 1));
+    bar.append(caption, link);
+    viewer.append(stage, bar, note);
+    show(0);
+    return viewer;
+  }
 
-    const title = document.createElement("h3");
-    title.textContent = `${records.length} panoramas in this area`;
-    popup.append(title);
+  function isVideo(record) {
+    return record.submissionType === "Google Maps Video";
+  }
 
-    const meta = document.createElement("p");
-    meta.className = "poi-popup__meta";
-    meta.textContent = "Zoom in to separate the spherical photos and open their public Google Maps views.";
-    popup.append(meta);
-
-    const zoomButton = document.createElement("button");
-    zoomButton.type = "button";
-    zoomButton.className = "panel-action";
-    zoomButton.textContent = "Zoom to panoramas";
-    zoomButton.addEventListener("click", () => {
-      map.closePopup();
-      map.fitBounds(L.latLngBounds(records.map((record) => [Number(record.latitude), Number(record.longitude)])), {
-        padding: [48, 48],
-        maxZoom: Math.min(16, map.getZoom() + 4)
-      });
-    });
-    popup.append(zoomButton);
-
-    const l17 = S2Grid.Cell.fromLatLng({ lat: center[0], lng: center[1] }, 17);
-    const l14 = l17.parent(14);
-    const cells = document.createElement("p");
-    cells.className = "poi-popup__cells";
-    cells.textContent = `Group center - L17 ${l17.token()} | L14 ${l14.token()}`;
-    popup.append(cells);
-    return popup;
+  function mediaSummary(records) {
+    const views = records.reduce((sum, record) => sum + Number(record.views || 0), 0);
+    return `${countNames(records).join(", ")} - ${views.toLocaleString("en")} views`;
   }
 
   function panoramaDate(record) {
-    return String(record.captureTime || record.uploadTime || "Unknown date").slice(0, 10);
+    return (record.captureTime || record.uploadTime)?.slice(0, 10) || "Unknown date";
   }
 
-  function openGooglePhotoGallery() {
-    closePanels();
-    controls.infoSheet.hidden = true;
-    controls.selectionSheet.hidden = true;
-    controls.googlePhotoSheet.hidden = false;
-    renderGooglePhotoGallery();
+  // The label of a place begins with its name, which is already in the title
+  function placeAddress({ title, placeLabel }) {
+    return placeLabel?.startsWith(title) ? placeLabel.slice(title.length).trim() : placeLabel || "";
   }
 
-  function renderGooglePhotoGallery() {
-    const dataset = state.poi.datasets.googlePhotos;
-    if (dataset.status !== "loaded") {
-      controls.googleGallerySummary.textContent = "Load the reviewed dataset to browse the media gallery.";
-      controls.googleGalleryTotal.textContent = "0";
-      controls.googleGalleryMapped.textContent = "0";
-      controls.googlePhotoGrid.replaceChildren();
-      controls.googlePhotoLoadMore.hidden = true;
-      return;
-    }
-
-    const allRecords = dataset.allRecords;
-    const filtered = allRecords.filter((record) => {
-      const mapped = hasValidCoordinates(record);
-      const mediaType = record.submissionType === "Google Maps Video" ? "video" : "photo";
-      if (state.poi.googleGallery.mediaType !== "all" && state.poi.googleGallery.mediaType !== mediaType) return false;
-      if (state.poi.googleGallery.locationFilter === "mapped" && !mapped) return false;
-      if (state.poi.googleGallery.locationFilter === "gallery" && mapped) return false;
-      if (!state.poi.googleGallery.search) return true;
-      return `${record.title || ""} ${record.placeLabel || ""}`.toLocaleLowerCase().includes(state.poi.googleGallery.search);
-    });
-    const visible = filtered.slice(0, state.poi.googleGallery.visibleLimit);
-    controls.googleGallerySummary.textContent = `${filtered.length.toLocaleString()} shown - thumbnails load only as they enter the gallery.`;
-    controls.googleGalleryTotal.textContent = allRecords.length.toLocaleString();
-    controls.googleGalleryMapped.textContent = dataset.records.length.toLocaleString();
-    controls.googlePhotoGrid.replaceChildren(...visible.map(buildGooglePhotoCard));
-    controls.googlePhotoLoadMore.hidden = visible.length >= filtered.length;
-    controls.googlePhotoLoadMore.textContent = `Show ${Math.min(48, filtered.length - visible.length)} more media`;
-  }
-
-  function buildGooglePhotoCard(record) {
-    const isVideo = record.submissionType === "Google Maps Video";
-    const card = document.createElement("article");
-    card.className = `google-photo-card${isVideo ? " is-video" : ""}`;
-
-    const imageLink = document.createElement("a");
-    imageLink.href = record.thumbnailUrl;
-    imageLink.target = "_blank";
-    imageLink.rel = "noopener noreferrer";
-    imageLink.setAttribute("aria-label", `Open ${record.title} ${isVideo ? "video" : "photo"} thumbnail`);
-    const image = document.createElement("img");
-    image.src = record.thumbnailUrl;
-    image.alt = record.title;
-    image.loading = "lazy";
-    image.decoding = "async";
-    imageLink.append(image);
-
-    const body = document.createElement("div");
-    body.className = "google-photo-card__body";
-    const title = document.createElement("h3");
-    title.textContent = record.title;
-    const place = document.createElement("p");
-    place.textContent = record.placeLabel;
-    const meta = document.createElement("div");
-    meta.className = "google-photo-card__meta";
-    const views = document.createElement("span");
-    views.textContent = `${Number(record.views).toLocaleString()} views${isVideo && record.duration ? ` - ${record.duration}` : ""}`;
-    const badge = document.createElement("span");
-    badge.className = "google-photo-card__badge";
-    badge.textContent = `${isVideo ? "Video" : "Photo"} - ${hasValidCoordinates(record) ? "mapped" : "gallery only"}`;
-    meta.append(views, badge);
-    body.append(title, place, meta);
-
-    const actions = document.createElement("div");
-    actions.className = "google-photo-card__actions";
-    const search = document.createElement("a");
-    search.href = record.placeUrl || googleMapsSearchUrl(record.placeLabel, record.placeId);
-    search.target = "_blank";
-    search.rel = "noopener noreferrer";
-    search.textContent = "Google Maps";
-    actions.append(search);
-    if (hasValidCoordinates(record)) {
-      const show = document.createElement("button");
-      show.type = "button";
-      show.textContent = "Show on map";
-      show.addEventListener("click", () => {
-        controls.googlePhotoSheet.hidden = true;
-        controls.showPoi.checked = true;
-        state.poi.show = true;
-        controls.showGooglePhotos.checked = !isVideo || controls.showGooglePhotos.checked;
-        controls.showGoogleVideos.checked = isVideo || controls.showGoogleVideos.checked;
-        state.poi.types[record.submissionType] = true;
-        renderPoiLayer();
-        map.setView([Number(record.latitude), Number(record.longitude)], 18);
-        selectPoint(L.latLng(Number(record.latitude), Number(record.longitude)), false);
-      });
-      actions.append(show);
-    }
-
-    card.append(imageLink, body, actions);
-    return card;
-  }
-
-  function googleMapsSearchUrl(placeLabel, placeId = null) {
+  function googlePlaceUrl({ placeUrl, placeLabel, placeId }) {
+    if (placeUrl) return placeUrl;
     const url = new URL("https://www.google.com/maps/search/");
     url.searchParams.set("api", "1");
     url.searchParams.set("query", placeLabel || "Google Maps photo");
@@ -1150,53 +750,202 @@
     return url.href;
   }
 
-  function fitVisiblePoi() {
-    const records = visiblePoiRecords();
-    if (!records.length) return;
-    if (records.length === 1) {
-      map.setView([Number(records[0].latitude), Number(records[0].longitude)], 18);
-    } else {
-      map.fitBounds(L.latLngBounds(records.map((record) => [Number(record.latitude), Number(record.longitude)])), {
-        padding: [42, 42],
-        maxZoom: 18
-      });
+  async function openGallery() {
+    closePanels();
+    controls.infoSheet.hidden = true;
+    controls.selectionSheet.hidden = true;
+    controls.googlePhotoSheet.hidden = false;
+    controls.closeGooglePhotos.focus();
+    const dataset = state.poi.datasets.googleMedia;
+    if (dataset.status !== "loaded") {
+      controls.googleGallerySummary.textContent = "Loading";
+      await loadDataset("googleMedia");
+      if (dataset.status !== "loaded") {
+        controls.googleGallerySummary.textContent = "Could not load. Close the gallery and open it to try again.";
+        return;
+      }
     }
+    renderGallery(true);
+    if (state.gallery.previews === null) {
+      state.gallery.previews = await previewsWork(dataset.allRecords);
+      if (state.gallery.previews) renderGallery();
+    }
+  }
+
+  function closeGallery() {
+    controls.googlePhotoSheet.hidden = true;
+    showInGallery(null);
+  }
+
+  // Google lets the addresses of the previews expire some time after an export, all together: three of them tell
+  // whether the cards can have a picture
+  function previewsWork(records) {
+    const samples = [0, 0.5, 0.9].map((share) => records[Math.floor(records.length * share)]?.thumbnailUrl).filter(Boolean);
+    return Promise.any(samples.map((url) => new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(true);
+      image.onerror = reject;
+      image.src = url;
+    }))).catch(() => false);
+  }
+
+  function galleryPlaces() {
+    const { search, mediaType, location } = state.gallery;
+    const places = new Map();
+    state.poi.datasets.googleMedia.allRecords.forEach((record) => {
+      if (mediaType !== "all" && isVideo(record) !== (mediaType === "video")) return;
+      if (location !== "all" && Boolean(record.position) !== (location === "mapped")) return;
+      if (!`${record.title || ""} ${record.placeLabel || ""}`.toLocaleLowerCase().includes(search)) return;
+      const key = record.placeId || [record.title, record.placeLabel, record.latitude, record.longitude].join();
+      if (!places.has(key)) places.set(key, []);
+      places.get(key).push(record);
+    });
+    const views = (records) => records.reduce((sum, record) => sum + Number(record.views || 0), 0);
+    return Array.from(places.values()).sort((left, right) => views(right) - views(left));
+  }
+
+  function renderGallery(fromTheTop = false) {
+    const { allRecords, records, status } = state.poi.datasets.googleMedia;
+    if (status !== "loaded") return;
+    if (fromTheTop) {
+      state.gallery.limit = GALLERY_PAGE;
+      controls.googlePhotoGrid.scrollTop = 0;
+    }
+    const places = galleryPlaces();
+    const visible = places.slice(0, state.gallery.limit);
+    controls.googleGallerySummary.textContent = places.length
+      ? `${places.length.toLocaleString("en")} ${places.length === 1 ? "place" : "places"}, ${countNames(places.flat()).join(", ")}. The most viewed come first.`
+      : "No place with these filters.";
+    controls.googleGalleryTotal.textContent = allRecords.length.toLocaleString("en");
+    controls.googleGalleryMapped.textContent = records.length.toLocaleString("en");
+    controls.googlePhotoGrid.replaceChildren(...visible.map(galleryCard));
+    controls.googlePhotoLoadMore.hidden = visible.length >= places.length;
+    controls.googlePhotoLoadMore.textContent = `Show ${Math.min(GALLERY_PAGE, places.length - visible.length)} more places`;
+  }
+
+  function galleryCard(records) {
+    const [first] = records;
+    const card = element("article", "google-photo-card");
+    if (state.gallery.previews && first.thumbnailUrl) {
+      const image = element("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.addEventListener("error", () => image.remove());
+      image.src = first.thumbnailUrl;
+      card.append(image);
+    }
+    const title = element("h3");
+    const open = element("button", "", first.title);
+    open.type = "button";
+    open.addEventListener("click", () => showInGallery(records, open));
+    title.append(open);
+    card.append(title, element("p", "", placeAddress(first)), element("p", "google-photo-card__meta", mediaSummary(records)), placeActions(records));
+    return card;
+  }
+
+  function placeActions(records) {
+    const [first] = records;
+    const actions = element("div", "google-photo-card__actions");
+    actions.append(outsideLink("", "Google Maps", googlePlaceUrl(first)));
+    if (first.position) {
+      const show = element("button", "", "Show on map");
+      show.type = "button";
+      show.addEventListener("click", () => {
+        closeGallery();
+        state.poi.show = controls.showPoi.checked = true;
+        records.forEach(({ submissionType }) => {
+          state.poi.types[submissionType] = controls[POINT_TYPES[submissionType].control].checked = true;
+        });
+        map.setView(first.position, 18);
+        renderPoints();
+        selectPoint(first.position, false);
+      });
+      actions.append(show);
+    }
+    return actions;
+  }
+
+  // The photos of a place, beside the list or, on a phone, in its place
+  function showInGallery(records, opener = null) {
+    const { googlePhotoSheet: sheet, googleGalleryViewer: viewer } = controls;
+    sheet.classList.toggle("has-viewer", Boolean(records));
+    if (!records) {
+      viewer.replaceChildren();
+      state.gallery.opener?.focus();
+      state.gallery.opener = null;
+      return;
+    }
+    const [first] = records;
+    const back = element("button", "panel-action secondary-action", "Back to the list");
+    back.type = "button";
+    back.addEventListener("click", () => showInGallery(null));
+    const title = element("h3", "", first.title);
+    title.tabIndex = -1;
+    viewer.replaceChildren(title, element("p", "poi-popup__meta", placeAddress(first)), mediaViewer(records), placeActions(records), back);
+    viewer.scrollTop = 0;
+    state.gallery.opener = opener;
+    title.focus();
+  }
+
+  function fitVisiblePoints() {
+    const positions = visiblePoints().map((record) => record.position);
+    if (!positions.length) return;
+    map.fitBounds(L.latLngBounds(positions), { padding: [42, 42], maxZoom: 18 });
     closePanels();
   }
 
+  // A message for a few seconds in place of the usual line at the bottom
+  function notify(text, time = 5000) {
+    window.clearTimeout(state.noticeTimer);
+    state.notice = text;
+    state.noticeTimer = window.setTimeout(() => {
+      state.notice = "";
+      updateMapStatus();
+    }, time);
+    updateMapStatus();
+  }
+
   function updateMapStatus() {
-    const base = state.cellStatus || "Move or zoom to inspect the grid";
-    if (state.poi.error) {
-      controls.mapStatus.textContent = `${base} - map point datasets unavailable`;
-      return;
-    }
-    if (state.poi.loaded) {
-      controls.mapStatus.textContent = `${base} - ${state.poi.visibleCount} map points active`;
-      return;
-    }
-    controls.mapStatus.textContent = base;
+    const failed = Object.values(state.poi.datasets).some((dataset) => dataset.status === "error");
+    controls.mapStatus.textContent = state.notice
+      || `${state.cellStatus || "Move or zoom to inspect the grid"}${failed ? " - some map points could not load" : ""}`;
   }
 
   function selectPoint(latlng, reveal) {
-    const normalized = L.latLng(latlng.lat, normalizeLng(latlng.lng));
-    const l17 = S2Grid.Cell.fromLatLng(normalized, 17);
-    const l14 = l17.parent(14);
-    state.selected = normalized;
+    state.selected = L.latLng(latlng.lat, normalizeLng(latlng.lng));
+    const l17 = S2Grid.Cell.fromLatLng(state.selected, 17);
     selectionLayer.clearLayers();
-    drawSelectedCell(l14, DISPLAY_LEVELS[14].color, 3.8, 0.04);
+    drawSelectedCell(l17.parent(14), DISPLAY_LEVELS[14].color, 3.8, 0.04);
     drawSelectedCell(l17, DISPLAY_LEVELS[17].color, 3, 0.08);
-    controls.selectedCoordinate.textContent = `${normalized.lat.toFixed(6)}, ${normalized.lng.toFixed(6)}`;
-    controls.selectedL17.textContent = l17.address();
-    controls.selectedL14.textContent = l14.address();
-    controls.tokenL17.textContent = l17.token();
-    controls.tokenL14.textContent = l14.token();
-    if (reveal) controls.selectionSheet.hidden = false;
+    if (reveal) {
+      map.closePopup();
+      closePanels();
+      controls.infoSheet.hidden = true;
+      controls.selectionSheet.hidden = false;
+    }
+    describeSelection();
+  }
+
+  function describeSelection() {
+    const { lat, lng } = state.selected;
+    const points = visiblePoints();
+    controls.selectedCoordinate.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    [14, 17].forEach((level) => {
+      const cell = S2Grid.Cell.fromLatLng(state.selected, level);
+      const { sides, area } = cell.size();
+      const inside = countNames(points.filter((record) => record.cell.parent(level).key() === cell.key()));
+      controls[`selectedL${level}`].textContent = cell.address();
+      controls[`sizeL${level}`].textContent = `${sides.map(Math.round).join(" \u00d7 ")} m, ${level === 14 ? `${(area / 1e6).toFixed(3)} km\u00b2` : `${Math.round(area).toLocaleString("en")} m\u00b2`}`;
+      controls[`tokenL${level}`].textContent = cell.token();
+      controls[`insideL${level}`].textContent = inside.length ? `Inside: ${inside.join(", ")}` : "";
+    });
   }
 
   function drawSelectedCell(cell, color, weight, fillOpacity) {
     L.polygon(unwrapPoints(cell.boundary(10), map.getCenter().lng), {
       pane: "s2SelectionPane",
-      renderer: renderers.selection,
+      renderer: selectionRenderer,
       color,
       opacity: 1,
       weight,
@@ -1236,6 +985,14 @@
     }
   }
 
+  function readView({ lat, lng, zoom }, fallback) {
+    return {
+      lat: boundedNumber(lat, -MAX_LATITUDE, MAX_LATITUDE, fallback.lat),
+      lng: boundedNumber(lng, -180, 180, fallback.lng),
+      zoom: boundedNumber(zoom, 3, 20, fallback.zoom)
+    };
+  }
+
   function readStoredView() {
     try {
       const value = JSON.parse(localStorage.getItem("s2-map-view") || "null");
@@ -1257,8 +1014,9 @@
     controls.intro.classList.add("is-dismissed");
   }
 
+  // A missing value is not zero: without an address the map opens on the last view, or on the default one
   function boundedNumber(value, min, max, fallback) {
-    const number = Number(value);
+    const number = value === null || value === "" ? NaN : Number(value);
     return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
   }
 
