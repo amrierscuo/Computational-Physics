@@ -4,6 +4,7 @@
   const MAX_LEVEL = 30;
   const DEG_TO_RAD = Math.PI / 180;
   const RAD_TO_DEG = 180 / Math.PI;
+  const EARTH_RADIUS = 6371008.8;
 
   function latLngToXYZ(latLng) {
     const phi = latLng.lat * DEG_TO_RAD;
@@ -106,6 +107,98 @@
     return positions;
   }
 
+  function arc(a, b) {
+    return 2 * Math.asin(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2);
+  }
+
+  // Area of a triangle on the unit sphere, from its three sides (L'Huilier)
+  function triangle(a, b, c) {
+    const sides = [arc(b, c), arc(c, a), arc(a, b)];
+    const half = (sides[0] + sides[1] + sides[2]) / 2;
+    const product = sides.reduce((value, side) => value * Math.tan((half - side) / 2), Math.tan(half / 2));
+    return 4 * Math.atan(Math.sqrt(Math.max(0, product)));
+  }
+
+  // The part of each face of the cube that a window on the map covers: smallest and largest s and t among its points
+  function facesInWindow(latLngs) {
+    const points = latLngs.map(latLngToXYZ);
+    const faces = [...new Set(points.map(xyz => xyzToFaceUV(xyz)[0]))];
+    return faces.map(face => {
+      const axis = face % 3;
+      const side = face < 3 ? 1 : -1;
+      const st = points.filter(xyz => xyz[axis] * side > 0).map(xyz => uvToST(faceXYZToUV(face, xyz)));
+      const range = [0, 1].map(k => [
+        Math.max(0, st.reduce((low, point) => Math.min(low, point[k]), 1)),
+        Math.min(1, st.reduce((high, point) => Math.max(high, point[k]), 0))
+      ]);
+      return { face, range };
+    });
+  }
+
+  // The lines of a level that cross a window, each one once and whole. With skip = 8 every eighth line is left out:
+  // at level 17 those are the borders of level 14
+  function gridLines(latLngs, level, skip = 0, steps = 12) {
+    const size = 2 ** level;
+    const lines = [];
+    facesInWindow(latLngs).forEach(({ face, range }) => {
+      [0, 1].forEach(k => {
+        const [from, to] = range[1 - k];
+        for (let n = Math.ceil(range[k][0] * size); n <= Math.floor(range[k][1] * size); n += 1) {
+          if (skip && n % skip === 0) continue;
+          const line = [];
+          for (let step = 0; step <= steps; step += 1) {
+            const along = from + (to - from) * step / steps;
+            const st = k === 0 ? [n / size, along] : [along, n / size];
+            line.push(xyzToLatLng(faceUVToXYZ(face, stToUV(st))));
+          }
+          lines.push(line);
+        }
+      });
+    });
+    return lines;
+  }
+
+  // How many cells of a level touch a window. toPoint gives the place of a position in the window, in pixels
+  function countCells(latLngs, level, toPoint, width, height) {
+    const size = 2 ** level;
+    let count = 0;
+    facesInWindow(latLngs).forEach(({ face, range }) => {
+      const [first, last] = [0, 1].map(end => range.map(limits => (
+        Math.max(0, Math.min(size - 1, Math.floor(limits[end] * size)))
+      )));
+      const column = i => {
+        const points = [];
+        for (let j = first[1]; j <= last[1] + 1; j += 1) {
+          points.push(toPoint(xyzToLatLng(faceUVToXYZ(face, stToUV([i / size, j / size])))));
+        }
+        return points;
+      };
+      let left = column(first[0]);
+      for (let i = first[0]; i <= last[0]; i += 1) {
+        const right = column(i + 1);
+        for (let k = 0; k + 1 < left.length; k += 1) {
+          if (touches([left[k], right[k], right[k + 1], left[k + 1]], width, height)) count += 1;
+        }
+        left = right;
+      }
+    });
+    return count;
+  }
+
+  // Two convex shapes are apart when a side of one of them has the whole of the other on its outer side
+  function touches(quad, width, height) {
+    const x = quad.map(point => point.x);
+    const y = quad.map(point => point.y);
+    if (Math.max(...x) <= 0 || Math.min(...x) >= width || Math.max(...y) <= 0 || Math.min(...y) >= height) return false;
+    const window = [[0, 0], [width, 0], [width, height], [0, height]];
+    const side = (a, b, px, py) => (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+    return quad.every((a, k) => {
+      const b = quad[(k + 1) % 4];
+      const inner = Math.sign(side(a, b, quad[(k + 2) % 4].x, quad[(k + 2) % 4].y));
+      return window.some(([px, py]) => side(a, b, px, py) * inner > 0);
+    });
+  }
+
   class Cell {
     constructor(face, ij, level) {
       this.face = face;
@@ -141,6 +234,22 @@
         const st = ijToST(this.ij, this.level, offset);
         return xyzToLatLng(faceUVToXYZ(this.face, stToUV(st)));
       });
+    }
+
+    // The place nearest to a point that lies in the cell, away from its sides by at least a share of their length
+    within(latLng, share) {
+      const size = 2 ** this.level;
+      const st = uvToST(faceXYZToUV(this.face, latLngToXYZ(latLng))).map((value, k) => (
+        (this.ij[k] + Math.max(share, Math.min(1 - share, value * size - this.ij[k]))) / size
+      ));
+      return xyzToLatLng(faceUVToXYZ(this.face, stToUV(st)));
+    }
+
+    // On the ground: the mean length of the two pairs of sides, in metres, and the area, in square metres
+    size() {
+      const [a, b, c, d] = this.corners().map(latLngToXYZ);
+      const sides = [(arc(a, b) + arc(c, d)) / 2, (arc(b, c) + arc(d, a)) / 2].map(angle => angle * EARTH_RADIUS);
+      return { sides, area: (triangle(a, b, c) + triangle(a, c, d)) * EARTH_RADIUS ** 2 };
     }
 
     boundary(segmentsPerEdge = 6) {
@@ -200,5 +309,5 @@
     }
   }
 
-  window.S2Grid = { Cell, MAX_LEVEL };
+  window.S2Grid = { Cell, MAX_LEVEL, gridLines, countCells };
 })();
