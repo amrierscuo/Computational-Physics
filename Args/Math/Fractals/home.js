@@ -1,206 +1,71 @@
 (() => {
   "use strict";
+  const $ = (id) => document.getElementById(id), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const seen = (el, f) => { let on = false; new IntersectionObserver((e) => { on = e[e.length - 1].isIntersecting; f(on) }, { rootMargin: "80px" }).observe(el); return () => on };
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-
-  function fitCanvas(canvas) {
-    const rect = canvas.getBoundingClientRect();
-    const width = Math.max(1, Math.round(rect.width * dpr));
-    const height = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    return { width, height };
-  }
-
-  function drawMandelbrot() {
-    const canvas = document.getElementById("mandelbrotPreview");
-    if (!canvas) return;
-    const { width, height } = fitCanvas(canvas);
-    const workW = Math.min(420, width);
-    const workH = Math.max(1, Math.round(workW * height / width));
-    const work = document.createElement("canvas");
-    work.width = workW;
-    work.height = workH;
-    const ctx = work.getContext("2d", { alpha: false });
-    const image = ctx.createImageData(workW, workH);
-    const centerX = -0.62;
-    const centerY = 0;
-    const span = 3.1;
-    const maxIterations = 96;
-
-    for (let py = 0; py < workH; py += 1) {
-      const cy = centerY + (py / workH - 0.5) * span * workH / workW;
-      for (let px = 0; px < workW; px += 1) {
-        const cx = centerX + (px / workW - 0.5) * span;
-        let zx = 0;
-        let zy = 0;
-        let iteration = 0;
-        while (zx * zx + zy * zy <= 4 && iteration < maxIterations) {
-          const nextX = zx * zx - zy * zy + cx;
-          zy = 2 * zx * zy + cy;
-          zx = nextX;
-          iteration += 1;
-        }
-        const offset = (py * workW + px) * 4;
-        if (iteration === maxIterations) {
-          image.data[offset] = 3;
-          image.data[offset + 1] = 9;
-          image.data[offset + 2] = 8;
-        } else {
-          const t = iteration / maxIterations;
-          const wave = Math.pow(t, 0.3);
-          image.data[offset] = Math.round(255 * Math.max(0, wave * 0.35 + Math.sin(iteration * 0.31) * 0.06));
-          image.data[offset + 1] = Math.round(255 * Math.min(1, wave * 1.25));
-          image.data[offset + 2] = Math.round(255 * Math.min(1, 0.48 + wave * 0.7));
-        }
-        image.data[offset + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-    const target = canvas.getContext("2d", { alpha: false });
-    target.imageSmoothingEnabled = true;
-    target.drawImage(work, 0, 0, width, height);
-  }
-
-  function rotate(point, yaw, pitch) {
-    const cosy = Math.cos(yaw);
-    const siny = Math.sin(yaw);
-    const cosp = Math.cos(pitch);
-    const sinp = Math.sin(pitch);
-    const x1 = point[0] * cosy + point[2] * siny;
-    const z1 = -point[0] * siny + point[2] * cosy;
-    return [x1, point[1] * cosp - z1 * sinp, point[1] * sinp + z1 * cosp];
-  }
-
-  function spherePoint(face, u, v) {
-    const faces = [[1, u, v], [-1, u, -v], [u, 1, v], [u, -1, -v], [u, v, 1], [-u, v, -1]];
-    const p = faces[face];
-    const length = Math.hypot(p[0], p[1], p[2]);
-    return [p[0] / length, p[1] / length, p[2] / length];
-  }
-
-  function drawSphere() {
-    const canvas = document.getElementById("spherePreview");
-    if (!canvas) return;
-    const { width, height } = fitCanvas(canvas);
-    const ctx = canvas.getContext("2d");
-    const radius = Math.min(width, height) * 0.35;
-    const cx = width * 0.51;
-    const cy = height * 0.5;
-    const yaw = -0.7;
-    const pitch = 0.35;
-    ctx.clearRect(0, 0, width, height);
-    const glow = ctx.createRadialGradient(cx - radius * 0.32, cy - radius * 0.38, 0, cx, cy, radius * 1.25);
-    glow.addColorStop(0, "#28564d");
-    glow.addColorStop(0.62, "#10231f");
-    glow.addColorStop(1, "#020706");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = Math.max(1, dpr);
-
-    const n = 8;
-    for (let face = 0; face < 6; face += 1) {
-      for (let axis = 0; axis < 2; axis += 1) {
-        for (let line = 0; line <= n; line += 1) {
-          ctx.beginPath();
-          let drawing = false;
-          const fixed = -1 + line * 2 / n;
-          for (let sample = 0; sample <= 32; sample += 1) {
-            const moving = -1 + sample * 2 / 32;
-            const p = spherePoint(face, axis === 0 ? fixed : moving, axis === 0 ? moving : fixed);
-            const q = rotate(p, yaw, pitch);
-            if (q[2] >= -0.015) {
-              const x = cx + q[0] * radius;
-              const y = cy - q[1] * radius;
-              if (!drawing) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-              drawing = true;
-            } else {
-              drawing = false;
-            }
-          }
-          ctx.strokeStyle = line % 2 === 0 ? "rgba(111,255,233,.64)" : "rgba(176,156,255,.34)";
-          ctx.stroke();
-        }
-      }
-    }
-  }
-
-  function drawMap() {
-    const canvas = document.getElementById("mapPreview");
-    if (!canvas) return;
-    const { width, height } = fitCanvas(canvas);
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, width, height);
-
-    const background = ctx.createLinearGradient(0, 0, width, height);
-    background.addColorStop(0, "#10211e");
-    background.addColorStop(1, "#050a09");
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.strokeStyle = "rgba(151, 180, 171, 0.13)";
-    ctx.lineWidth = Math.max(7, width * 0.012);
-    const streets = [
-      [[-0.05, 0.72], [0.26, 0.55], [0.54, 0.57], [1.05, 0.24]],
-      [[0.18, -0.08], [0.27, 0.25], [0.53, 0.48], [0.72, 1.1]],
-      [[-0.05, 0.27], [0.25, 0.33], [0.55, 0.23], [1.06, 0.3]],
-      [[0.58, -0.08], [0.55, 0.23], [0.65, 0.44], [1.05, 0.69]]
-    ];
-    streets.forEach((street) => {
-      ctx.beginPath();
-      street.forEach((point, index) => {
-        const x = point[0] * width;
-        const y = point[1] * height;
-        if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    });
-
-    // The streets are a drawing, the cells are the real ones of the centre of Rome, where the map opens
-    const { Cell, gridLines } = window.S2Grid;
-    const place = { lat: 41.9028, lng: 12.4964 };
-    const [cell, small] = [14, 17].map((level) => Cell.fromLatLng(place, level));
-    const middle = cell.center();
-    const stretch = Math.cos(middle.lat * Math.PI / 180);
-    const tall = cell.corners().map((corner) => corner.lat);
-    const scale = height * 0.9 / (Math.max(...tall) - Math.min(...tall));
-    const toCanvas = ({ lat, lng }) => [width * 0.5 + (lng - middle.lng) * stretch * scale, height * 0.5 - (lat - middle.lat) * scale];
-    const view = [-0.6, -0.3, 0, 0.3, 0.6].flatMap((x) => [-0.6, 0, 0.6].map((y) => (
-      { lat: middle.lat + y * height / scale, lng: middle.lng + x * width / scale / stretch }
-    )));
-    const trace = (points) => points.forEach((point, index) => (index ? ctx.lineTo(...toCanvas(point)) : ctx.moveTo(...toCanvas(point))));
-    const drawLines = (lines, color, weight) => {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = weight;
-      ctx.beginPath();
-      lines.forEach(trace);
-      ctx.stroke();
-    };
-    ctx.fillStyle = "rgba(69, 240, 139, 0.24)";
-    ctx.beginPath();
-    trace(small.corners());
-    ctx.fill();
-    drawLines(gridLines(view, 17, 8), "rgba(69, 240, 139, 0.58)", Math.max(1.2, dpr * 1.2));
-    drawLines(gridLines(view, 14), "rgba(255, 209, 102, 0.92)", Math.max(2.4, dpr * 2.2));
-
-    ctx.fillStyle = "#2979ff";
-    ctx.beginPath();
-    ctx.arc(...toCanvas(small.center()), Math.max(5, width * 0.007), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#88bfff";
-    ctx.lineWidth = Math.max(2, dpr * 1.6);
-    ctx.stroke();
-  }
-
-  const redraw = () => {
-    drawMandelbrot();
-    drawSphere();
-    drawMap();
+  // the lens: the same plant, three times larger
+  const weed = $("weed"), lens = $("lens"), glass = lens.querySelector("i"); let at = [.36, .2];
+  const place = () => {
+    const W = weed.clientWidth, H = weed.clientHeight, k = Math.min(W / 1700, H / 1597), w = 1700 * k, h = 1597 * k, ox = (W - w) / 2, oy = (H - h) / 2, r = glass.offsetWidth / 2, gx = glass.offsetLeft + r, gy = glass.offsetTop + r, m = 3;
+    lens.style.transform = `translate(${ox + at[0] * w - gx}px,${oy + at[1] * h - gy}px)`; glass.style.backgroundSize = `${w * m}px auto`; glass.style.backgroundPosition = `${r - at[0] * w * m}px ${r - at[1] * h * m}px`; return [w, h];
   };
-  redraw();
-  window.addEventListener("resize", redraw, { passive: true });
+  const show = () => { lens.hidden = false; place() }; if (weed.complete) show(); else weed.onload = show; addEventListener("resize", place); addEventListener("load", place);
+  let hold = null;
+  lens.addEventListener("pointerdown", (e) => { lens.setPointerCapture(e.pointerId); hold = [e.clientX, e.clientY, ...at]; e.preventDefault() });
+  lens.addEventListener("pointermove", (e) => { if (!hold) return; const [w, h] = place(); at = [Math.max(.02, Math.min(.98, hold[2] + (e.clientX - hold[0]) / w)), Math.max(.02, Math.min(.98, hold[3] + (e.clientY - hold[1]) / h))]; place() });
+  for (const n of ["pointerup", "pointercancel"]) lens.addEventListener(n, () => { hold = null });
+
+  // the camera that chooses its own road
+  const road = $("road"), metric = $("metric"), turn = $("turn"), pen = road.getContext("2d"); let busy = false, restart = true, fall = false, worker;
+  try { worker = new Worker("walk.js") } catch { }
+  const frame = () => { if (!worker || busy || document.hidden || !walking()) return; const r = road.getBoundingClientRect(), w = Math.round(Math.min(760, r.width)), h = Math.round(w * r.height / r.width); if (!h) return; busy = true; worker.postMessage({ w, h, restart, fall }); restart = false };
+  const walking = seen(road, () => frame());
+  if (worker) worker.onmessage = ({ data }) => { busy = false; if (road.width !== data.w || road.height !== data.h) { road.width = data.w; road.height = data.h } pen.putImageData(new ImageData(data.p, data.w, data.h), 0, 0); metric.textContent = "Resolution: 1 / " + (data.shown < 1e4 ? Math.round(data.shown) : data.shown.toExponential(3).replace("+", "")); if (!still) setTimeout(frame, 45) };
+  document.addEventListener("visibilitychange", frame);
+  turn.addEventListener("click", () => { fall = !fall; restart = true; turn.textContent = fall ? "last" : "first"; turn.setAttribute("aria-pressed", fall); frame() });
+
+  // the cube blown up into a sphere, cut in four again and again
+  const globe = $("globe"), gl = globe.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false }), level = $("level");
+  if (!gl) { globe.style.display = "none"; return }
+  const make = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, "#version 300 es\n" + text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s };
+  const p = gl.createProgram(); gl.attachShader(p, make(gl.VERTEX_SHADER, "in vec2 a;out vec2 q;void main(){q=a*1.02;gl_Position=vec4(a,0.,1.);}"));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, `precision highp float;in vec2 q;out vec4 o;uniform mat3 M;uniform sampler2D T;uniform float L,px,R;uniform int N;uniform vec3 S[160];
+  float st(float u){return u>=0.?.5*sqrt(1.+3.*u):1.-.5*sqrt(1.-3.*u);}
+  float line(vec2 s,float n,float w){vec2 f=s*n,d=abs(f-round(f))/max(fwidth(f),vec2(1e-5));return 1.-smoothstep(w-.5,w+.5,min(d.x,d.y));}
+  void main(){float r=dot(q,q);if(r>1.){o=vec4(0.);return;}vec3 v=vec3(q,sqrt(1.-r)),n=v*M,a=abs(n);vec2 u;
+   if(a.x>=a.y&&a.x>=a.z)u=n.x>0.?vec2(n.y,n.z)/n.x:vec2(n.z,n.y)/n.x;else if(a.y>=a.z)u=n.y>0.?vec2(-n.x,n.z)/n.y:vec2(n.z,-n.x)/n.y;else u=n.z>0.?vec2(-n.x,-n.y)/n.z:vec2(-n.y,-n.x)/n.z;
+   vec2 s=vec2(st(u.x),st(u.y)),e=vec2(atan(n.y,n.x)/6.2831853+.5,.5-asin(clamp(n.z,-1.,1.))/3.14159265);
+   vec3 t=textureLod(T,e,0.).rgb;float g=dot(t,vec3(.35,.45,.2));g=smoothstep(.03,.62,g);vec3 c=mix(vec3(.075,.065,.068),vec3(.93,.89,.82),g*.86+.05);c*=.34+.72*pow(v.z,.55);
+   if(N>0){float one=-2.,two=-2.;int i1=0,i2=0;for(int i=0;i<N;i++){float d=dot(n,S[i]);if(d>one){two=one;i2=i1;one=d;i1=i;}else if(d>two){two=d;i2=i;}}
+    vec3 h=M*normalize(S[i1]-S[i2]);float far=dot(v,h)/max(length(h.xy-h.z*q/max(v.z,.02)),1e-4)*R,seme=length(M*S[i1]-v)*R;
+    c*=.72+.3*fract(float(i1)*.618);c=mix(c,vec3(1.,.82,.4),max((1.-smoothstep(.8*px-.5,.8*px+.5,far))*.92,1.-smoothstep(2.2*px-.6,2.2*px+.6,seme))*smoothstep(.05,.4,v.z));}
+   else{float k=floor(L),fine=line(s,exp2(k),.55*px),nuova=line(s,exp2(k+1.),.45*px)*smoothstep(.0,.5,fract(L));
+   float faccia=1.-smoothstep(1.1*px-.5,1.1*px+.5,min(min(s.x,1.-s.x)/max(fwidth(s.x),1e-5),min(s.y,1.-s.y)/max(fwidth(s.y),1e-5)));
+   c=mix(c,vec3(1.,.82,.4),max(max(fine*.8,nuova*.72),faccia)*smoothstep(.05,.4,v.z));}
+   float b=smoothstep(1.,1.-3.*fwidth(r),r);o=vec4(c*b,b);}`)); gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const A = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(A); gl.vertexAttribPointer(A, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(p, n), uM = U("M"), uL = U("L"), uP = U("px"), uR = U("R"), uN = U("N"), uS = U("S"); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([60, 60, 60])); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR);
+  const earth = new Image(); earth.onload = () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, earth); draw(performance.now(), true) };
+  // Voronoi: points at random, then each one walks to the middle of its cell
+  const four = $("four"), near = $("near"), many = $("many"), told2 = $("step"), flat = new Float32Array(480), PACE = 1.15; let voro = false, from, to, sides, n = 0, u = 0, M = null, ago = 0;
+  const say = () => { many.textContent = from.length; told2.textContent = `Step ${n}: ${sides.filter((x) => x === 6).length} cells have six sides.` };
+  const walk = () => { const r = Voronoi.step(from); to = r.next; sides = r.sides; say() };
+  const scatter = () => { from = Voronoi.scatter(122); n = 0; u = 0; walk(); if (still) { for (; n < 12; n++) { from = to; walk() } say() } };
+  const choose = (v) => { voro = v; four.setAttribute("aria-pressed", !v); near.setAttribute("aria-pressed", v); level.parentNode.classList.toggle("off", v); many.parentNode.classList.toggle("off", !v); if (v) scatter(); else clock = 0; if (still) draw(0, true) };
+  $("ways").hidden = false; four.addEventListener("click", () => choose(false)); near.addEventListener("click", () => choose(true));
+  const add = (e) => { const r = globe.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 2 - 1) * 1.02, y = (1 - (e.clientY - r.top) / r.height * 2) * 1.02, k = x * x + y * y; if (!voro || k > .98 || from.length > 159) return; const z = Math.sqrt(1 - k); from = now(); from.push([0, 1, 2].map((i) => x * M[3 * i] + y * M[3 * i + 1] + z * M[3 * i + 2])); n = 0; u = 0; walk(); if (still) draw(0, true) };
+  const now = () => { const t = still ? 0 : u * u * (3 - 2 * u); return from.map((a, i) => Voronoi.unit(a.map((x, j) => x + (to[i][j] - x) * t))) };
+  let yaw = -.25, pitch = .5, drag = null, before = 0, clock = 0, told = -1;
+  const draw = (t, once) => {
+    const dt = Math.min(.1, (t - before) / 1000 || 0); before = t; if (!drag && !still) yaw -= dt * .07; if (!still) clock += dt;
+    const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(Math.min(globe.clientWidth * d, voro ? 1000 : 1e4)); if (globe.width !== w) globe.width = globe.height = w; gl.viewport(0, 0, w, w);
+    if (voro && !still) { u += dt / PACE; if (u >= 1) { if (n < 40) { from = to; n++; u = 0; walk() } else { u = 1; ago += dt; if (ago > 6) { ago = 0; scatter() } } } }
+    const m = still ? 3 : clock / 2.6 % 6, L = m < 5 ? m : 5 * (6 - m), k = Math.min(5, Math.floor(L + .5)); if (k !== told) { told = k; level.textContent = `Now ${(6 * 4 ** k).toLocaleString("en")} cells.` }
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), f = [cp * cy, cp * sy, sp], r = [-sy, cy, 0], up = [-sp * cy, -sp * sy, cp];
+    M = [r[0], up[0], f[0], r[1], up[1], f[1], r[2], up[2], f[2]]; gl.uniformMatrix3fv(uM, false, M); gl.uniform1f(uR, w / 2.04); gl.uniform1i(uN, voro ? from.length : 0); if (voro) { now().forEach((p, i) => flat.set(p, 3 * i)); gl.uniform3fv(uS, flat) } gl.uniform1f(uL, L); gl.uniform1f(uP, w / globe.clientWidth); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!once && turning() && !still) requestAnimationFrame(draw);
+  };
+  const turning = seen(globe, (on) => { if (!on) return; if (!earth.src) earth.src = "plates/earth.webp"; before = performance.now(); requestAnimationFrame(draw) });
+  globe.addEventListener("pointerdown", (e) => { globe.setPointerCapture(e.pointerId); drag = [e.clientX, e.clientY, yaw, pitch] });
+  globe.addEventListener("pointermove", (e) => { if (!drag) return; const k = 2 / globe.clientWidth; yaw = drag[2] - (e.clientX - drag[0]) * k; pitch = Math.max(-1.5, Math.min(1.5, drag[3] + (e.clientY - drag[1]) * k)); if (still) draw(0, true) });
+  for (const n of ["pointerup", "pointercancel"]) globe.addEventListener(n, (e) => { if (drag && n === "pointerup" && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 6) add(e); drag = null });
 })();
