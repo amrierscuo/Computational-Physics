@@ -1,622 +1,28 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wiki-Map Struttura</title>
-    <!-- Font Awesome per icone (sole/luna) -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html { -webkit-text-size-adjust: 100%; }
-
-        :root {
-            --bg: #f8f9f9;
-            --surface: #ffffff;
-            --surface-light: #f1f3f4;
-            --border: #e3e6e8;
-            --text: #2c3e50;
-            --text-soft: #3b4b5e;
-            --text-muted: #6a737c;
-            --accent: #0a6bff;
-            --accent-bg: #e2ecfe;
-            --header-bg: #f1f3f4;
-            --footer-bg: #f1f3f4;
-            --shadow: none;
-            --link: #0a6bff;
-            --link-visited: #551a8b;
-            --code-bg: #f1f3f4;
-            --icon-border: 2px solid #000;
-            --icon-bg: transparent;
-        }
-
-        body.dark {
-            --bg: #1e1e1e;
-            --surface: #2d2d2d;
-            --surface-light: #3c3c3c;
-            --border: #3c3c3c;
-            --text: #e0e0e0;
-            --text-soft: #cccccc;
-            --text-muted: #a0a0a0;
-            --accent: #5794ff;
-            --accent-bg: #2a2a2a;
-            --header-bg: #2d2d2d;
-            --footer-bg: #2d2d2d;
-            --link: #81a9ff;
-            --link-visited: #c58aff;
-            --code-bg: #3c3c3c;
-            --icon-border: 2px solid #fff;
-        }
-
-
-
-        body.design-retro {
-            --bg: #050505;
-            --surface: #0d0d10;
-            --surface-light: #111116;
-            --border: rgba(255,43,191,.35);
-            --text: #ff8de1;
-            --text-soft: #d85cbc;
-            --text-muted: #8e3a7a;
-            --accent: #ff2bbf;
-            --accent-bg: rgba(255,43,191,.14);
-            --header-bg: #0d0d10;
-            --footer-bg: #0d0d10;
-            --shadow: 0 0 10px rgba(255,43,191,.22), 0 0 24px rgba(255,43,191,.08);
-            --link: #ff8de1;
-            --link-visited: #d85cbc;
-            --code-bg: #111116;
-            --icon-border: 1px solid #ff2bbf;
-            --icon-bg: #111116;
-            --line: #ff2bbf;
-            --line-soft: rgba(255,43,191,.35);
-            --glow: rgba(255,43,191,.22);
-            --glow-strong: rgba(255,43,191,.5);
-        }
-
-        body.design-retro::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background: repeating-linear-gradient(
-                to bottom,
-                transparent 0px,
-                transparent 2px,
-                rgba(255,255,255,.22) 3px,
-                transparent 4px
-            );
-            opacity: .12;
-            mix-blend-mode: screen;
-            z-index: 999;
-        }
-
-        body.design-retro::after {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            background:
-                radial-gradient(circle at 20% 0%, rgba(255,43,191,.12), transparent 30%),
-                radial-gradient(circle at 100% 20%, rgba(255,43,191,.08), transparent 24%),
-                radial-gradient(circle at center, transparent 58%, rgba(255,43,191,.05) 100%);
-            z-index: 998;
-        }
-
-        body.design-retro .container {
-            position: relative;
-            z-index: 1;
-        }
-
-        body.design-retro .sidebar,
-        body.design-retro .main-content,
-        body.design-retro .descrizione,
-        body.design-retro .search-wrapper,
-        body.design-retro .dropdown,
-        body.design-retro .main-linked,
-        body.design-retro footer,
-        body.design-retro .back-link {
-            border: 1px solid var(--line);
-            box-shadow: var(--shadow);
-            background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--surface);
-            border-radius: 18px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        body.design-retro .sidebar,
-        body.design-retro .main-content {
-            padding: 1rem;
-        }
-
-        body.design-retro .descrizione::before,
-        body.design-retro .search-wrapper::before,
-        body.design-retro .dropdown::before,
-        body.design-retro .main-linked::before,
-        body.design-retro footer::before,
-        body.design-retro .back-link::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 24%);
-            opacity: .22;
-        }
-
-        body.design-retro h1,
-        body.design-retro h2,
-        body.design-retro .modulo-titolo {
-            text-shadow: 0 0 10px var(--glow-strong);
-            letter-spacing: -0.03em;
-        }
-
-        body.design-retro .header-bar {
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 1rem;
-            background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--surface);
-            box-shadow: var(--shadow);
-        }
-
-        body.design-retro .theme-btn,
-        body.design-retro .lang-switch,
-        body.design-retro .design-switch {
-            border: 1px solid var(--line);
-            box-shadow: inset 0 0 10px rgba(0,0,0,.45);
-            background: var(--surface-light);
-        }
-
-        body.design-retro .lang-btn,
-        body.design-retro .design-btn {
-            color: var(--text);
-        }
-
-        body.design-retro .lang-btn.active,
-        body.design-retro .design-btn.active {
-            background: var(--accent);
-            color: #050505;
-            box-shadow: 0 0 18px var(--glow-strong);
-        }
-
-        body.design-retro #themeToggle {
-            opacity: .45;
-            filter: grayscale(.6);
-        }
-
-        body.design-retro .theme-btn:hover,
-        body.design-retro .lang-btn:hover,
-        body.design-retro .design-btn:hover,
-        body.design-retro .back-link:hover,
-        body.design-retro a:hover {
-            filter: brightness(1.16);
-            text-shadow: 0 0 8px var(--glow-strong);
-        }
-
-        body.design-retro #search,
-        body.design-retro pre,
-        body.design-retro .conteggi-lista,
-        body.design-retro .preview-results,
-        body.design-retro .dropdown summary {
-            border: 1px solid var(--line-soft);
-            box-shadow: inset 0 0 12px rgba(0,0,0,.28);
-        }
-
-        body.design-retro .dropdown summary:hover,
-        body.design-retro .preview-item:hover,
-        body.design-retro .modulo-titolo a:hover {
-            background: var(--accent-bg);
-        }
-
-        body.design-retro .modulo-titolo a,
-        body.design-retro .back-link {
-            border-color: var(--line-soft);
-            background: var(--surface-light);
-            box-shadow: 0 0 12px var(--glow);
-        }
-
-        body.design-retro .preview-results::-webkit-scrollbar,
-        body.design-retro .dropdown-content::-webkit-scrollbar {
-            width: 10px;
-            height: 10px;
-        }
-        body.design-retro .preview-results::-webkit-scrollbar-thumb,
-        body.design-retro .dropdown-content::-webkit-scrollbar-thumb {
-            background: var(--accent);
-            border-radius: 999px;
-        }
-
-        .design-switch {
-            display: flex;
-            gap: 0.5rem;
-            background: var(--surface);
-            border: 2px solid #000;
-            border-radius: 30px;
-            padding: 0.3rem;
-        }
-        .design-btn {
-            background: transparent;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 30px;
-            font-weight: 600;
-            cursor: pointer;
-            color: var(--text);
-            transition: 0.1s;
-        }
-        .design-btn.active {
-            background: var(--accent);
-            color: white;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin: 0 auto 1rem;
-            padding: .8rem 1.2rem;
-            text-align: center;
-            color: var(--link);
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-        }
-
-        body {
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-            transition: background-color 0.2s, color 0.1s;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 2rem auto;
-            padding: 0 2rem;
-            flex: 1;
-            width: 100%;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 2rem;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            flex: 1 1 300px;
-            min-width: 260px;
-        }
-
-        .main-content {
-            flex: 3 1 600px;
-        }
-
-        /* Header */
-        .header-bar {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 2rem;
-            gap: 1rem;
-        }
-
-        h1 {
-            font-size: 2rem;
-            font-weight: 600;
-            color: var(--text);
-            letter-spacing: -0.02em;
-        }
-
-        .theme-btn {
-            background: var(--surface);
-            border: 2px solid #000;
-            border-radius: 50%;
-            width: 48px;
-            height: 48px;
-            cursor: pointer;
-            color: var(--text);
-            transition: 0.1s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            background: var(--icon-bg);
-        }
-        .theme-btn i {
-            border: none;
-        }
-
-        /* Switch lingua */
-        .lang-switch {
-            display: flex;
-            gap: 0.5rem;
-            background: var(--surface);
-            border: 2px solid #000;
-            border-radius: 30px;
-            padding: 0.3rem;
-        }
-        .lang-btn {
-            background: transparent;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 30px;
-            font-weight: 600;
-            cursor: pointer;
-            color: var(--text);
-            transition: 0.1s;
-        }
-        .lang-btn.active {
-            background: var(--accent);
-            color: white;
-        }
-
-        /* descrizione breve */
-        .descrizione {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            padding: 1.2rem 1.5rem;
-            border-radius: 8px;
-            margin-bottom: 2rem;
-            font-size: 1rem;
-            color: var(--text-soft);
-        }
-
-        /* barra di ricerca */
-        .search-wrapper {
-            margin-bottom: 1.5rem;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1rem;
-        }
-        #search {
-            width: 100%;
-            padding: 0.8rem 1.2rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface-light);
-            color: var(--text);
-            font-size: 1rem;
-            outline: none;
-            transition: 0.1s;
-        }
-        #search:focus {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--accent-bg);
-        }
-
-        /* anteprima risultati */
-        .preview-results {
-            margin-top: 1rem;
-            max-height: 400px;
-            overflow-y: auto;
-            background: var(--surface-light);
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            padding: 0.5rem;
-        }
-        .preview-item {
-            padding: 0.5rem;
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-            transition: 0.1s;
-        }
-        .preview-item:last-child {
-            border-bottom: none;
-        }
-        .preview-item:hover {
-            background: var(--accent-bg);
-        }
-        .preview-item a {
-            color: var(--link);
-            text-decoration: none;
-            font-weight: 500;
-            display: block;
-        }
-        .preview-item small {
-            color: var(--text-muted);
-            font-size: 0.8rem;
-        }
-
-        /* dropdown */
-        .dropdown {
-            margin-bottom: 1rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-        }
-        .dropdown summary {
-            padding: 1rem 1.5rem;
-            font-size: 1.1rem;
-            font-weight: 500;
-            cursor: pointer;
-            list-style: none;
-            background: var(--surface-light);
-            border-bottom: 1px solid transparent;
-            transition: 0.1s;
-        }
-        .dropdown summary:hover {
-            background: var(--border);
-        }
-        .dropdown[open] summary {
-            border-bottom: 1px solid var(--border);
-        }
-        .dropdown-content {
-            padding: 1.5rem;
-            background: var(--surface);
-            overflow-x: auto;
-        }
-
-        pre {
-            font-family: 'SF Mono', 'Fira Code', monospace;
-            font-size: 0.9rem;
-            white-space: pre-wrap;
-            word-break: break-word;
-            background: var(--code-bg);
-            padding: 1rem;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            color: var(--text-soft);
-        }
-
-        .conteggi-lista {
-            background: var(--code-bg);
-            padding: 1rem 1.5rem;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            color: var(--text-soft);
-            font-size: 1rem;
-        }
-        .conteggi-lista p {
-            margin: 0.5rem 0;
-        }
-
-        /* sezione link (generata) */
-        .main-linked {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 2rem;
-            margin-top: 1rem;
-        }
-        .main-linked h2 {
-            font-size: 1.8rem;
-            font-weight: 500;
-            margin-bottom: 2rem;
-            color: var(--text);
-            border-bottom: 1px solid var(--border);
-            padding-bottom: 0.8rem;
-        }
-
-        .modulo-card {
-            margin-bottom: 2.5rem;
-        }
-        .modulo-titolo {
-            font-size: 1.5rem;
-            font-weight: 500;
-            margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-        .modulo-titolo a {
-            font-size: 0.85rem;
-            font-weight: 400;
-            background: var(--accent-bg);
-            color: var(--accent);
-            padding: 0.2rem 1rem;
-            border-radius: 4px;
-            text-decoration: none;
-            border: 1px solid var(--border);
-        }
-        .modulo-titolo a:hover {
-            background: var(--border);
-            text-decoration: none;
-        }
-
-        ul {
-            list-style-type: none;
-            padding-left: 0;
-        }
-        li {
-            margin-bottom: 0.5rem;
-            padding-left: 1.2rem;
-            position: relative;
-        }
-        li::before {
-            content: "•";
-            position: absolute;
-            left: 0.2rem;
-            color: var(--text-muted);
-        }
-        .sottolista {
-            margin-top: 0.5rem;
-            margin-left: 1rem;
-            list-style-type: none;
-        }
-        .sottolista li {
-            padding-left: 1.5rem;
-        }
-        .sottolista li::before {
-            content: "◦";
-            color: var(--text-muted);
-        }
-        a {
-            color: var(--link);
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-
-        footer {
-            margin-top: 3rem;
-            text-align: center;
-            padding: 1.5rem;
-            background: var(--footer-bg);
-            color: var(--text-muted);
-            border-top: 1px solid var(--border);
-            font-size: 0.9rem;
-        }
-
-        /* Responsive */
-        @media (max-width: 800px) {
-            .container {
-                flex-direction: column;
-            }
-            .design-switch,
-            .lang-switch {
-                flex: 1 1 auto;
-                justify-content: center;
-            }
-            .design-btn,
-            .lang-btn {
-                flex: 1 1 auto;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wiki-Map Struttura</title>
+<meta name="theme-color" content="#5a3019">
+<link rel="preload" href="wikimap/strip.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="wikimap/wikimap.css">
 </head>
 <body class="design-retro">
-    <div class="container">
-        <aside class="sidebar">
-            <div class="header-bar" style="margin-top:0;">
-                <h1>Wiki-Map Struttura</h1>
-                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
-                    <div class="design-switch" id="designSwitch">
-                        <button class="design-btn active" data-design="retro">RETRO</button>
-                        <button class="design-btn" data-design="classic">BASE</button>
-                    </div>
-                    <div class="lang-switch" id="langSwitch">
-                        <button class="lang-btn active" data-lang="en">EN</button>
-                        <button class="lang-btn" data-lang="it">IT</button>
-                    </div>
-                    <button class="theme-btn" id="themeToggle">
-                        <i class="fas fa-sun"></i>
-                    </button>
-                </div>
-            </div>
-			<div class="descrizione">
-				<p>Programma esatto di Struttura della Materia · 60/60 [Imm.2023/24]. Lo switch EN/IT cambia <span style="font-weight:bold; text-decoration:underline; color:#00ff00;">solo i link</span> Wikipedia (il testo degli argomenti rimane in italiano). La ricerca si adatta alla lingua selezionata. Qui sotto: programma originale in formato TXT e conteggio preliminare degli argomenti.</p>
-				<p><i>Può tornare utile per trovare e preparare una discussione introduttiva agli argomenti, tuttavia è pessimo per studiare, soprattutto i link in ITA, ne mancano parecchi, ma alcuni in ENG potrebbero tornare utili in certe situazioni.</i></p>
-			</div>
-            <!-- Ricerca con anteprima -->
-            <div class="search-wrapper">
-                <input type="text" id="search" placeholder="Cerca argomento..." autocomplete="off">
-                <div class="preview-results" id="previewResults"></div>
-            </div>
-
-            <!-- Dropdown programma originale -->
-            <details class="dropdown">
-                <summary>programma originale · formato txt</summary>
-                <div class="dropdown-content">
-                    <pre>Modulo 1 - 20h - FISICA ATOMICA
+<div class="container">
+<aside class="sidebar">
+<nav><a href="../index.html" class="back-link" data-t="back">Back to the index</a><span class="page-lang"><button type="button" data-language="en" lang="en">English</button><button type="button" data-language="it" lang="it">Italiano</button></span></nav>
+<h1 class="plate">Wiki-Map Struttura</h1>
+<div class="desk">
+<div class="switches">
+<div class="design-switch" id="designSwitch" role="group" aria-label="Look" data-a="sw1"><button type="button" class="design-btn" data-design="retro">RETRO</button><button type="button" class="design-btn" data-design="classic">BASE</button><button type="button" class="theme-btn" id="themeToggle" data-t="light">light</button></div>
+<div class="lang-switch" id="langSwitch" role="group" aria-label="Wikipedia links" data-a="sw2"><span data-t="sw2">Wikipedia links</span><button type="button" class="lang-btn active" data-lang="en">EN</button><button type="button" class="lang-btn" data-lang="it">IT</button></div>
+</div>
+<div class="search-wrapper"><input type="search" id="search" placeholder="Search a topic..." aria-label="Search a topic" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="preview-results" id="previewResults" aria-live="polite"></div></div>
+<div class="dial" id="dial"><button type="button" class="wake" aria-label="Dial the number of a name." data-a="dial"></button><div class="face"><img src="wikimap/dial.webp" width="560" height="585" alt=""><img class="ring" src="wikimap/ring.webp" width="494" height="507" alt=""><button type="button" data-d="1" aria-label="1"></button><button type="button" data-d="2" aria-label="2"></button><button type="button" data-d="3" aria-label="3"></button><button type="button" data-d="4" aria-label="4"></button><button type="button" data-d="5" aria-label="5"></button><button type="button" data-d="6" aria-label="6"></button><button type="button" data-d="7" aria-label="7"></button><button type="button" data-d="8" aria-label="8"></button><button type="button" data-d="9" aria-label="9"></button><button type="button" data-d="0" aria-label="0"></button></div><p><span data-t="dial">Dial the number of a name.</span> <output id="dialled"></output></p></div>
+</div>
+<div class="descrizione"><p data-t="p1">Exact syllabus of Struttura della Materia · 60/60 [enrolled 2023/24]. The EN/IT switch changes <b class="solo">only the links</b> to Wikipedia (the text of the topics stays in Italian). The search follows the language you choose. Below: the original syllabus as TXT and the first count of the topics.</p><p data-t="p2"><i>It can help to find and prepare an introductory talk on the topics, but it is terrible for studying, above all the links in ITA: quite a few are missing, but some in ENG could come in handy in certain situations.</i></p>
+<details class="dropdown"><summary data-t="d1">original syllabus · txt format</summary><pre lang="it" tabindex="0">Modulo 1 - 20h - FISICA ATOMICA
 - Richiami sui modelli pre-quantistici e sulla trattazione quantistica dell'atomo di idrogeno
 - Atomi idrogenoidi: momenti magnetici, spin, interazione spin-orbita, effetti relativistici, notazione spettroscopica, effetti di campo elettrico e magnetico
 - Interazione radiazione-materia: emissione e assorbimento, fenomenologia e teoria microscopica dei coefficienti di Einstein, regole di selezione, il LASER
@@ -638,414 +44,128 @@ Modulo 3 -20h - FISICA DELLO STATO SOLIDO
 Modulo 4 - 12h - FISICA STATISTICA
 - Statistica di Boltzmann: il gas classico
 - Statistica di Bose-Einstein: il gas di fotoni e fononi
-- Statistica di Fermi-Dirac: il gas di elettroni</pre>
-                </div>
-            </details>
-
-            <!-- Dropdown conteggi -->
-            <details class="dropdown">
-                <summary>conteggi preliminari (prima dello studio)</summary>
-                <div class="dropdown-content">
-                    <div class="conteggi-lista">
-                        <p><strong>Modulo 1 - Fisica atomica</strong> · 4 argomenti (28 link)</p>
-                        <p><strong>Modulo 2 - Fisica molecolare</strong> · 6 argomenti (16 link)</p>
-                        <p><strong>Modulo 3 - Fisica dello stato solido</strong> · 3 argomenti (17 link)</p>
-                        <p><strong>Modulo 4 - Fisica statistica</strong> · 3 argomenti (8 link)</p>
-                        <p>──────</p>
-                        <p><strong>Totale complessivo:</strong> 16 argomenti · 69 collegamenti ipertestuali</p>
-                        <p style="font-size:0.9rem; margin-top:1rem;">*Ogni concetto elementare è linkato singolarmente. I titoli dei moduli hanno link di panoramica.</p>
-                    </div>
-                </div>
-            </details>
-        </aside>
-
-        <main class="main-content">
-            <!-- Sezione link generata dinamicamente -->
-            <div class="main-linked" id="linkedSection">
-                <h2>Mappa dei link Wikipedia (<span id="linkCount"></span> collegamenti)</h2>
-                <div id="moduliContainer"></div>
-            </div>
-        </main>
-    </div>
-
-<a href="../index.html" class="back-link">Ritorna all'Indice</a>
-    <footer>
-        <p>mappa tematica dei link · ultimo aggiornamento: marzo 2026 · i collegamenti puntano a Wikipedia (lingua selezionata).</p>
-    </footer>
-
-    <script>
-        (function() {
-            // ---------- ARRAY DATI COMPLETO (bilingue) ----------
-            const data = [
-                {
-                    id: 1,
-                    titolo: "Modulo 1 - 20h - FISICA ATOMICA",
-                    link: {
-                        en: "https://en.wikipedia.org/wiki/Atomic_physics",
-                        it: "https://it.wikipedia.org/wiki/Fisica_atomica"
-                    },
-                    argomenti: [
-                        {
-                            testo: "Richiami sui modelli pre-quantistici e sulla trattazione quantistica dell'atomo di idrogeno",
-                            sottovoci: [
-               
-                 { nome: "modelli pre-quantistici", link: { en: "https://en.wikipedia.org/wiki/Old_quantum_theory", it: "https://it.wikipedia.org/wiki/Meccanica_quantistica#Crisi_della_fisica_classica_e_ricerca_di_una_nuova_teoria" } },
-                                { nome: "atomo di idrogeno", link: { en: "https://en.wikipedia.org/wiki/Hydrogen_atom", it: "https://it.wikipedia.org/wiki/Atomo_di_idrogeno" } }
-                            ]
-                        },
-                        {
-                            testo: "Atomi idrogenoidi: momenti magnetici, spin, interazione spin-orbita, effetti relativistici, notazione spettroscopica, effetti di campo elettrico e magnetico",
-                            sottovoci: [
-                                { nome: "Atomi idrogenoidi(carenza versioni ITA)", link: { en: "https://en.wikipedia.org/wiki/Hydrogen-like_atom", it: "https://it.wikipedia.org/wiki/Atomo_idrogenoide" } },
-                                { nome: "momenti magnetici", link: { en: "https://en.wikipedia.org/wiki/Magnetic_moment", it: "https://it.wikipedia.org/wiki/Momento_magnetico" } },
-                                { nome: "spin", link: { en: "https://en.wikipedia.org/wiki/Spin_(physics)", it: "https://it.wikipedia.org/wiki/Spin" } },
-                                { nome: "interazione spin-orbita", link: { en: "https://en.wikipedia.org/wiki/Spin-orbit_interaction", it: "https://it.wikipedia.org/wiki/Interazione_spin-orbita" } },
-                                { nome: "effetti relativistici", link: { en: "https://en.wikipedia.org/wiki/Fine_structure", it: "https://it.wikipedia.org/wiki/Struttura_fine" } },
-                                { nome: "notazione spettroscopica", link: { en: "https://en.wikipedia.org/wiki/Spectroscopic_notation", it: "https://it.wikipedia.org/wiki/Notazione_spettroscopica" } },
-                                { nome: "campo elettrico", link: { en: "https://en.wikipedia.org/wiki/Stark_effect", it: "https://it.wikipedia.org/wiki/Effetto_Stark" } },
-                                { nome: "campo magnetico", link: { en: "https://en.wikipedia.org/wiki/Zeeman_effect", it: "https://it.wikipedia.org/wiki/Effetto_Zeeman" } }
-                            ]
-                        },
-                        {
-                            testo: "Interazione radiazione-materia: emissione e assorbimento, fenomenologia e teoria microscopica dei coefficienti di Einstein, regole di selezione, il LASER",
-                            sottovoci: [
-                                { nome: "Interazione radiazione-materia", link: { en: "https://en.wikipedia.org/wiki/Radiation", it: "https://it.wikipedia.org/wiki/Radiazione_elettromagnetica#Propagazione_della_radiazione_nei_materiali" } },
-                                { nome: "emissione", link: { en: "https://en.wikipedia.org/wiki/Emission_(electromagnetic_radiation)", it: "https://it.wikipedia.org/wiki/Emissione_stimolata" } },
-                                { nome: "assorbimento", link: { en: "https://en.wikipedia.org/wiki/Absorption_(electromagnetic_radiation)", it: "https://it.wikipedia.org/wiki/Assorbimento_(ottica)" } },
-                                { nome: "coefficienti di Einstein", link: { en: "https://en.wikipedia.org/wiki/Einstein_coefficients", it: "https://it.wikipedia.org/wiki/Coefficienti_di_Einstein" } },
-                                { nome: "regole di selezione", link: { en: "https://en.wikipedia.org/wiki/Selection_rule", it: "https://it.wikipedia.org/wiki/Regole_di_selezione" } },
-                                { nome: "LASER", link: { en: "https://en.wikipedia.org/wiki/Laser", it: "https://it.wikipedia.org/wiki/Laser" } }
-                            ]
-                        },
-                        {
-                            testo: "Atomi a più elettroni: stati di singoletto e di tripletto, l’atomo di elio, approsimazione di campo centrale, effetti di spin, la tabella periodica degli elementi, metodi di Hartree e Hartree-Fock e “configuration interaction”, effetti di campo magnetico.",
-                            sottovoci: [
-                                { nome: "Atomi a più elettroni", link: { en: "https://en.wikipedia.org/wiki/Atom", it: "https://it.wikipedia.org/wiki/Atomo" } },
-                                { nome: "stati di singoletto", link: { en: "https://en.wikipedia.org/wiki/Singlet_state", it: "https://it.wikipedia.org/wiki/Singoletto" } },
-                                { nome: "stati di tripletto", link: { en: "https://en.wikipedia.org/wiki/Triplet_state", it: "https://it.wikipedia.org/wiki/Tripletto" } },
-                                { nome: "atomo di elio", link: { en: "https://en.wikipedia.org/wiki/Helium_atom", it: "https://it.wikipedia.org/wiki/Atomo_di_elio" } },
-                                { nome: "approssimazione di campo centrale", link: { en: "https://en.wikipedia.org/wiki/Mean_field_theory", it: "https://it.wikipedia.org/wiki/Approssimazione_di_campo_centrale" } },
-                                { nome: "effetti di spin", link: { en: "https://en.wikipedia.org/wiki/Spin_(physics)", it: "https://it.wikipedia.org/wiki/Spin" } },
-                                { nome: "tabella periodica", link: { en: "https://en.wikipedia.org/wiki/Periodic_table", it: "https://it.wikipedia.org/wiki/Tavola_periodica" } },
-                                { nome: "metodo di Hartree", link: { en: "https://en.wikipedia.org/wiki/Hartree_equation", it: "https://it.wikipedia.org/wiki/Metodo_di_Hartree" } },
-                                { nome: "metodo di Hartree-Fock", link: { en: "https://en.wikipedia.org/wiki/Hartree-Fock_method", it: "https://it.wikipedia.org/wiki/Metodo_di_Hartree-Fock" } },
-                                { nome: "configuration interaction", link: { en: "https://en.wikipedia.org/wiki/Configuration_interaction", it: "https://it.wikipedia.org/wiki/Interazione_di_configurazione" } },
-                                { nome: "effetti di campo magnetico", link: { en: "https://en.wikipedia.org/wiki/Zeeman_effect", it: "https://it.wikipedia.org/wiki/Effetto_Zeeman" } }
-                            ]
-                        }
-                    ]
-                },
-                {
-                    id: 2,
-                    titolo: "Modulo 2 - 20h - FISICA MOLECOLARE",
-                    link: {
-                        en: "https://en.wikipedia.org/wiki/Molecular_physics",
-                        it: "https://it.wikipedia.org/wiki/Fisica_molecolare"
-                    },
-                    argomenti: [
-                        {
-                            testo: "Inquadramento generale, approssimazione di Born-Oppenheimer, legame molecolare",
-                            sottovoci: [
-                                { nome: "Inquadramento generale", link: { en: "https://en.wikipedia.org/wiki/Molecule", it: "https://it.wikipedia.org/wiki/Molecola" } },
-                                { nome: "approssimazione di Born-Oppenheimer", link: { en: "https://en.wikipedia.org/wiki/Born-Oppenheimer_approximation", it: "https://it.wikipedia.org/wiki/Approssimazione_di_Born-Oppenheimer" } },
-                                { nome: "legame molecolare", link: { en: "https://en.wikipedia.org/wiki/Chemical_bond", it: "https://it.wikipedia.org/wiki/Legame_chimico" } }
-                            ]
-                        },
-                        {
-                            testo: "Moti nucleari in molecole biatomiche: spettri rotazionali, vibrazionali e roto-vibrazionali",
-                            sottovoci: [
-                                { nome: "Moti nucleari in molecole biatomiche", link: { en: "https://en.wikipedia.org/wiki/Diatomic_molecule", it: "https://it.wikipedia.org/wiki/Molecola_biatomica" } },
-                                { nome: "spettri rotazionali", link: { en: "https://en.wikipedia.org/wiki/Rotational_spectroscopy", it: "https://it.wikipedia.org/wiki/Spettroscopia_rotazionale" } },
-                                { nome: "spettri vibrazionali", link: { en: "https://en.wikipedia.org/wiki/Vibrational_spectroscopy", it: "https://it.wikipedia.org/wiki/Spettroscopia_vibrazionale" } },
-                                { nome: "spettri roto-vibrazionali", link: { en: "https://en.wikipedia.org/wiki/Rotational-vibrational_spectroscopy", it: "https://it.wikipedia.org/wiki/Spettroscopia_roto-vibrazionale" } }
-                            ]
-                        },
-                        {
-                            testo: "Diffusione Rayleigh e Raman",
-                            sottovoci: [
-                                { nome: "Diffusione Rayleigh", link: { en: "https://en.wikipedia.org/wiki/Rayleigh_scattering", it: "https://it.wikipedia.org/wiki/Diffusione_Rayleigh" } },
-                                { nome: "Raman", link: { en: "https://en.wikipedia.org/wiki/Raman_scattering", it: "https://it.wikipedia.org/wiki/Spettroscopia_Raman" } }
-                            ]
-                        },
-                        {
-                            testo: "Moti nucleari in molecole poliatomiche: le coordinate collettive e modi normali",
-                            sottovoci: [
-                                { nome: "Moti nucleari in molecole poliatomiche", link: { en: "https://en.wikipedia.org/wiki/Polyatomic_molecule", it: "https://it.wikipedia.org/wiki/Molecola_poliatomica" } },
-                                { nome: "coordinate collettive(mmmh)", link: { en: "https://en.wikipedia.org/wiki/Collective_coordinate", it: "https://it.wikipedia.org/wiki/Modo_normale" } },
-                                { nome: "modi normali", link: { en: "https://en.wikipedia.org/wiki/Normal_mode", it: "https://it.wikipedia.org/wiki/Modo_normale" } }
-                            ]
-                        },
-                        {
-                            testo: "Struttura elettronica di molecole bi- e poli-atomiche",
-                            sottovoci: [
-                                { nome: "Struttura elettronica", link: { en: "https://en.wikipedia.org/wiki/Electronic_structure", it: "https://it.wikipedia.org/wiki/Struttura_elettronica" } }
-                            ]
-                        },
-                        {
-                            testo: "Transizioni elettroniche e principio di Franck-Condon",
-                            sottovoci: [
-                                { nome: "Transizioni elettroniche", link: { en: "https://en.wikipedia.org/wiki/Electronic_transition", it: "https://it.wikipedia.org/wiki/Transizione_elettronica" } },
-                                { nome: "principio di Franck-Condon", link: { en: "https://en.wikipedia.org/wiki/Franck-Condon_principle", it: "https://it.wikipedia.org/wiki/Principio_di_Franck-Condon" } }
-                            ]
-                        }
-                    ]
-                },
-                {
-                    id: 3,
-                    titolo: "Modulo 3 - 20h - FISICA DELLO STATO SOLIDO",
-                    link: {
-                        en: "https://en.wikipedia.org/wiki/Solid-state_physics",
-                        it: "https://it.wikipedia.org/wiki/Fisica_dello_stato_solido"
-                    },
-                    argomenti: [
-                        {
-                            testo: "Lo stato solido: definizione, approssimazioni di base e descrizione cristallografica",
-                            sottovoci: [
-                                { nome: "Lo stato solido", link: { en: "https://en.wikipedia.org/wiki/Solid", it: "https://it.wikipedia.org/wiki/Solido" } },
-                                { nome: "descrizione cristallografica", link: { en: "https://en.wikipedia.org/wiki/Crystallography", it: "https://it.wikipedia.org/wiki/Cristallografia" } }
-                            ]
-                        },
-                        {
-                            testo: "Proprietà vibrazionali (fononi) e termiche (calori specifici e trasporto di calore)",
-                            sottovoci: [
-                                { nome: "Proprietà vibrazionali", link: { en: "https://en.wikipedia.org/wiki/Phonon", it: "https://it.wikipedia.org/wiki/Fonone" } },
-                                { nome: "fononi", link: { en: "https://en.wikipedia.org/wiki/Phonon", it: "https://it.wikipedia.org/wiki/Fonone" } },
-                                { nome: "calori specifici", link: { en: "https://en.wikipedia.org/wiki/Specific_heat_capacity", it: "https://it.wikipedia.org/wiki/Calore_specifico" } },
-                                { nome: "trasporto di calore", link: { en: "https://en.wikipedia.org/wiki/Thermal_conduction", it: "https://it.wikipedia.org/wiki/Conduzione_termica" } }
-                            ]
-                        },
-                        {
-                            testo: "Proprietà elettroniche: teoria del gas di elettroni, elettroni in potenziale periodico (teorema di Bloch e teorema di Kronig-Penney), modello a bande, classificazione metalli-isolanti, teoria elementare del trasporto di carica, i semiconduttori, assorbimento ottico.",
-                            sottovoci: [
-                                { nome: "Proprietà elettroniche", link: { en: "https://en.wikipedia.org/wiki/Electronic_band_structure", it: "https://it.wikipedia.org/wiki/Struttura_elettronica_a_bande" } },
-                                { nome: "teoria del gas di elettroni", link: { en: "https://en.wikipedia.org/wiki/Free_electron_model", it: "https://it.wikipedia.org/wiki/Modello_del_elettrone_libero" } },
-                                { nome: "elettroni in potenziale periodico", link: { en: "https://en.wikipedia.org/wiki/Bloch_wave", it: "https://it.wikipedia.org/wiki/Teorema_di_Bloch" } },
-                                { nome: "teorema di Bloch", link: { en: "https://en.wikipedia.org/wiki/Bloch%27s_theorem", it: "https://it.wikipedia.org/wiki/Teorema_di_Bloch" } },
-                                { nome: "teorema di Kronig-Penney", link: { en: "https://en.wikipedia.org/wiki/Kronig-Penney_model", it: "https://it.wikipedia.org/wiki/Modello_di_Kronig-Penney" } },
-                                { nome: "modello a bande", link: { en: "https://en.wikipedia.org/wiki/Electronic_band_structure", it: "https://it.wikipedia.org/wiki/Struttura_elettronica_a_bande" } },
-                                { nome: "classificazione metalli-isolanti", link: { en: "https://en.wikipedia.org/wiki/Band_gap", it: "https://it.wikipedia.org/wiki/Banda_proibita" } },
-                                { nome: "teoria elementare del trasporto di carica", link: { en: "https://en.wikipedia.org/wiki/Drude_model", it: "https://it.wikipedia.org/wiki/Modello_di_Drude" } },
-                                { nome: "i semiconduttori", link: { en: "https://en.wikipedia.org/wiki/Semiconductor", it: "https://it.wikipedia.org/wiki/Semiconduttore" } },
-                                { nome: "assorbimento ottico(mmmh)", link: { en: "https://en.wikipedia.org/wiki/Optical_properties_of_solids", it: "https://it.wikipedia.org/wiki/Proprietà_ottiche_dei_solidi" } }
-                            ]
-                        }
-                    ]
-                },
-                {
-                    id: 4,
-                    titolo: "Modulo 4 - 12h - FISICA STATISTICA",
-                    link: {
-                        en: "https://en.wikipedia.org/wiki/Statistical_physics",
-                        it: "https://it.wikipedia.org/wiki/Fisica_statistica"
-                    },
-                    argomenti: [
-                        {
-                            testo: "Statistica di Boltzmann: il gas classico",
-                            sottovoci: [
-                                { nome: "Statistica di Boltzmann", link: { en: "https://en.wikipedia.org/wiki/Maxwell-Boltzmann_statistics", it: "https://it.wikipedia.org/wiki/Distribuzione_di_Maxwell-Boltzmann" } },
-                                { nome: "gas classico", link: { en: "https://en.wikipedia.org/wiki/Ideal_gas", it: "https://it.wikipedia.org/wiki/Gas_ideale" } }
-                            ]
-                        },
-                        {
-                            testo: "Statistica di Bose-Einstein: il gas di fotoni e fononi",
-                            sottovoci: [
-                                { nome: "Statistica di Bose-Einstein", link: { en: "https://en.wikipedia.org/wiki/Bose-Einstein_statistics", it: "https://it.wikipedia.org/wiki/Statistica_di_Bose-Einstein" } },
-                                { nome: "gas di fotoni", link: { en: "https://en.wikipedia.org/wiki/Photon_gas", it: "https://it.wikipedia.org/wiki/Gas_di_fotoni" } },
-                                { nome: "gas di fononi", link: { en: "https://en.wikipedia.org/wiki/Phonon", it: "https://it.wikipedia.org/wiki/Fonone" } }
-                            ]
-                        },
-                        {
-                            testo: "Statistica di Fermi-Dirac: il gas di elettroni",
-                            sottovoci: [
-                                { nome: "Statistica di Fermi-Dirac", link: { en: "https://en.wikipedia.org/wiki/Fermi-Dirac_statistics", it: "https://it.wikipedia.org/wiki/Statistica_di_Fermi-Dirac" } },
-                                { nome: "gas di elettroni", link: { en: "https://en.wikipedia.org/wiki/Fermi_gas", it: "https://it.wikipedia.org/wiki/Gas_di_elettroni" } }
-                            ]
-                        }
-                    ]
-                }
-            ];
-
-            // ---------- VARIABILI GLOBALI ----------
-            let currentLang = 'en'; // lingua corrente (impostata su inglese)
-
-            // Elementi DOM
-            const themeBtn = document.getElementById('themeToggle');
-            const body = document.body;
-            const langBtns = document.querySelectorAll('.lang-btn');
-            const designBtns = document.querySelectorAll('.design-btn');
-            const searchInput = document.getElementById('search');
-            const previewDiv = document.getElementById('previewResults');
-            const moduliContainer = document.getElementById('moduliContainer');
-            const linkCountSpan = document.getElementById('linkCount');
-
-            // ---------- FUNZIONE PER CONTARE TOTALE LINK ----------
-            function countLinks() {
-                let total = 0;
-                data.forEach(modulo => {
-                    modulo.argomenti.forEach(arg => {
-                        total += arg.sottovoci.length;
-                    });
-                });
-                return total;
-            }
-            linkCountSpan.textContent = countLinks();
-
-            // ---------- FUNZIONE PER GENERARE HTML DINAMICAMENTE ----------
-            function renderModuli() {
-                let html = '';
-                data.forEach(modulo => {
-                    html += `<div class="modulo-card" data-modulo="${modulo.id}">`;
-                    html += `<div class="modulo-titolo">`;
-                    html += `<span>${modulo.titolo}</span>`;
-                    html += `<a href="${modulo.link[currentLang]}" target="_blank" rel="noopener">modulo</a>`;
-                    html += `</div><ul>`;
-
-                    modulo.argomenti.forEach(arg => {
-                        html += `<li>${arg.testo}`;
-                        if (arg.sottovoci.length > 0) {
-                            html += `<ul class="sottolista">`;
-                            arg.sottovoci.forEach(sotto => {
-                                html += `<li><a href="${sotto.link[currentLang]}" target="_blank">${sotto.nome}</a></li>`;
-                            });
-                            html += `</ul>`;
-                        }
-                        html += `</li>`;
-                    });
-
-                    html += `</ul></div>`;
-                });
-                moduliContainer.innerHTML = html;
-            }
-
-            // ---------- FUNZIONE PER AGGIORNARE TUTTI I LINK (cambia lingua) ----------
-            function updateLanguage(lang) {
-                currentLang = lang;
-                // aggiorna tutti i link nel DOM (quelli già generati)
-                const links = document.querySelectorAll('#moduliContainer a');
-                // non è efficiente, ma per semplicità rigeneriamo tutto
-                renderModuli();
-                // aggiorna classe attiva dei bottoni
-                langBtns.forEach(btn => {
-                    if (btn.dataset.lang === lang) {
-                        btn.classList.add('active');
-                    } else {
-                        btn.classList.remove('active');
-                    }
-                });
-                // riesegui la ricerca se presente
-                if (searchInput.value.trim() !== '') {
-                    searchInput.dispatchEvent(new Event('input'));
-                }
-            }
-
-            // ---------- RICERCA CON ANTEPRIMA ----------
-            function searchPreview(query) {
-                if (!query) {
-                    previewDiv.innerHTML = '';
-                    return;
-                }
-                query = query.toLowerCase();
-                const results = [];
-
-                data.forEach(modulo => {
-                    modulo.argomenti.forEach(arg => {
-                        // cerca nel testo dell'argomento principale
-                        if (arg.testo.toLowerCase().includes(query)) {
-                            results.push({
-                                nome: arg.testo.substring(0, 80) + (arg.testo.length > 80 ? '…' : ''),
-                                link: arg.sottovoci.length > 0 ? arg.sottovoci[0].link[currentLang] : modulo.link[currentLang],
-                                tipo: 'argomento'
-                            });
-                        }
-                        // cerca nelle sottovoci
-                        arg.sottovoci.forEach(sotto => {
-                            if (sotto.nome.toLowerCase().includes(query)) {
-                                results.push({
-                                    nome: sotto.nome,
-                                    link: sotto.link[currentLang],
-                                    tipo: 'sottovoce'
-                                });
-                            }
-                        });
-                    });
-                });
-
-                // rimuovi duplicati (stesso link) - semplice
-                const unique = [];
-                const seen = new Set();
-                results.forEach(r => {
-                    if (!seen.has(r.link)) {
-                        seen.add(r.link);
-                        unique.push(r);
-                    }
-                });
-
-                // mostriamo al massimo 10 risultati
-                const toShow = unique.slice(0, 10);
-                let previewHtml = '';
-                toShow.forEach(r => {
-                    previewHtml += `<div class="preview-item"><a href="${r.link}" target="_blank">${r.nome}</a><small> ${r.tipo}</small></div>`;
-                });
-                if (toShow.length === 0) {
-                    previewHtml = '<div class="preview-item">Nessun risultato</div>';
-                }
-                previewDiv.innerHTML = previewHtml;
-            }
-
-            // Event listener per la ricerca
-            searchInput.addEventListener('input', (e) => {
-                searchPreview(e.target.value);
-            });
-
-            // ---------- TEMA CHIARO/SCURO ----------
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && prefersDark)) {
-                body.classList.add('dark');
-                themeBtn.innerHTML = '<i class="fas fa-moon"></i>';
-            } else {
-                themeBtn.innerHTML = '<i class="fas fa-sun"></i>';
-            }
-            themeBtn.addEventListener('click', () => {
-                body.classList.toggle('dark');
-                if (body.classList.contains('dark')) {
-                    localStorage.setItem('theme', 'dark');
-                    themeBtn.innerHTML = '<i class="fas fa-moon"></i>';
-                } else {
-                    localStorage.setItem('theme', 'light');
-                    themeBtn.innerHTML = '<i class="fas fa-sun"></i>';
-                }
-            });
-
-            // ---------- SWITCH DESIGN ----------
-            function applyDesign(design) {
-                const selected = design === 'classic' ? 'classic' : 'retro';
-                body.classList.toggle('design-retro', selected === 'retro');
-                body.classList.toggle('design-classic', selected === 'classic');
-                designBtns.forEach(btn => {
-                    btn.classList.toggle('active', btn.dataset.design === selected);
-                });
-                localStorage.setItem('wikimap-design', selected);
-            }
-
-            designBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    applyDesign(btn.dataset.design);
-                });
-            });
-
-            applyDesign(localStorage.getItem('wikimap-design') || 'retro');
-
-            // ---------- SWITCH LINGUA ----------
-            langBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const lang = btn.dataset.lang;
-                    updateLanguage(lang);
-                });
-            });
-
-            // ---------- INIZIALIZZA ----------
-            renderModuli();
-        })();
-    </script>
+- Statistica di Fermi-Dirac: il gas di elettroni</pre></details>
+<details class="dropdown"><summary data-t="d2">first count (before studying)</summary><div class="conteggi-lista"><p data-t="c1"><strong>Module 1 - Atomic physics</strong> · 4 topics (28 links)</p><p data-t="c2"><strong>Module 2 - Molecular physics</strong> · 6 topics (16 links)</p><p data-t="c3"><strong>Module 3 - Solid state physics</strong> · 3 topics (17 links)</p><p data-t="c4"><strong>Module 4 - Statistical physics</strong> · 3 topics (8 links)</p><p data-t="c5">──────</p><p data-t="c6"><strong>Grand total:</strong> 16 topics · 69 hyperlinks</p><p data-t="c7">*Every elementary concept has its own link. The titles of the modules link to an overview.</p></div></details>
+</div>
+</aside>
+<main class="main-content"><div class="main-linked" id="linkedSection">
+<h2 data-t="h2">Map of the Wikipedia links (<span id="linkCount">65</span> links)</h2>
+<div id="moduliContainer">
+<section class="modulo-card" id="m1" data-modulo="1"><h3><div class="line head" data-n="100"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Atomic_physics" data-en="https://en.wikipedia.org/wiki/Atomic_physics" data-it="https://it.wikipedia.org/wiki/Fisica_atomica" target="_blank" rel="noopener"><b>100</b><span>Modulo 1 - 20h - FISICA ATOMICA</span><small data-t="mod">module</small></a><i class="drop"></i></div></h3>
+<div class="topic"><h4 lang="it">Richiami sui modelli pre-quantistici e sulla trattazione quantistica dell'atomo di idrogeno</h4>
+<ul><li><div class="line" data-n="101"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Old_quantum_theory" data-en="https://en.wikipedia.org/wiki/Old_quantum_theory" data-it="https://it.wikipedia.org/wiki/Meccanica_quantistica#Crisi_della_fisica_classica_e_ricerca_di_una_nuova_teoria" target="_blank" rel="noopener"><b>101</b><span>modelli pre-quantistici</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="102"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Hydrogen_atom" data-en="https://en.wikipedia.org/wiki/Hydrogen_atom" data-it="https://it.wikipedia.org/wiki/Atomo_di_idrogeno" target="_blank" rel="noopener"><b>102</b><span>atomo di idrogeno</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Atomi idrogenoidi: momenti magnetici, spin, interazione spin-orbita, effetti relativistici, notazione spettroscopica, effetti di campo elettrico e magnetico</h4>
+<ul><li><div class="line" data-n="103"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Hydrogen-like_atom" data-en="https://en.wikipedia.org/wiki/Hydrogen-like_atom" data-it="https://it.wikipedia.org/wiki/Atomo_idrogenoide" target="_blank" rel="noopener"><b>103</b><span>Atomi idrogenoidi<wbr>(carenza versioni ITA)</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="104"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Magnetic_moment" data-en="https://en.wikipedia.org/wiki/Magnetic_moment" data-it="https://it.wikipedia.org/wiki/Momento_magnetico" target="_blank" rel="noopener"><b>104</b><span>momenti magnetici</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="105"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Spin_(physics)" data-en="https://en.wikipedia.org/wiki/Spin_(physics)" data-it="https://it.wikipedia.org/wiki/Spin" target="_blank" rel="noopener"><b>105</b><span>spin</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="106"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Spin-orbit_interaction" data-en="https://en.wikipedia.org/wiki/Spin-orbit_interaction" data-it="https://it.wikipedia.org/wiki/Interazione_spin-orbita" target="_blank" rel="noopener"><b>106</b><span>interazione spin-orbita</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="107"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Fine_structure" data-en="https://en.wikipedia.org/wiki/Fine_structure" data-it="https://it.wikipedia.org/wiki/Struttura_fine" target="_blank" rel="noopener"><b>107</b><span>effetti relativistici</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="108"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Spectroscopic_notation" data-en="https://en.wikipedia.org/wiki/Spectroscopic_notation" data-it="https://it.wikipedia.org/wiki/Notazione_spettroscopica" target="_blank" rel="noopener"><b>108</b><span>notazione spettroscopica</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="109"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Stark_effect" data-en="https://en.wikipedia.org/wiki/Stark_effect" data-it="https://it.wikipedia.org/wiki/Effetto_Stark" target="_blank" rel="noopener"><b>109</b><span>campo elettrico</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="110"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Zeeman_effect" data-en="https://en.wikipedia.org/wiki/Zeeman_effect" data-it="https://it.wikipedia.org/wiki/Effetto_Zeeman" target="_blank" rel="noopener"><b>110</b><span>campo magnetico</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Interazione radiazione-materia: emissione e assorbimento, fenomenologia e teoria microscopica dei coefficienti di Einstein, regole di selezione, il LASER</h4>
+<ul><li><div class="line" data-n="111"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Radiation" data-en="https://en.wikipedia.org/wiki/Radiation" data-it="https://it.wikipedia.org/wiki/Radiazione_elettromagnetica#Propagazione_della_radiazione_nei_materiali" target="_blank" rel="noopener"><b>111</b><span>Interazione radiazione-materia</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="112"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Emission_(electromagnetic_radiation)" data-en="https://en.wikipedia.org/wiki/Emission_(electromagnetic_radiation)" data-it="https://it.wikipedia.org/wiki/Emissione_stimolata" target="_blank" rel="noopener"><b>112</b><span>emissione</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="113"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Absorption_(electromagnetic_radiation)" data-en="https://en.wikipedia.org/wiki/Absorption_(electromagnetic_radiation)" data-it="https://it.wikipedia.org/wiki/Assorbimento_(ottica)" target="_blank" rel="noopener"><b>113</b><span>assorbimento</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="114"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Einstein_coefficients" data-en="https://en.wikipedia.org/wiki/Einstein_coefficients" data-it="https://it.wikipedia.org/wiki/Coefficienti_di_Einstein" target="_blank" rel="noopener"><b>114</b><span>coefficienti di Einstein</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="115"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Selection_rule" data-en="https://en.wikipedia.org/wiki/Selection_rule" data-it="https://it.wikipedia.org/wiki/Regole_di_selezione" target="_blank" rel="noopener"><b>115</b><span>regole di selezione</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="116"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Laser" data-en="https://en.wikipedia.org/wiki/Laser" data-it="https://it.wikipedia.org/wiki/Laser" target="_blank" rel="noopener"><b>116</b><span>LASER</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Atomi a più elettroni: stati di singoletto e di tripletto, l’atomo di elio, approsimazione di campo centrale, effetti di spin, la tabella periodica degli elementi, metodi di Hartree e Hartree-Fock e “configuration interaction”, effetti di campo magnetico.</h4>
+<ul><li><div class="line" data-n="117"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Atom" data-en="https://en.wikipedia.org/wiki/Atom" data-it="https://it.wikipedia.org/wiki/Atomo" target="_blank" rel="noopener"><b>117</b><span>Atomi a più elettroni</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="118"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Singlet_state" data-en="https://en.wikipedia.org/wiki/Singlet_state" data-it="https://it.wikipedia.org/wiki/Singoletto" target="_blank" rel="noopener"><b>118</b><span>stati di singoletto</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="119"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Triplet_state" data-en="https://en.wikipedia.org/wiki/Triplet_state" data-it="https://it.wikipedia.org/wiki/Tripletto" target="_blank" rel="noopener"><b>119</b><span>stati di tripletto</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="120"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Helium_atom" data-en="https://en.wikipedia.org/wiki/Helium_atom" data-it="https://it.wikipedia.org/wiki/Atomo_di_elio" target="_blank" rel="noopener"><b>120</b><span>atomo di elio</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="121"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Mean_field_theory" data-en="https://en.wikipedia.org/wiki/Mean_field_theory" data-it="https://it.wikipedia.org/wiki/Approssimazione_di_campo_centrale" target="_blank" rel="noopener"><b>121</b><span>approssimazione di campo centrale</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="122"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Spin_(physics)" data-en="https://en.wikipedia.org/wiki/Spin_(physics)" data-it="https://it.wikipedia.org/wiki/Spin" target="_blank" rel="noopener"><b>122</b><span>effetti di spin</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="123"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Periodic_table" data-en="https://en.wikipedia.org/wiki/Periodic_table" data-it="https://it.wikipedia.org/wiki/Tavola_periodica" target="_blank" rel="noopener"><b>123</b><span>tabella periodica</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="124"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Hartree_equation" data-en="https://en.wikipedia.org/wiki/Hartree_equation" data-it="https://it.wikipedia.org/wiki/Metodo_di_Hartree" target="_blank" rel="noopener"><b>124</b><span>metodo di Hartree</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="125"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Hartree-Fock_method" data-en="https://en.wikipedia.org/wiki/Hartree-Fock_method" data-it="https://it.wikipedia.org/wiki/Metodo_di_Hartree-Fock" target="_blank" rel="noopener"><b>125</b><span>metodo di Hartree-Fock</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="126"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Configuration_interaction" data-en="https://en.wikipedia.org/wiki/Configuration_interaction" data-it="https://it.wikipedia.org/wiki/Interazione_di_configurazione" target="_blank" rel="noopener"><b>126</b><span>configuration interaction</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="127"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Zeeman_effect" data-en="https://en.wikipedia.org/wiki/Zeeman_effect" data-it="https://it.wikipedia.org/wiki/Effetto_Zeeman" target="_blank" rel="noopener"><b>127</b><span>effetti di campo magnetico</span></a><i class="drop"></i></div></li>
+</ul></div>
+</section>
+<section class="modulo-card" id="m2" data-modulo="2"><h3><div class="line head" data-n="200"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Molecular_physics" data-en="https://en.wikipedia.org/wiki/Molecular_physics" data-it="https://it.wikipedia.org/wiki/Fisica_molecolare" target="_blank" rel="noopener"><b>200</b><span>Modulo 2 - 20h - FISICA MOLECOLARE</span><small data-t="mod">module</small></a><i class="drop"></i></div></h3>
+<div class="topic"><h4 lang="it">Inquadramento generale, approssimazione di Born-Oppenheimer, legame molecolare</h4>
+<ul><li><div class="line" data-n="201"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Molecule" data-en="https://en.wikipedia.org/wiki/Molecule" data-it="https://it.wikipedia.org/wiki/Molecola" target="_blank" rel="noopener"><b>201</b><span>Inquadramento generale</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="202"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Born-Oppenheimer_approximation" data-en="https://en.wikipedia.org/wiki/Born-Oppenheimer_approximation" data-it="https://it.wikipedia.org/wiki/Approssimazione_di_Born-Oppenheimer" target="_blank" rel="noopener"><b>202</b><span>approssimazione di Born-Oppenheimer</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="203"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Chemical_bond" data-en="https://en.wikipedia.org/wiki/Chemical_bond" data-it="https://it.wikipedia.org/wiki/Legame_chimico" target="_blank" rel="noopener"><b>203</b><span>legame molecolare</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Moti nucleari in molecole biatomiche: spettri rotazionali, vibrazionali e roto-vibrazionali</h4>
+<ul><li><div class="line" data-n="204"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Diatomic_molecule" data-en="https://en.wikipedia.org/wiki/Diatomic_molecule" data-it="https://it.wikipedia.org/wiki/Molecola_biatomica" target="_blank" rel="noopener"><b>204</b><span>Moti nucleari in molecole biatomiche</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="205"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Rotational_spectroscopy" data-en="https://en.wikipedia.org/wiki/Rotational_spectroscopy" data-it="https://it.wikipedia.org/wiki/Spettroscopia_rotazionale" target="_blank" rel="noopener"><b>205</b><span>spettri rotazionali</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="206"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Vibrational_spectroscopy" data-en="https://en.wikipedia.org/wiki/Vibrational_spectroscopy" data-it="https://it.wikipedia.org/wiki/Spettroscopia_vibrazionale" target="_blank" rel="noopener"><b>206</b><span>spettri vibrazionali</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="207"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Rotational-vibrational_spectroscopy" data-en="https://en.wikipedia.org/wiki/Rotational-vibrational_spectroscopy" data-it="https://it.wikipedia.org/wiki/Spettroscopia_roto-vibrazionale" target="_blank" rel="noopener"><b>207</b><span>spettri roto-vibrazionali</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Diffusione Rayleigh e Raman</h4>
+<ul><li><div class="line" data-n="208"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Rayleigh_scattering" data-en="https://en.wikipedia.org/wiki/Rayleigh_scattering" data-it="https://it.wikipedia.org/wiki/Diffusione_Rayleigh" target="_blank" rel="noopener"><b>208</b><span>Diffusione Rayleigh</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="209"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Raman_scattering" data-en="https://en.wikipedia.org/wiki/Raman_scattering" data-it="https://it.wikipedia.org/wiki/Spettroscopia_Raman" target="_blank" rel="noopener"><b>209</b><span>Raman</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Moti nucleari in molecole poliatomiche: le coordinate collettive e modi normali</h4>
+<ul><li><div class="line" data-n="210"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Polyatomic_molecule" data-en="https://en.wikipedia.org/wiki/Polyatomic_molecule" data-it="https://it.wikipedia.org/wiki/Molecola_poliatomica" target="_blank" rel="noopener"><b>210</b><span>Moti nucleari in molecole poliatomiche</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="211"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Collective_coordinate" data-en="https://en.wikipedia.org/wiki/Collective_coordinate" data-it="https://it.wikipedia.org/wiki/Modo_normale" target="_blank" rel="noopener"><b>211</b><span>coordinate collettive<wbr>(mmmh)</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="212"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Normal_mode" data-en="https://en.wikipedia.org/wiki/Normal_mode" data-it="https://it.wikipedia.org/wiki/Modo_normale" target="_blank" rel="noopener"><b>212</b><span>modi normali</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Struttura elettronica di molecole bi- e poli-atomiche</h4>
+<ul><li><div class="line" data-n="213"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Electronic_structure" data-en="https://en.wikipedia.org/wiki/Electronic_structure" data-it="https://it.wikipedia.org/wiki/Struttura_elettronica" target="_blank" rel="noopener"><b>213</b><span>Struttura elettronica</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Transizioni elettroniche e principio di Franck-Condon</h4>
+<ul><li><div class="line" data-n="214"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Electronic_transition" data-en="https://en.wikipedia.org/wiki/Electronic_transition" data-it="https://it.wikipedia.org/wiki/Transizione_elettronica" target="_blank" rel="noopener"><b>214</b><span>Transizioni elettroniche</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="215"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Franck-Condon_principle" data-en="https://en.wikipedia.org/wiki/Franck-Condon_principle" data-it="https://it.wikipedia.org/wiki/Principio_di_Franck-Condon" target="_blank" rel="noopener"><b>215</b><span>principio di Franck-Condon</span></a><i class="drop"></i></div></li>
+</ul></div>
+</section>
+<section class="modulo-card" id="m3" data-modulo="3"><h3><div class="line head" data-n="300"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Solid-state_physics" data-en="https://en.wikipedia.org/wiki/Solid-state_physics" data-it="https://it.wikipedia.org/wiki/Fisica_dello_stato_solido" target="_blank" rel="noopener"><b>300</b><span>Modulo 3 - 20h - FISICA DELLO STATO SOLIDO</span><small data-t="mod">module</small></a><i class="drop"></i></div></h3>
+<div class="topic"><h4 lang="it">Lo stato solido: definizione, approssimazioni di base e descrizione cristallografica</h4>
+<ul><li><div class="line" data-n="301"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Solid" data-en="https://en.wikipedia.org/wiki/Solid" data-it="https://it.wikipedia.org/wiki/Solido" target="_blank" rel="noopener"><b>301</b><span>Lo stato solido</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="302"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Crystallography" data-en="https://en.wikipedia.org/wiki/Crystallography" data-it="https://it.wikipedia.org/wiki/Cristallografia" target="_blank" rel="noopener"><b>302</b><span>descrizione cristallografica</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Proprietà vibrazionali (fononi) e termiche (calori specifici e trasporto di calore)</h4>
+<ul><li><div class="line" data-n="303"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Phonon" data-en="https://en.wikipedia.org/wiki/Phonon" data-it="https://it.wikipedia.org/wiki/Fonone" target="_blank" rel="noopener"><b>303</b><span>Proprietà vibrazionali</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="304"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Phonon" data-en="https://en.wikipedia.org/wiki/Phonon" data-it="https://it.wikipedia.org/wiki/Fonone" target="_blank" rel="noopener"><b>304</b><span>fononi</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="305"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Specific_heat_capacity" data-en="https://en.wikipedia.org/wiki/Specific_heat_capacity" data-it="https://it.wikipedia.org/wiki/Calore_specifico" target="_blank" rel="noopener"><b>305</b><span>calori specifici</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="306"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Thermal_conduction" data-en="https://en.wikipedia.org/wiki/Thermal_conduction" data-it="https://it.wikipedia.org/wiki/Conduzione_termica" target="_blank" rel="noopener"><b>306</b><span>trasporto di calore</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Proprietà elettroniche: teoria del gas di elettroni, elettroni in potenziale periodico (teorema di Bloch e teorema di Kronig-Penney), modello a bande, classificazione metalli-isolanti, teoria elementare del trasporto di carica, i semiconduttori, assorbimento ottico.</h4>
+<ul><li><div class="line" data-n="307"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Electronic_band_structure" data-en="https://en.wikipedia.org/wiki/Electronic_band_structure" data-it="https://it.wikipedia.org/wiki/Struttura_elettronica_a_bande" target="_blank" rel="noopener"><b>307</b><span>Proprietà elettroniche</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="308"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Free_electron_model" data-en="https://en.wikipedia.org/wiki/Free_electron_model" data-it="https://it.wikipedia.org/wiki/Modello_del_elettrone_libero" target="_blank" rel="noopener"><b>308</b><span>teoria del gas di elettroni</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="309"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Bloch_wave" data-en="https://en.wikipedia.org/wiki/Bloch_wave" data-it="https://it.wikipedia.org/wiki/Teorema_di_Bloch" target="_blank" rel="noopener"><b>309</b><span>elettroni in potenziale periodico</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="310"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Bloch%27s_theorem" data-en="https://en.wikipedia.org/wiki/Bloch%27s_theorem" data-it="https://it.wikipedia.org/wiki/Teorema_di_Bloch" target="_blank" rel="noopener"><b>310</b><span>teorema di Bloch</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="311"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Kronig-Penney_model" data-en="https://en.wikipedia.org/wiki/Kronig-Penney_model" data-it="https://it.wikipedia.org/wiki/Modello_di_Kronig-Penney" target="_blank" rel="noopener"><b>311</b><span>teorema di Kronig-Penney</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="312"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Electronic_band_structure" data-en="https://en.wikipedia.org/wiki/Electronic_band_structure" data-it="https://it.wikipedia.org/wiki/Struttura_elettronica_a_bande" target="_blank" rel="noopener"><b>312</b><span>modello a bande</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="313"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Band_gap" data-en="https://en.wikipedia.org/wiki/Band_gap" data-it="https://it.wikipedia.org/wiki/Banda_proibita" target="_blank" rel="noopener"><b>313</b><span>classificazione metalli-isolanti</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="314"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Drude_model" data-en="https://en.wikipedia.org/wiki/Drude_model" data-it="https://it.wikipedia.org/wiki/Modello_di_Drude" target="_blank" rel="noopener"><b>314</b><span>teoria elementare del trasporto di carica</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="315"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Semiconductor" data-en="https://en.wikipedia.org/wiki/Semiconductor" data-it="https://it.wikipedia.org/wiki/Semiconduttore" target="_blank" rel="noopener"><b>315</b><span>i semiconduttori</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="316"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Optical_properties_of_solids" data-en="https://en.wikipedia.org/wiki/Optical_properties_of_solids" data-it="https://it.wikipedia.org/wiki/Proprietà_ottiche_dei_solidi" target="_blank" rel="noopener"><b>316</b><span>assorbimento ottico<wbr>(mmmh)</span></a><i class="drop"></i></div></li>
+</ul></div>
+</section>
+<section class="modulo-card" id="m4" data-modulo="4"><h3><div class="line head" data-n="400"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Statistical_physics" data-en="https://en.wikipedia.org/wiki/Statistical_physics" data-it="https://it.wikipedia.org/wiki/Fisica_statistica" target="_blank" rel="noopener"><b>400</b><span>Modulo 4 - 12h - FISICA STATISTICA</span><small data-t="mod">module</small></a><i class="drop"></i></div></h3>
+<div class="topic"><h4 lang="it">Statistica di Boltzmann: il gas classico</h4>
+<ul><li><div class="line" data-n="401"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Maxwell-Boltzmann_statistics" data-en="https://en.wikipedia.org/wiki/Maxwell-Boltzmann_statistics" data-it="https://it.wikipedia.org/wiki/Distribuzione_di_Maxwell-Boltzmann" target="_blank" rel="noopener"><b>401</b><span>Statistica di Boltzmann</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="402"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Ideal_gas" data-en="https://en.wikipedia.org/wiki/Ideal_gas" data-it="https://it.wikipedia.org/wiki/Gas_ideale" target="_blank" rel="noopener"><b>402</b><span>gas classico</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Statistica di Bose-Einstein: il gas di fotoni e fononi</h4>
+<ul><li><div class="line" data-n="403"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Bose-Einstein_statistics" data-en="https://en.wikipedia.org/wiki/Bose-Einstein_statistics" data-it="https://it.wikipedia.org/wiki/Statistica_di_Bose-Einstein" target="_blank" rel="noopener"><b>403</b><span>Statistica di Bose-Einstein</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="404"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Photon_gas" data-en="https://en.wikipedia.org/wiki/Photon_gas" data-it="https://it.wikipedia.org/wiki/Gas_di_fotoni" target="_blank" rel="noopener"><b>404</b><span>gas di fotoni</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="405"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Phonon" data-en="https://en.wikipedia.org/wiki/Phonon" data-it="https://it.wikipedia.org/wiki/Fonone" target="_blank" rel="noopener"><b>405</b><span>gas di fononi</span></a><i class="drop"></i></div></li>
+</ul></div>
+<div class="topic"><h4 lang="it">Statistica di Fermi-Dirac: il gas di elettroni</h4>
+<ul><li><div class="line" data-n="406"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Fermi-Dirac_statistics" data-en="https://en.wikipedia.org/wiki/Fermi-Dirac_statistics" data-it="https://it.wikipedia.org/wiki/Statistica_di_Fermi-Dirac" target="_blank" rel="noopener"><b>406</b><span>Statistica di Fermi-Dirac</span></a><i class="drop"></i></div></li>
+<li><div class="line" data-n="407"><i class="jack"></i><i class="lamp"></i><a class="strip" lang="it" href="https://en.wikipedia.org/wiki/Fermi_gas" data-en="https://en.wikipedia.org/wiki/Fermi_gas" data-it="https://it.wikipedia.org/wiki/Gas_di_elettroni" target="_blank" rel="noopener"><b>407</b><span>gas di elettroni</span></a><i class="drop"></i></div></li>
+</ul></div>
+</section>
+</div></div></main>
+</div>
+<footer><p data-t="foot">thematic map of the links · last updated: March 2026 · the links lead to Wikipedia (chosen language).</p><p class="credits" data-t="credits">Oak and keys: <a href="https://commons.wikimedia.org/wiki/File:Siemens_telephone_switch,_pic09.JPG">Siemens switchboard, Alf van Beem</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Lamps and cord: <a href="https://commons.wikimedia.org/wiki/File:2015-365-11_Connect_me_to_the_Green_Parlor_Right_Away!_(15641435633).jpg">cogdogblog</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Jacks and shutters: <a href="https://commons.wikimedia.org/wiki/File:Nebraska_History_Museum_2025f.jpg">Nebraska History Museum, Antony-22</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Panel, metal and strips: <a href="https://commons.wikimedia.org/wiki/File:%C5%9Awiatowid_shelter_03.jpg">Nowa Huta Museum 03</a>, <a href="https://commons.wikimedia.org/wiki/File:%C5%9Awiatowid_shelter_31.jpg">31</a>, Dwxn, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Dial: <a href="https://digitaltmuseum.se/021026306799">Tekniska museet, Stockholm, Peter Häll</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cut out and reduced; the pieces under CC BY-SA stay under that licence. Sounds: <a href="https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499033/">16FPanskaVyskocil_Tom</a>, <a href="https://freesound.org/people/bassmosphere/sounds/384701/">bassmosphere</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Typefaces: <a href="wikimap/OFL.txt">Courier Prime, Barlow Condensed</a>, OFL.</p></footer>
+<canvas id="cord" aria-hidden="true"></canvas>
+<div class="shelf" id="shelf">
+<div class="ticket" id="ticket" aria-live="polite"><p class="idle" data-t="hint">Touch a name and its line opens here. Touch it again to open Wikipedia.</p></div>
+<div class="keys" role="group"><button type="button" data-k="rew">rew</button><button type="button" data-k="play">play</button><button type="button" data-k="pause">pause</button></div>
+<form class="console" id="console"><div class="out" role="log" aria-live="polite" hidden></div><label><span class="prompt">wikimap&gt;</span><i class="blink"></i><input autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="help" aria-label="Command: type help"></label><button type="button" class="shut" hidden aria-label="Close">×</button></form>
+</div>
+<script>window.WORDS={"back": "Ritorna all'Indice", "h1": "Wiki-Map Struttura", "p1": "Programma esatto di Struttura della Materia · 60/60 [Imm.2023/24]. Lo switch EN/IT cambia <b class=\"solo\">solo i link</b> Wikipedia (il testo degli argomenti rimane in italiano). La ricerca si adatta alla lingua selezionata. Qui sotto: programma originale in formato TXT e conteggio preliminare degli argomenti.", "p2": "<i>Può tornare utile per trovare e preparare una discussione introduttiva agli argomenti, tuttavia è pessimo per studiare, soprattutto i link in ITA, ne mancano parecchi, ma alcuni in ENG potrebbero tornare utili in certe situazioni.</i>", "d1": "programma originale · formato txt", "d2": "conteggi preliminari (prima dello studio)", "c1": "<strong>Modulo 1 - Fisica atomica</strong> · 4 argomenti (28 link)", "c2": "<strong>Modulo 2 - Fisica molecolare</strong> · 6 argomenti (16 link)", "c3": "<strong>Modulo 3 - Fisica dello stato solido</strong> · 3 argomenti (17 link)", "c4": "<strong>Modulo 4 - Fisica statistica</strong> · 3 argomenti (8 link)", "c5": "──────", "c6": "<strong>Totale complessivo:</strong> 16 argomenti · 69 collegamenti ipertestuali", "c7": "*Ogni concetto elementare è linkato singolarmente. I titoli dei moduli hanno link di panoramica.", "h2": "Mappa dei link Wikipedia (<span id=\"linkCount\">65</span> collegamenti)", "foot": "mappa tematica dei link · ultimo aggiornamento: marzo 2026 · i collegamenti puntano a Wikipedia (lingua selezionata).", "sw1": "Aspetto", "sw2": "Link Wikipedia", "light": "luce", "dial": "Componi il numero di un nome.", "hint": "Tocca un nome e la sua linea si apre qui. Toccalo ancora per aprire Wikipedia.", "cred": "Fotografie e suoni", "mod": "modulo", "credits": "Quercia e tasti: <a href=\"https://commons.wikimedia.org/wiki/File:Siemens_telephone_switch,_pic09.JPG\">Siemens switchboard, Alf van Beem</a>, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>. Lampade e cordone: <a href=\"https://commons.wikimedia.org/wiki/File:2015-365-11_Connect_me_to_the_Green_Parlor_Right_Away!_(15641435633).jpg\">cogdogblog</a>, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>. Prese e sportellini: <a href=\"https://commons.wikimedia.org/wiki/File:Nebraska_History_Museum_2025f.jpg\">Nebraska History Museum, Antony-22</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Pannello, metallo ed etichette: <a href=\"https://commons.wikimedia.org/wiki/File:%C5%9Awiatowid_shelter_03.jpg\">Nowa Huta Museum 03</a>, <a href=\"https://commons.wikimedia.org/wiki/File:%C5%9Awiatowid_shelter_31.jpg\">31</a>, Dwxn, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Disco: <a href=\"https://digitaltmuseum.se/021026306799\">Tekniska museet, Stockholm, Peter Häll</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>. Ritagliate e ridotte; i ritagli CC BY-SA restano sotto la stessa licenza. Suoni: <a href=\"https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499033/\">16FPanskaVyskocil_Tom</a>, <a href=\"https://freesound.org/people/bassmosphere/sounds/384701/\">bassmosphere</a>, <a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>. Caratteri: <a href=\"wikimap/OFL.txt\">Courier Prime, Barlow Condensed</a>, OFL."}</script>
+<script src="wikimap/wikimap.js"></script>
 </body>
 </html>
