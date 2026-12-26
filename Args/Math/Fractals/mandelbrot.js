@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   "use strict";
 
   const canvas = document.getElementById("fractalCanvas");
@@ -8,8 +8,17 @@
   const modern = canvas.getContext("webgl2", options);
   const gl = modern || canvas.getContext("webgl", options);
 
+  function stayStill() {
+    const still = document.getElementById("still");
+    still.src = "glass/still.webp";
+    still.hidden = fallback.hidden = false;
+    canvas.hidden = true;
+    document.body.classList.add("quiet");
+    for (const id of ["works", "log", "copyLink", "sound", "hands"]) document.getElementById(id).hidden = true;
+  }
+
   if (!gl) {
-    fallback.classList.add("is-visible");
+    stayStill();
     return;
   }
 
@@ -88,21 +97,20 @@
     uniform float u_span;
     uniform int u_iterations;
     uniform int u_palette;
+    uniform float u_first;
+    uniform sampler2D u_colours;
     ${steps === deepSteps ? "uniform highp sampler2D u_orbit; uniform int u_last;" : ""}
 
     vec3 palette(float t) {
-      float a = 6.28318530718 * t;
-      if (u_palette == 1) {
-        return 0.50 + 0.50 * cos(a + vec3(0.10, 1.35, 2.65));
+      if (u_palette > 1) { // from the first steps of the view to the last
+        t = sqrt(clamp((t - u_first) / (float(u_iterations) - u_first), 0.0, 1.0));
+        float s = 1.0 - t;
+        if (u_palette == 2) return min(vec3(9.0 * s * t * t * t, 15.0 * s * s * t * t, 8.5 * s * s * s * t), 1.0); // December 2024
+        return vec3(1.0 - smoothstep(0.0, 0.72, t));
       }
-      if (u_palette == 2) {
-        return 0.48 + 0.52 * cos(a + vec3(2.10, 0.85, 0.10));
-      }
-      if (u_palette == 3) {
-        float value = 0.12 + 0.88 * t;
-        return vec3(value);
-      }
-      return 0.48 + 0.52 * cos(a + vec3(3.05, 1.02, 0.25));
+      // steel and soap film: along the row of colours and back
+      t = abs(2.0 * fract(t * (u_palette == 0 ? 0.021 : 0.0125) + (u_palette == 0 ? 0.03 : 0.5)) - 1.0);
+      return texture(u_colours, vec2((0.5 + 63.0 * t) / 64.0, u_palette == 0 ? 0.25 : 0.75)).rgb;
     }
 
     void main() {
@@ -118,13 +126,9 @@
         float n = float(steps);
         color = vec4(mod(n, 256.0) / 255.0, floor(n / 256.0) / 255.0, escaped ? 1.0 : 0.0, 1.0);
       } else if (!escaped) {
-        color = vec4(0.006, 0.018, 0.016, 1.0);
+        color = vec4(0.008, 0.010, 0.018, 1.0);
       } else {
-        float smoothIteration = float(steps) - log2(log2(sqrt(magnitude)));
-        float band = 0.5 + 0.5 * cos(smoothIteration * 0.19);
-        float t = fract(smoothIteration * 0.027 + 0.06 * band);
-        float exposure = 0.34 + 0.72 * (1.0 - exp(-smoothIteration * 0.035));
-        color = vec4(palette(t) * exposure, 1.0);
+        color = vec4(palette(float(steps) - log2(log2(sqrt(magnitude)))), 1.0);
       }
     }
   `;
@@ -138,7 +142,7 @@
     void main() {
       vec2 p = (gl_FragCoord.xy / u_resolution - 0.5) * u_scale + u_shift + 0.5;
       bool outside = p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0;
-      color = outside ? vec4(0.006, 0.018, 0.016, 1.0) : texture(u_picture, p);
+      color = outside ? vec4(0.008, 0.010, 0.018, 1.0) : texture(u_picture, p);
     }
   `;
 
@@ -148,9 +152,6 @@
     const shader = gl.createShader(type);
     gl.shaderSource(shader, (modern ? now : old) + source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      throw new Error(gl.getShaderInfoLog(shader) || "Shader compilation failed");
-    }
     return shader;
   }
 
@@ -160,20 +161,24 @@
     gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, source));
     gl.bindAttribLocation(program, 0, "a_position");
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-    const names = ["resolution", "center", "span", "iterations", "palette", "last", "shift", "scale"];
+    return program;
+  }
+
+  async function finishProgram(program) {
+    while (beside && !gl.isContextLost() && !gl.getProgramParameter(program, beside.COMPLETION_STATUS_KHR)) await new Promise(ready => setTimeout(ready, 15));
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "Shader compilation failed");
+    const names = ["resolution", "center", "span", "iterations", "palette", "last", "shift", "scale", "first", "colours"];
     return { program, ...Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, `u_${name}`)])) };
   }
 
+  const beside = gl.getExtension("KHR_parallel_shader_compile");
   let plainProgram, deepProgram, showProgram;
   try {
-    plainProgram = createProgram(escapeSource(plainSteps));
-    if (modern) deepProgram = createProgram(escapeSource(deepSteps));
-    showProgram = createProgram(showSource);
+    const started = [escapeSource(plainSteps), showSource, ...modern ? [escapeSource(deepSteps)] : []].map(createProgram);
+    [plainProgram, showProgram, deepProgram] = await Promise.all(started.map(finishProgram));
   } catch (error) {
     console.error(error);
-    fallback.textContent = "The GPU renderer could not be initialized on this device.";
-    fallback.classList.add("is-visible");
+    stayStill();
     return;
   }
 
@@ -189,6 +194,16 @@
     for (const name of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, name, gl.CLAMP_TO_EDGE);
     return texture;
   }
+
+  // Two rows of colours: a bar of tempered steel, measured from one end to the other; a film of water in daylight, from 0 to 1100 nm, computed
+  const colours = ("7d614983664e8a6b528d6f5496765a98795b9d7d5fa58565a88a66aa8964ae8f67b39365b7976abe9d6fc2a26dc7a66fcda86ed1ac6dd4ad6cd7ad67dcae69e4b971ebbe71eec072f2c272f2c06ff5c16df6bf69f9bf66f9ba65f5ae5ff3a863f0a369e8976cdf8d71d2857ac88083bc8090ad82999587af7c86bd6889c95592d64698dd3b9fe238a8e733ace639b3e93db9e945bae648b8df53b9d95ab9d45eb6d065b6cb67b3c46aaebe6da9b56da3ae6e9ba36c9599698e9468888a658182"
+    + "000000414e5e7c8fa8acc2dcd1e6f9ebfafffcffeffff6c8fcdd89ebb42bce7a00a227795f00be0062ea00a3ff00d2fe7ff1e7bbffbae7ff77ffed13ffcb33ff9a88ff5bc5d91aeb984afc008af800bde000e1b600f58086fa55d0f066fed798ffb4c5ff8be2ff6aefec68e9b686d460abb500ca9400df8300e88e72e7abb8dbc6e4c8d8feb1deff9dd7ff92c7ed95b2cea2a2a5b49e78c4a853d0b953d6c875d6d09dd0d1bfc7c9d8bbbde7b0b1eda9abe9a7acdcabb5c9b3bfb1bcc79ac5cb").match(/../g).map(pair => parseInt(pair, 16));
+  gl.activeTexture(gl.TEXTURE1);
+  createTexture(gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 64, 2, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(colours));
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.activeTexture(gl.TEXTURE0);
 
   // A place to draw on, out of sight
   function createPicture() {
@@ -215,7 +230,6 @@
     spiral: { x: "-0.776680", y: "0.136640", span: 0.012, iterations: 560 },
     needle: { x: "-1.749420", y: "0", span: 0.018, iterations: 600 }
   };
-  const paletteMap = { tidal: 0, ember: 1, violet: 2, mono: 3 };
   const state = {
     x: parseBig(presets.overview.x),
     y: parseBig(presets.overview.y),
@@ -235,36 +249,64 @@
   };
 
   const elements = {
-    preset: document.getElementById("preset"),
+    places: [...document.querySelectorAll("[data-preset]")],
     iterations: document.getElementById("iterations"),
     iterationValue: document.getElementById("iterationValue"),
-    palette: document.getElementById("palette"),
+    inks: [...document.querySelectorAll("[data-palette]")],
     autoDive: document.getElementById("autoDive"),
     zoomValue: document.getElementById("zoomValue"),
     spanValue: document.getElementById("spanValue"),
     realValue: document.getElementById("realValue"),
     imagValue: document.getElementById("imagValue"),
-    pointerCoordinate: document.getElementById("pointerCoordinate"),
+    whose: document.getElementById("whose"),
+    gauge: document.getElementById("gauge"),
+    needle: document.getElementById("needle"),
+    wheel: document.getElementById("wheel"),
+    wheelPicture: document.getElementById("wheelPicture"),
+    sound: document.getElementById("sound"),
     copyLink: document.getElementById("copyLink")
   };
 
   const limitSpan = span => Math.min(widest, Math.max(deepest, span));
   const usefulDigits = () => Math.ceil(-Math.log10(state.span));
 
-  function formatNumber(value, digits) {
-    if (Math.abs(value) > 0 && Math.abs(value) < 0.00001) return value.toExponential(5);
-    return value.toFixed(digits);
+  // 3.20e-9 becomes 3.20 · 10 with a small -9 above
+  const powers = text => text.replace(/e\+?(-?\d+)/, " · 10<sup>$1</sup>");
+  const write = (element, text) => { if (element.innerHTML !== text) element.innerHTML = text; };
+
+  // Where the marks of the red figures are on the dial, in degrees, read on the photograph: 0, 1, 2 … 30, 31.
+  // As on the real gauge the first ones are crowded, and at the start the needle rests on its pin.
+  const marks = [130.1, 131.6, 133.2, 138.9, 144.4, 149.6, 154.6, 160.7, 166.9, 172.6, 178, 183.1, 189, 194.8, 200.7, 206.1, 211.3, 217.3, 223.4, 229.7, 235.1, 240.2, 245.9, 251.9, 257.9, 263.2, 268.4, 274.1, 280.3, 286.1, 292.3, 297.6];
+  const depth = () => Math.max(0, Math.log10(3.2 / state.span));
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let shown = 0; // the needle takes a moment to get there
+
+  function moveInstrument(elapsed) {
+    const now = depth();
+    shown = calm.matches || Math.abs(now - shown) < 0.002 ? now : shown + (now - shown) * (1 - Math.exp(-elapsed / 180));
+    const mark = Math.min(30, Math.floor(shown));
+    const angle = marks[mark] + (marks[mark + 1] - marks[mark]) * (shown - mark) - marks[0];
+    if (moveInstrument.angle === angle && moveInstrument.turned === now) return;
+    Object.assign(moveInstrument, { angle, turned: now });
+    elements.needle.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+    elements.wheelPicture.style.transform = `rotate(${(Math.log10(3.2 / state.span) * 360 % 360).toFixed(2)}deg)`;
+    for (const element of [elements.gauge, elements.wheel]) {
+      element.setAttribute("aria-valuenow", now.toFixed(1));
+      element.setAttribute("aria-valuetext", `${elements.zoomValue.textContent.replace(" · 10", " times 10 to the ")}`);
+    }
+    sing(now);
   }
 
   function updateMeasurements() {
     const zoom = 3.2 / state.span;
     const digits = Math.max(8, usefulDigits() + 3);
-    elements.zoomValue.textContent = zoom < 1e7 ? `${zoom.toLocaleString(undefined, { maximumFractionDigits: 1 })}x` : `${zoom.toExponential(2).replace("+", "")}x`;
-    elements.spanValue.textContent = formatNumber(state.span, state.span < 0.001 ? 7 : 5);
-    elements.realValue.textContent = formatBig(state.x, digits);
-    elements.imagValue.textContent = formatBig(state.y, digits);
+    write(elements.zoomValue, zoom < 1e7 ? `${zoom.toLocaleString("en", { maximumFractionDigits: zoom < 100 ? 2 : 0 })}` : powers(zoom.toExponential(2)));
+    write(elements.spanValue, state.span < 0.001 ? powers(state.span.toExponential(2)) : String(+state.span.toPrecision(3)));
+    // c under the pointer; when it is not on the glass, c in the middle
     const [real, imaginary] = [state.x + toBig(state.pointer.x * state.span), state.y + toBig(state.pointer.y * state.span)].map(big => formatBig(big, digits - 2));
-    elements.pointerCoordinate.textContent = `c = ${real} ${imaginary.startsWith("-") ? "-" : "+"} ${imaginary.replace("-", "")}i`;
+    elements.whose.textContent = state.pointer.x || state.pointer.y ? "pointer" : "centre";
+    elements.realValue.textContent = real.replace("-", "−");
+    elements.imagValue.textContent = `${imaginary.startsWith("-") ? "−" : "+"} ${imaginary.replace("-", "")}`;
     elements.iterationValue.textContent = state.least > 0 ? `${state.iterations} + ${state.least}` : String(state.iterations);
   }
 
@@ -273,6 +315,10 @@
     state.dirty = true;
     state.changed = performance.now();
     updateMeasurements();
+  }
+
+  function name(place) {
+    for (const button of elements.places) button.setAttribute("aria-pressed", String(button.dataset.preset === place));
   }
 
   function serializeView() {
@@ -291,7 +337,7 @@
     state.span = limitSpan(span);
     if (Number.isFinite(iterations)) state.iterations = Math.min(1000, Math.max(80, Math.round(iterations / 20) * 20));
     if (Number.isFinite(palette)) state.palette = Math.min(3, Math.max(0, Math.round(palette)));
-    elements.preset.value = "";
+    name(null);
     return true;
   }
 
@@ -344,6 +390,8 @@
     gl.uniform1f(program.span, job.span);
     gl.uniform1i(program.iterations, steps);
     gl.uniform1i(program.palette, palette);
+    gl.uniform1i(program.colours, 1);
+    gl.uniform1f(program.first, state.least);
     if (isDeep) {
       gl.uniform1i(program.last, orbit.last);
       gl.bindTexture(gl.TEXTURE_2D, orbit.texture);
@@ -505,9 +553,13 @@
   function setAuto(active) {
     state.auto = active;
     state.target = null;
-    elements.autoDive.textContent = active ? "Pause auto dive" : "Start auto dive";
-    elements.autoDive.classList.toggle("is-active", active);
+    elements.autoDive.textContent = active ? "Stop" : "Dive";
+    elements.autoDive.setAttribute("aria-pressed", String(active));
     state.lastFrame = performance.now();
+  }
+
+  function markInk() {
+    for (const button of elements.inks) button.setAttribute("aria-pressed", String(Number(button.dataset.palette) === state.palette));
   }
 
   // The view is somewhere else: forget the picture that was being drawn
@@ -517,19 +569,19 @@
     state.pointer = { x: 0, y: 0 };
     state.jumped = true;
     elements.iterations.value = String(state.iterations);
-    elements.palette.value = Object.keys(paletteMap).find(key => paletteMap[key] === state.palette) || "tidal";
+    markInk();
     setAuto(false);
     beginGesture();
     changed();
   }
 
-  function usePreset(name) {
-    const preset = presets[name] || presets.overview;
+  function usePreset(place) {
+    const preset = presets[place] || presets.overview;
     state.x = parseBig(preset.x);
     state.y = parseBig(preset.y);
     state.span = preset.span;
     state.iterations = preset.iterations;
-    elements.preset.value = name;
+    name(place);
     arrive();
     serializeView();
   }
@@ -575,6 +627,11 @@
   }
   canvas.addEventListener("pointerup", endPointer);
   canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("pointerleave", () => {
+    if (pointers.size) return;
+    state.pointer = { x: 0, y: 0 };
+    updateMeasurements();
+  });
 
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
@@ -589,36 +646,172 @@
     serializeView();
   });
 
-  elements.preset.addEventListener("change", () => usePreset(elements.preset.value));
+  for (const button of elements.places) button.addEventListener("click", () => usePreset(button.dataset.preset));
   elements.iterations.addEventListener("input", () => {
     state.iterations = Number(elements.iterations.value);
     changed();
   });
   elements.iterations.addEventListener("change", serializeView);
-  elements.palette.addEventListener("change", () => {
-    state.palette = paletteMap[elements.palette.value] ?? 0;
-    changed();
-    serializeView();
-  });
+  for (const button of elements.inks) {
+    const row = Number(button.dataset.palette);
+    const part = i => row < 2 ? colours.slice(192 * row + 3 * i, 192 * row + 3 * i + 3) : row === 2 ? (t => [9 * (1 - t) * t ** 3, 15 * (1 - t) ** 2 * t * t, 8.5 * (1 - t) ** 3 * t].map(v => Math.min(255, Math.round(255 * v))))(i / 63) : Array(3).fill(255 - Math.round(i * 255 / 63));
+    button.style.setProperty("--ink", `linear-gradient(90deg, ${Array.from({ length: 22 }, (_, i) => `rgb(${part(3 * i)})`)})`);
+    button.addEventListener("click", () => {
+      state.palette = row;
+      markInk();
+      changed();
+      serializeView();
+    });
+  }
   elements.autoDive.addEventListener("click", () => setAuto(!state.auto));
-  document.getElementById("resetView").addEventListener("click", () => usePreset("overview"));
-  document.getElementById("zoomIn").addEventListener("click", () => {
+
+  function zoomCentre(factor) {
     const rect = canvas.getBoundingClientRect();
-    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.55);
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+    serializeView();
+  }
+  document.getElementById("zoomIn").addEventListener("click", () => zoomCentre(0.55));
+
+  // The hand wheel: one turn is ten times closer. A tap without turning starts the dive, or stops it
+  let hand = null;
+  const angleAt = event => {
+    const rect = elements.wheel.getBoundingClientRect();
+    return Math.atan2(event.clientY - rect.top - rect.height / 2, event.clientX - rect.left - rect.width / 2);
+  };
+  elements.wheel.addEventListener("pointerdown", event => {
+    elements.wheel.setPointerCapture(event.pointerId);
+    hand = { angle: angleAt(event), turned: 0, auto: state.auto, x: event.clientX, y: event.clientY, moved: false };
+    setAuto(false);
+  });
+  elements.wheel.addEventListener("pointermove", event => {
+    if (!hand) return;
+    if (!hand.moved && Math.hypot(event.clientX - hand.x, event.clientY - hand.y) < 5) return;
+    const angle = angleAt(event);
+    const turn = Math.atan2(Math.sin(angle - hand.angle), Math.cos(angle - hand.angle));
+    Object.assign(hand, { angle, moved: true });
+    state.span = limitSpan(state.span * 10 ** (-turn / (2 * Math.PI)));
+    changed();
+  });
+  for (const type of ["pointerup", "pointercancel"]) elements.wheel.addEventListener(type, () => {
+    if (hand && !hand.moved && type === "pointerup") setAuto(!hand.auto);
+    hand = null;
     serializeView();
   });
-  document.getElementById("zoomOut").addEventListener("click", () => {
-    const rect = canvas.getBoundingClientRect();
-    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.8);
-    serializeView();
+  elements.wheel.addEventListener("wheel", event => {
+    event.preventDefault();
+    setAuto(false);
+    zoomCentre(Math.exp(event.deltaY * 0.0012));
+  }, { passive: false });
+  elements.wheel.addEventListener("keydown", event => {
+    const turn = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, PageUp: 1, PageDown: -1 }[event.key];
+    if (event.key === "Enter" || event.key === " ") setAuto(!state.auto);
+    else if (event.key === "Home") usePreset("overview");
+    else if (turn) {
+      setAuto(false);
+      zoomCentre(10 ** -turn);
+    } else return;
+    event.preventDefault();
   });
+
+  canvas.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+    const factor = { "+": 0.55, "=": 0.55, "-": 1.8 }[event.key];
+    if (step) {
+      setAuto(false);
+      state.x += toBig(step[0] * 0.08 * state.span);
+      state.y += toBig(step[1] * 0.08 * state.span);
+      changed();
+      serializeView();
+    } else if (factor) {
+      setAuto(false);
+      zoomCentre(factor);
+    } else if (event.key === "0") usePreset("overview");
+    else if (event.key.toLowerCase() === "d") setAuto(!state.auto);
+    else return;
+    event.preventDefault();
+  });
+
+  // Sound, only after a tap: a rumble that gets darker with the depth, and the clicks of the wheel, twenty in a turn
+  const clicks = [0.302, 0.367, 0.462, 0.537, 0.597, 0.661, 0.726, 1.51, 1.569, 1.634, 1.734, 1.824, 1.894, 1.969, 2.033, 2.093]; // where they are in the recording, in seconds
+  let audio = null;
+  let notch = 0;
+  async function fetchSound(file) {
+    const answer = await fetch(`glass/${file}.mp3`);
+    if (!answer.ok) throw new Error(file);
+    return audio.context.decodeAudioData(await answer.arrayBuffer());
+  }
+  function sing(now) {
+    const here = Math.floor(now * 20);
+    const crossed = here !== notch;
+    notch = here;
+    if (!audio?.ready || !audio.on) return;
+    const { context, dark, click } = audio;
+    dark.frequency.setTargetAtTime(900 * 0.9 ** now + 90, context.currentTime, 0.3);
+    if (!crossed || context.currentTime - audio.last < 0.045) return;
+    audio.last = context.currentTime;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = click;
+    gain.gain.value = 0.35;
+    source.connect(gain).connect(context.destination);
+    source.start(0, clicks[Math.floor(Math.random() * clicks.length)], 0.06);
+  }
+  elements.sound.addEventListener("click", async () => {
+    if (!audio) {
+      audio = { context: new (window.AudioContext || window.webkitAudioContext)(), on: false, last: 0 };
+      try {
+        const [deepSound, click] = await Promise.all([fetchSound("deep"), fetchSound("click")]);
+        // the end is mixed into the beginning, so that it goes round without a jump
+        const { context } = audio;
+        const rate = deepSound.sampleRate;
+        const mix = Math.floor(2 * rate);
+        const skip = Math.floor(0.1 * rate);
+        const length = deepSound.length - mix - skip;
+        const round = context.createBuffer(deepSound.numberOfChannels, length, rate);
+        for (let channel = 0; channel < deepSound.numberOfChannels; channel++) {
+          const from = deepSound.getChannelData(channel);
+          const to = round.getChannelData(channel);
+          to.set(from.subarray(skip, skip + length));
+          for (let i = 0; i < mix; i++) to[i] = to[i] * Math.sqrt(i / mix) + from[skip + length + i] * Math.sqrt(1 - i / mix);
+        }
+        const source = context.createBufferSource();
+        const dark = context.createBiquadFilter();
+        const volume = context.createGain();
+        source.buffer = round;
+        source.loop = true;
+        dark.type = "lowpass";
+        volume.gain.value = 0;
+        source.connect(dark).connect(volume).connect(context.destination);
+        source.start();
+        Object.assign(audio, { dark, volume, click, ready: true });
+      } catch (error) {
+        audio.context.close();
+        audio = null;
+        return;
+      }
+    }
+    if (!audio.ready) return;
+    audio.on = !audio.on;
+    if (audio.on) await audio.context.resume();
+    audio.volume.gain.setTargetAtTime(audio.on ? 0.5 : 0, audio.context.currentTime, 0.4);
+    elements.sound.setAttribute("aria-pressed", String(audio.on));
+    sing(depth());
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!audio?.ready) return;
+    if (document.hidden) audio.context.suspend();
+    else if (audio.on) audio.context.resume();
+  });
+
+  document.getElementById("zoomOut").addEventListener("click", () => zoomCentre(1.8));
   elements.copyLink.addEventListener("click", async () => {
     serializeView();
     try {
       await navigator.clipboard.writeText(location.href);
-      elements.copyLink.textContent = "View copied";
+      elements.copyLink.textContent = "Copied";
     } catch {
-      elements.copyLink.textContent = "Link ready in address bar";
+      elements.copyLink.textContent = "In the address bar";
     }
     window.setTimeout(() => { elements.copyLink.textContent = "Copy this view"; }, 1800);
   });
@@ -643,12 +836,19 @@
     }
   }
 
+  let inSight = true;
+  if (window.IntersectionObserver) new IntersectionObserver(([entry]) => { inSight = entry.isIntersecting; }).observe(panel);
+
   function animate(now) {
-    if (state.auto && !state.jumped && !document.hidden) dive(Math.min(50, now - state.lastFrame));
+    const elapsed = Math.min(50, now - state.lastFrame);
+    if (inSight && state.auto && !state.jumped && !document.hidden) dive(Math.min(50, now - state.lastFrame));
     state.lastFrame = now;
-    resize();
-    work(now);
-    if (state.dirty) show();
+    moveInstrument(elapsed);
+    if (inSight) {
+      resize();
+      work(now);
+      if (state.dirty) show();
+    }
     requestAnimationFrame(animate);
   }
 
@@ -665,7 +865,7 @@
     if (loadHash()) arrive();
     else if (!location.hash) usePreset("overview"); // back to the address without a view
   });
-  loadHash();
+  if (!loadHash()) name("overview");
   arrive();
   requestAnimationFrame(animate);
 })();
