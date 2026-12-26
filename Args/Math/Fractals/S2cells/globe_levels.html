@@ -1,85 +1,43 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07100f">
-  <meta name="description" content="An interactive cube-to-sphere quadtree explorer inspired by the geometric foundation of S2 cells.">
-  <title>Sphere Cell Hierarchy - Fractal Atlas</title>
-  <link rel="stylesheet" href="../fractals.css">
-  <link rel="stylesheet" href="../lab.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#150f10">
+<meta name="description" content="The Earth cut in four again and again, down to S2 levels 14 and 17, and Voronoi cells around its cities.">
+<title>Cells on a sphere - Fractal Atlas</title>
+<link rel="stylesheet" href="globe.css">
 </head>
-<body class="lab-page sphere-page">
-  <header class="site-header">
-    <a class="brand" href="../" aria-label="Fractal Atlas home">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span>Fractal Atlas</span>
-    </a>
-    <nav class="site-nav" aria-label="Primary navigation">
-      <a href="../../../../index.html">Home</a>
-      <a href="../">Atlas</a>
-      <a href="../mandelbrot.html">Complex plane</a>
-      <a aria-current="page" href="globe_levels.html">Sphere cells</a>
-      <a href="map.html">Field map</a>
-    </nav>
-  </header>
-
-  <main class="lab-workspace">
-    <aside class="control-panel" aria-label="Sphere hierarchy controls">
-      <p class="eyebrow">Lab 02 - recursive geometry</p>
-      <h1>Sphere cell hierarchy</h1>
-      <p class="panel-intro">Six cube faces are projected onto a sphere. Every level divides each cell into four children, forming a quadtree over the whole surface.</p>
-
-      <section class="control-group" aria-labelledby="depthLabel">
-        <div class="group-label" id="depthLabel">Hierarchy depth</div>
-        <label class="field">
-          <span class="field-row"><span class="field-label">Level</span><output class="field-output" id="levelValue">3</output></span>
-          <input id="level" type="range" min="0" max="7" step="1" value="3">
-        </label>
-        <div class="segmented field">
-          <button class="lab-button" id="parentCell" type="button">Parent level</button>
-          <button class="lab-button primary" id="subdivideCell" type="button">Subdivide x4</button>
-        </div>
-      </section>
-
-      <section class="control-group" aria-labelledby="viewLabel">
-        <div class="group-label" id="viewLabel">View</div>
-        <div class="segmented field">
-          <button class="lab-button is-active" id="spinToggle" type="button">Pause rotation</button>
-          <button class="lab-button" id="resetSphere" type="button">Reset angle</button>
-        </div>
-        <label class="field">
-          <span class="field-row"><span class="field-label">Globe size</span><output class="field-output" id="sizeValue">86%</output></span>
-          <input id="globeSize" type="range" min="58" max="105" step="1" value="86">
-        </label>
-      </section>
-
-      <section class="control-group" aria-labelledby="measureLabel">
-        <div class="group-label" id="measureLabel">Selected cell</div>
-        <div class="stat-grid">
-          <div class="stat"><span>Total cells</span><output id="cellCount">384</output></div>
-          <div class="stat"><span>Mean area</span><output id="meanArea">1.33M km2</output></div>
-          <div class="stat"><span>Face</span><output id="faceValue">+Z</output></div>
-          <div class="stat"><span>Cell address</span><output id="cellAddress">L3 / 4 / 4</output></div>
-        </div>
-        <button class="lab-button wide field" id="copyCell" type="button">Copy cell address</button>
-      </section>
-
-      <div class="note-box"><strong>What this models.</strong> The cube-to-sphere quadtree is the geometric idea behind S2. Production S2 additionally uses a quadratic face projection, Hilbert ordering and 64-bit cell identifiers. The levels here are recursive levels, not latitude-longitude degree bands.</div>
-      <a class="lab-button wide field" href="map.html">Open L14 and L17 on a map</a>
-    </aside>
-
-    <section class="render-panel" id="spherePanel" aria-label="Interactive sphere cell rendering">
-      <canvas id="sphereCanvas" aria-label="Projected cube cell hierarchy. Drag to rotate and click to select a cell."></canvas>
-      <div class="canvas-overlay canvas-badge">Drag to rotate - click to select - wheel or pinch to resize</div>
-      <div class="canvas-overlay canvas-coordinate" id="hoverCell">6 faces x 4^3 = 384 cells</div>
-      <div class="canvas-actions" aria-label="Hierarchy controls">
-        <button class="lab-button" id="levelUp" type="button" aria-label="Increase subdivision level">+</button>
-        <button class="lab-button" id="levelDown" type="button" aria-label="Decrease subdivision level">-</button>
-      </div>
-    </section>
-  </main>
-
-  <script src="globe.js" defer></script>
+<body>
+<main class="stage">
+  <div class="stand" id="stand"><img src="globe/stand.webp" alt="" draggable="false">
+    <div class="ball"><canvas id="earth" aria-hidden="true"></canvas><canvas id="cells" tabindex="0" role="application" aria-label="The Earth divided into cells. Drag to turn, touch to pick a cell. Arrow keys turn, plus and minus change the level."></canvas></div></div>
+  <div class="words">
+    <a class="back" href="../index.html#sphere">‹ Fractal Atlas</a>
+    <h1>Cells on a sphere</h1>
+    <p class="ways"><button type="button" id="four" aria-pressed="true">Cut in four</button><button type="button" id="near" aria-pressed="false">Voronoi</button></p>
+    <div id="fourWords">
+      <p>Blow up a cube until it is a sphere. Cut each face in four, and each piece in four again.</p>
+      <p class="level"><button type="button" id="less" aria-label="One level up">−</button><output id="level">Level 2</output><button type="button" id="more" aria-label="Cut in four">+</button></p>
+      <p><span id="many"></span> <span id="size"></span></p>
+      <p id="red" class="red"></p>
+      <p class="go">Show <button type="button" data-level="14">L14</button><button type="button" data-level="17">L17</button></p>
+      <p class="go">Focus <button type="button" data-place="0,0">Equator</button><button type="button" data-place="75,-40">Greenland</button><button type="button" data-place="-75,30">Antarctica</button></p>
+      <p class="address"><button type="button" id="copy" title="Copy the address"></button><a id="map" href="map.html">Open it on the map</a></p>
+    </div>
+    <div id="nearWords" hidden>
+      <p>Every place belongs to the nearest point.</p>
+      <p class="go"><button type="button" id="cities" aria-pressed="true">243 cities</button><button type="button" id="random" aria-pressed="false">Points at random</button></p>
+      <p id="whose" aria-live="polite"></p>
+      <p class="go"><button type="button" id="even" aria-pressed="false">Move each point to the middle of its cell</button></p>
+      <p id="step"></p>
+    </div>
+  </div>
+</main>
+<footer>Stand: <a href="https://samlingar.norrbottensmuseum.se/web/object/815602">school globe</a>, Norrbottens Museum, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cut out and its sphere taken away. Sky: <a href="https://www.metmuseum.org/art/collection/search/283255">stars in Cygnus, photographed in 1885</a> by Paul and Prosper Henry, The Metropolitan Museum of Art, CC0. Earth: NASA Earth Observatory, <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/topography-bathymetry-maps">heights</a> and <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">colours</a>. Cities: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public domain.</footer>
+<script src="s2geometry.js"></script>
+<script src="../voronoi.js"></script>
+<script src="cities.js"></script>
+<script src="globe.js"></script>
 </body>
 </html>
