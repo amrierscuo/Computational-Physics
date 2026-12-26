@@ -86,8 +86,6 @@ OTHER = [
 SPECIAL = {  # titles that need plainer words
     "set-7-new-multivista": ("Set 7, new version - Infinite well: probability in an interval, superposition of three states", "Set 7, versione nuova - Buca infinita: probabilità in un intervallo, sovrapposizione di tre stati"),
     "set-12-probabilita-transizione": ("Set 12 - Transition probability, time-dependent perturbations", "Set 12 - Probabilità di transizione, perturbazioni dipendenti dal tempo"),
-    "p171": ("Geometric series and its form with sines", "Serie geometrica e forma in seni"),
-    "p172": ("Observed field and resultant amplitude of many slits", "Campo osservato e ampiezza risultante di molte fenditure"),
 }
 SIGNS = [(r"\tfrac12", "1/2"), (r"\mathbf{E}\perp\mathbf{B}\perp\mathbf{k}", "E ⊥ B ⊥ k"), (r"\theta", "θ"), (r"\alpha", "α"),
          (r"\langle", "⟨"), (r"\rangle", "⟩"), ("^2", "²"), ("^3", "³"), ("L_+", "L₊"), ("L_-", "L₋"), ("L_x", "Lx"),
@@ -131,12 +129,11 @@ def quantum(folder, kind):
 
 def physics_2():
     page = read("Args/Phy/PhII/index.html")
-    words = dictionary(page)["texts"]
-    for name, title in re.findall(r'<(?:section|article)[^>]*id="(p\d+)"[^>]*>.*?<h2[^>]*>(.*?)</h2>', page, re.S):
-        it = clean(title)
+    for name, title in re.findall(r'<article[^>]*id="(p[\d_]+)"[^>]*>.*?<h2[^>]*>(.*?)</h2>', page, re.S):
         if name == "p001":
             continue
-        en, it = SPECIAL.get(name) or (re.sub(r"^Page \S+ - ", "", words[it]), re.sub(r"^Pagina \S+ - ", "", it))
+        words = dict(re.findall(r'<span lang="(en|it)">((?:(?!<span lang=).)*)</span>', title, re.S))
+        en, it = (clean(re.sub(r"</?su[bp]>", "", words.get(x, title))) for x in ("en", "it"))
         yield ["ph2", plain(en), plain(it), f"Args/Phy/PhII/index.html#{name}"]
 
 
