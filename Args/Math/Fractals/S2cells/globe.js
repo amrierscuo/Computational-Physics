@@ -12,6 +12,8 @@
   const back = (x, y) => { x /= eye.zoom; y /= eye.zoom; const k = x * x + y * y; if (k > 1) return null; const z = Math.sqrt(1 - k); return [0, 1, 2].map((i) => x * B[0][i] + y * B[1][i] + z * B[2][i]) };
   const fly = (to) => { goal = { lat: to.lat, lng: to.lng, zoom: to.zoom }; if (still) { eye = { ...goal }; goal = null } dirty = true };
   const shown = () => { const l = Math.log2(eye.zoom / ZOOM), t = Math.log2(wide(level) / ZOOM); return Math.abs(l - t) < .8 || voronoi ? level : Math.max(0, Math.min(TOP, Math.round(l))) };
+  // a hand stops the flight: from there on the level is the one reached, not the one it was going to
+  const halt = () => { const l = shown(); if (goal && l !== level) { level = l; say() } goal = null };
 
   // the ball: height of the land and its light, printed in the colours of an old globe
   const ball = $("earth"), gl = ball.getContext("webgl2", { antialias: false }); let paint = null;
@@ -77,7 +79,7 @@
     const p = c.center(), q = xyz(p), town = towns.reduce((a, b) => dot(b.p, q) > dot(a.p, q) ? b : a), away = Math.acos(Math.min(1, dot(town.p, q))) * Math.sqrt(R2) * 1e3;
     $("gold").textContent = level ? "The gold one" : ""; $("size").textContent = level ? `: ${big(km.area / 1e6)}, about ${long(side)} wide${level < 8 ? "" : `, ${long(away)} from ${town.name}`}.` : "";
     $("red").textContent = level >= 3 ? `The red one, level ${level - 3}, holds 64 of them.` : "Touch a cell to pick it, again to cut it."; $("red").classList.toggle("red", level >= 3); $("copy").textContent = "S2 cell " + token; $("copy").dataset.token = token;
-    $("map").hidden = level < 8; $("map").href = `map.html?lat=${p.lat.toFixed(6)}&lng=${p.lng.toFixed(6)}&z=${Math.max(5, Math.min(18, level + 1))}`;
+    $("map").hidden = level < 8 || Math.abs(p.lat) > 85; $("map").textContent = level === 14 || level === 17 ? "Open it on the map" : "Open the place on the map"; $("map").href = `map.html?lat=${p.lat.toFixed(6)}&lng=${p.lng.toFixed(6)}&z=${Math.max(5, Math.min(18, level + 1))}`;
     document.querySelectorAll("[data-level]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.level === level)); dirty = true;
   };
   const sayNear = () => { $("whose").textContent = names && !n && !even ? own < 0 ? "Touch the globe." : `${towns[own].name}: ${big(area(S[own], cells[own]))} are closer to it than to any other of these cities. Touch another.` : names ? "" : `${S.length} points. Touch the globe to add one.`; $("step").textContent = `${n ? `Step ${n}: ` : ""}${sides.filter((x) => x === 6).length} cells of ${S.length} have six sides.`; dirty = true };
@@ -90,7 +92,7 @@
     if (names) { if (n || even) return; own = S.reduce((m, s, i) => dot(s, p) > dot(S[m], p) ? i : m, 0); spin = false } else if (S.length < 400) { S = now(); S.push(p); n = 0; u = 0; count(); cells = S.map((_, i) => Voronoi.cell(S, i)) } sayNear();
   };
   const fingers = new Map();
-  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); goal = null; const f = [...fingers.values()]; drag = f.length > 1 ? { pinch: Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]), level } : { x: e.clientX, y: e.clientY, lat: eye.lat, lng: eye.lng } });
+  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); halt(); const f = [...fingers.values()]; drag = f.length > 1 ? { pinch: Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]), level } : { x: e.clientX, y: e.clientY, lat: eye.lat, lng: eye.lng } });
   canvas.addEventListener("pointermove", (e) => {
     if (!fingers.has(e.pointerId) || !drag) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); const f = [...fingers.values()];
     if (drag.pinch) { if (voronoi || f.length < 2) return; const l = drag.level + Math.round(Math.log2(Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]) / drag.pinch) * 1.5); if (l !== level && l >= 0 && l <= TOP) go(l); return }
@@ -99,23 +101,25 @@
   const up = (e) => { fingers.delete(e.pointerId); const d = drag; if (!fingers.size) drag = null; if (d && !d.pinch && !d.moved && e.type === "pointerup") touch(at(e)) };
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
   let turned = 0; canvas.addEventListener("wheel", (e) => { if (voronoi) return; e.preventDefault(); turned += e.deltaY; if (Math.abs(turned) > 90) { go(level - Math.sign(turned)); turned = 0 } }, { passive: false });
-  canvas.addEventListener("keydown", (e) => { const k = 14 / eye.zoom, m = { ArrowLeft: [0, -k], ArrowRight: [0, k], ArrowUp: [k, 0], ArrowDown: [-k, 0] }[e.key]; if (m) { eye.lat = Math.max(-89, Math.min(89, eye.lat + m[0])); eye.lng += m[1]; spin = false; goal = null; dirty = true } else if (!voronoi && (e.key === "+" || e.key === "=")) go(level + 1); else if (!voronoi && e.key === "-") go(level - 1); else if (e.key === "Enter") touch(B[2]); else return; e.preventDefault() });
+  canvas.addEventListener("keydown", (e) => { const k = 14 / eye.zoom, m = { ArrowLeft: [0, -k], ArrowRight: [0, k], ArrowUp: [k, 0], ArrowDown: [-k, 0] }[e.key]; if (m) { eye.lat = Math.max(-89, Math.min(89, eye.lat + m[0])); eye.lng += m[1]; spin = false; halt(); dirty = true } else if (!voronoi && (e.key === "+" || e.key === "=")) go(level + 1); else if (!voronoi && e.key === "-") go(level - 1); else if (e.key === "Enter") { halt(); touch(B[2]) } else return; e.preventDefault() });
   addEventListener("keydown", (e) => { if (e.key === "a" && !e.ctrlKey && !e.metaKey) { spin = !spin; dirty = true } });
   $("less").onclick = () => go(level - 1); $("more").onclick = () => go(level + 1);
   document.querySelectorAll("[data-level]").forEach((b) => { b.onclick = () => go(+b.dataset.level) }); document.querySelectorAll("[data-place]").forEach((b) => { b.onclick = () => { const [lat, lng] = b.dataset.place.split(",").map(Number); spin = false; go(level, { lat, lng }) } });
   $("copy").onclick = async () => { const t = $("copy").dataset.token; try { await navigator.clipboard.writeText(t); $("copy").textContent = "Copied" } catch { return } setTimeout(say, 1200) };
   const choose = (v) => { voronoi = v; $("four").setAttribute("aria-pressed", !v); $("near").setAttribute("aria-pressed", v); $("fourWords").hidden = v; $("nearWords").hidden = !v; if (v) { if (!S.length) load(true); fly({ lat: 40, lng: 14, zoom: 1 }); spin = false } else go(level) };
   $("four").onclick = () => choose(false); $("near").onclick = () => choose(true); $("cities").onclick = () => load(true); $("random").onclick = () => { load(false); spin = !still };
-  $("even").onclick = () => { if (still) { S = next; n++; own = -1; count(); cells = S.map((_, i) => Voronoi.cell(S, i)); sayNear(); return } if (even) S = now(); even = !even; own = -1; u = 0; count(); $("even").setAttribute("aria-pressed", even); sayNear() };
+  $("even").onclick = () => { if (still) { S = next; n++; own = -1; count(); cells = S.map((_, i) => Voronoi.cell(S, i)); sayNear(); return } if (even) { S = now(); cells = S.map((_, i) => Voronoi.cell(S, i)) } even = !even; own = -1; u = 0; count(); $("even").setAttribute("aria-pressed", even); sayNear() };
 
-  let known = "";
+  let known = "", seen = true; new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting }).observe(canvas);
   const frame = (t) => {
     requestAnimationFrame(frame); const dt = Math.min(.1, (t - before) / 1000 || 0); before = t;
     if (goal && !drag) { const k = 1 - Math.exp(-dt * 3.2), turn = ((goal.lng - eye.lng) % 360 + 540) % 360 - 180, high = Math.min(goal.zoom, Math.max(1, 57 / Math.hypot(goal.lat - eye.lat, turn * Math.cos(eye.lat * DEG)))), aim = Math.min(1, (eye.zoom < goal.zoom ? k * 2.4 : k) * Math.min(1, high / eye.zoom)); eye.lat += (goal.lat - eye.lat) * aim; eye.lng += turn * aim; eye.zoom *= (high / eye.zoom) ** k; dirty = true; if (Math.abs(Math.log(goal.zoom / eye.zoom)) < .004 && Math.hypot(goal.lat - eye.lat, turn) * eye.zoom < .05) { eye = { ...goal }; goal = null } }
     else if (spin && !drag && eye.zoom < 1.2) { eye.lng += dt * 4 * (voronoi ? 1 : Math.cos(t / 9000)); dirty = true }
     if (voronoi && even) { u += dt / 1.15; dirty = true; if (u >= 1) { S = next; n++; u = 0; count(); sayNear() } }
-    D = Math.min(devicePixelRatio || 1, 2); const w = Math.round(canvas.clientWidth * D); if (w !== W) dirty = true; if (!dirty || !w) return; dirty = false;
-    W = w; if (canvas.width !== w) canvas.width = canvas.height = w; basis(); if (paint) paint(w); pen.clearRect(0, 0, w, w); if (voronoi) drawNear(); else { drawFour(); const l = shown(); if (known !== l) { known = l; $("level").textContent = "Level " + l } }
+    D = Math.min(devicePixelRatio || 1, 2); const w = Math.round(canvas.clientWidth * D); if (w !== W) dirty = true; if (!dirty || !w) return;
+    basis(); if (!voronoi) { const l = shown(); if (known !== l) { known = l; $("level").textContent = "Level " + l } }
+    if (!seen) return; dirty = false; // out of sight only the words go on
+    W = w; if (canvas.width !== w) canvas.width = canvas.height = w; if (paint) paint(w); pen.clearRect(0, 0, w, w); if (voronoi) drawNear(); else drawFour();
   };
   basis(); say(); if (document.fonts) document.fonts.ready.then(() => { dirty = true }); requestAnimationFrame(frame);
 })();
