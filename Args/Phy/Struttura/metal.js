@@ -46,24 +46,28 @@ void main(){
   float al=smoothstep(.6,-.6,box(p,vec4(0,0,S),11.));o=pow(o/(1.+o*.18),vec3(1./2.2));gl_FragColor=vec4(o*al,al);
 }`;
   // one drawing board for every plate of the page
-  let gl, prog, board, at = {}, lives = 3;
+  let gl, prog, board, at = {}, lives = 3, ready = false;
   const plates = [];
   function open() {
-    if (gl !== undefined) return gl;
+    if (gl !== undefined) return ready && gl;
     try {
       board = document.createElement('canvas');
       gl = board.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }) || null;
       if (!gl) return gl;
-      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
       prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
+      const card = gl, done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR, t0 = performance.now();
+      (function look() { if (gl !== card) return; const t = performance.now() - t0; if (done ? t < 9000 && !gl.getProgramParameter(prog, done) : t < 500) return setTimeout(look, 40); try { begin(); ready = true; plates.forEach(f => f()); } catch (e) { console.warn('metal:', e.message); gl = null; } })();
+      // the card can be taken away: the painting is wiped, the plain style is back, and a new board is tried a little later
+      board.addEventListener('webglcontextlost', () => { ready = false; gl = lives-- > 0 ? undefined : null; document.querySelectorAll('canvas.metal').forEach(c => { c.width = c.width; }); document.querySelectorAll('.lit').forEach(h => h.classList.remove('lit')); setTimeout(() => plates.forEach(f => f()), 900); });
+    } catch (e) { console.warn('metal:', e.message); gl = null; }
+    return ready && gl;
+  }
+  function begin() {
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog) || gl.getAttachedShaders(prog).map(o => gl.getShaderInfoLog(o)).join(' '));
       gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'a'), 2, gl.FLOAT, false, 0, 0);
       for (const n of ['S', 'D', 'B', 'K', 'T', 'L', 'C', 'F']) at[n] = gl.getUniformLocation(prog, n);
-      // the card can be taken away: the painting is wiped, the plain style is back, and a new board is tried a little later
-      board.addEventListener('webglcontextlost', () => { gl = lives-- > 0 ? undefined : null; document.querySelectorAll('canvas.metal').forEach(c => { c.width = c.width; }); document.querySelectorAll('.lit').forEach(h => h.classList.remove('lit')); setTimeout(() => plates.forEach(f => f()), 900); });
-    } catch (e) { console.warn('metal:', e.message); gl = null; }
-    return gl;
   }
   function Metal(host, { frame = 16, light = () => [1, .17, .75] } = {}) {
     const face = document.createElement('canvas'), pen = face.getContext('2d'); face.className = 'metal'; face.setAttribute('aria-hidden', 'true'); host.prepend(face);
