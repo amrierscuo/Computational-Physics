@@ -4,7 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>DEMOL v25 - Lorenz-96 Project D Showroom</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <!-- After a change of the style or of the program raise v: the browser then takes them new, both together. -->
+  <link rel="stylesheet" href="css/style.css?v=25.1" />
   <script type="importmap">
   {
     "imports": {
@@ -13,22 +14,14 @@
     }
   }
   </script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" />
+  <link rel="modulepreload" href="js/app.js?v=25.1" />
 </head>
 <body>
-  <div id="loader" class="loader">
-    <div class="loaderCard">
-      <div class="kicker">DEMOL v25 - Project D</div>
-      <h1>Lorenz Chaos 3D Showroom</h1>
-      <p>Loading the hall: the Lorenz-96 rollouts around you, the Lorenz-63 attractor above, the leaderboard annex behind the portal...</p>
-      <div class="bar"><span id="loaderBar"></span></div>
-      <small id="loaderText">preparing assets</small>
-    </div>
-  </div>
-
   <div id="hud" class="hud">
     <div class="hudBlock">
       <b>DEMOL v25</b>
-      <span>Real L96 rollouts  -  Hovmoller terrain  -  dynamic leaderboard in the annex</span>
+      <span>Real L96 rollouts  -  Hovm&ouml;ller terrain  -  dynamic leaderboard in the annex</span>
     </div>
     <div class="hudBlock right">
       <span id="clockText">t = 0.00 s</span>
@@ -40,16 +33,23 @@
 
   <div id="lockOverlay" class="lockOverlay">
     <div class="lockCard">
-      <div class="kicker">DEMOL v25 ready - L96 hall + L63 annex</div>
+      <div class="kicker">DEMOL v25 loading - L96 hall + L63 annex</div>
       <h2><span class="withKeys">Click</span><span class="withFingers">Touch</span> to enter</h2>
-      <p class="withKeys">WASD to move - mouse to look - F fly mode - Space up - C down. Mobile: joystick, FLY, UP/DOWN.</p>
+      <p class="withKeys">WASD or arrows to move - mouse to look - F fly mode - Space up - C down. Mobile: joystick, FLY, UP/DOWN.</p>
       <p class="withFingers">Stick to walk - drag to look around - FLY, then UP and DOWN.</p>
-      <button id="enterBtn">START V25 SHOWROOM</button>
+      <button id="enterBtn">LOADING V25 SHOWROOM</button>
+      <button id="tourBtn">GUIDED TOUR</button>
       <a
         href="../notebooks/lorenz96ReportV4.ipynb"
         download="lorenz96ReportV4[Runned].ipynb"
         style="display:block; width:max-content; max-width:calc(100vw - 48px); margin:12px auto 0; padding:12px 18px; border-radius:12px; color:#fff; text-decoration:none; font-weight:800; letter-spacing:.02em; background:rgba(31,111,235,.92); border:1px solid rgba(255,255,255,.28); box-shadow:0 10px 28px rgba(0,0,0,.24); touch-action:manipulation; -webkit-tap-highlight-color:transparent;"
       >DOWNLOAD NOTEBOOK</a>
+      <div class="below">
+      <div id="loader" class="arriving">
+        <p>Loading the hall: the Lorenz-96 rollouts around you, the Lorenz-63 attractor above, the leaderboard annex behind the portal...</p>
+        <div class="bar"><span id="loaderBar"></span></div>
+        <small id="loaderText" role="status">preparing assets</small>
+      </div>
       <div class="keys withFingers">
         <span>Loop starts on first touch</span>
         <span>L63 above</span>
@@ -72,11 +72,36 @@
         <span>Space up</span>
         <span>C down</span>
       </div>
+      </div>
+      <a id="backLink" class="backLink" href="../../Struttura/index.html">Back to the site</a>
     </div>
   </div>
 
+  <script>
+    // Before the 3D code arrives: a press on START is kept, and what goes wrong is said here, where START is.
+    const startButton = document.getElementById('enterBtn'), heading = document.querySelector('#lockOverlay h2');
+    const keepPress = wish => () => {
+      window.startPressed = wish;
+      startButton.textContent = 'STARTS AS SOON AS IT IS READY';
+    };
+    startButton.onclick = heading.onclick = keepPress('hall');
+    document.getElementById('tourBtn').onclick = keepPress('tour');
+    window.hallStopped = sentence => {
+      document.getElementById('lockOverlay').classList.add('stopped');
+      heading.textContent = 'DEMOL did not start';
+      heading.onclick = null;
+      document.querySelector('#lockOverlay .kicker').textContent = 'DEMOL v25 - L96 hall + L63 annex';
+      document.getElementById('loaderText').textContent = sentence;
+      startButton.textContent = 'RELOAD THE PAGE';
+      startButton.onclick = () => location.reload();
+    };
+    // Back to the page you came from, if it is one of this site; an old address would only lead here again.
+    const from = document.referrer && new URL(document.referrer);
+    if (from && from.origin === location.origin && from.pathname.startsWith(location.pathname.split('Args/')[0]) && !/showroom|DEMOL/.test(from.pathname)) document.getElementById('backLink').href = from.href;
+  </script>
+
   <div id="note" class="note">
-    <b>Map:</b> MAP button / O key shows the hall from above.
+    <b>Map:</b> the O key, or MAP on a phone, shows the hall from above.
   </div>
 
   <div id="transitionOverlay" class="transitionOverlay">
@@ -98,6 +123,7 @@
     <div id="mobileJoystick" class="mobileJoystick">
       <div id="mobileStick" class="mobileStick"></div>
     </div>
+    <button id="mobileMenuBtn" class="mobileBtn menuBtn" type="button">MENU</button>
     <div class="mobileButtons">
       <button id="mobileFlyBtn" class="mobileBtn flyBtn" type="button">FLY</button>
       <button id="mobileUpBtn" class="mobileBtn" type="button">UP</button>
@@ -108,7 +134,7 @@
     </div>
   </div>
 
-  <button id="mapToggleBtn" class="mapToggleBtn" type="button" aria-label="Open the map">MAP</button>
+  <button id="mapToggleBtn" class="mapToggleBtn" type="button" aria-label="Open the map">MAP (O)</button>
 
   <div id="mapOverlay" class="mapOverlay hidden" aria-hidden="true">
     <div class="mapCard">
@@ -125,7 +151,8 @@
   </div>
 
   <canvas id="threeCanvas"></canvas>
+  <script>if (!HTMLScriptElement.supports?.('importmap')) hallStopped('The 3D graphics did not start in this browser. Reload the page, or try another browser.');</script>
   <script src="data/modelTrajectories.js"></script>
-  <script type="module" src="js/app.js" onerror="document.getElementById('loaderText').textContent='The 3D library did not arrive. Check the connection, then reload the page.'"></script>
+  <script type="module" src="js/app.js?v=25.1" onerror="hallStopped('The 3D library did not arrive. Check the connection, then reload the page.')"></script>
 </body>
 </html>

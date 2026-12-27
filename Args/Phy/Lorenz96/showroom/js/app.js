@@ -18,7 +18,7 @@ import { L96_META, L96_FRAMES, L96_RESULTS } from '../data/lorenzData.js';
 */
 
 const canvas = document.getElementById('threeCanvas');
-const loader = document.getElementById('loader');
+const loader = document.getElementById('loader'); // the bar under START
 const loaderBar = document.getElementById('loaderBar');
 const loaderText = document.getElementById('loaderText');
 const lockOverlay = document.getElementById('lockOverlay');
@@ -26,6 +26,7 @@ const enterBtn = document.getElementById('enterBtn');
 const lockKicker = lockOverlay.querySelector('.kicker');
 const lockTitle = lockOverlay.querySelector('h2');
 const lockText = lockOverlay.querySelector('p');
+const tourBtn = document.getElementById('tourBtn');
 const clockText = document.getElementById('clockText');
 const speedText = document.getElementById('speedText');
 const note = document.getElementById('note');
@@ -89,6 +90,10 @@ const IS_TOUCH_DEVICE = window.matchMedia?.('(pointer: coarse)')?.matches || 'on
 const FINGERS_ONLY = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches); // phone or tablet: no keys to name
 const FREE_MOUSE = IS_TOUCH_DEVICE && !FINGERS_ONLY; // a laptop with a touch screen: the mouse is not captured, it turns the view while its button is held
 
+// Written as codes: a wrong encoding had once eaten these signs.
+const SIGMA = '\u03c3', RHO = '\u03c1', BETA = '\u03b2', DELTA = '\u03b4', LAMBDA1 = '\u03bb\u2081', ARROW = '\u2192', ABOUT = '\u2248', HOVMOLLER = 'Hovm\u00f6ller';
+const CALM = window.matchMedia?.('(prefers-reduced-motion: reduce)'); // who asked for less motion is moved without a glide
+
 const COLORS = {
   bg: 0x050814,
   fog: 0x050814,
@@ -116,7 +121,7 @@ const STATIONS = {
   mlpNext: {
     id: 'mlpNext',
     title: 'Q2  -  MLP NEXT',
-    subtitle: 'Real rollout  -  x(t) -> x(t+dt)  -  weak online stability',
+    subtitle: `Real rollout  -  x(t) ${ARROW} x(t+dt)  -  weak online stability`,
     position: new THREE.Vector3(44, 0, -44),
     color: COLORS.mlpNext,
     active: true,
@@ -144,7 +149,7 @@ const MODEL_CATALOG = {
     key: 'mlp_next',
     label: 'MLP next',
     color: COLORS.mlpNext,
-    summary: 'Learns x(t) -> x(t+dt). Failure case in long autoregressive rollout.',
+    summary: `Learns x(t) ${ARROW} x(t+dt). Failure case in long autoregressive rollout.`,
   },
   mlp_tendency: {
     key: 'mlp_tendency',
@@ -166,12 +171,13 @@ const MODEL_CATALOG = {
   },
 };
 
+// Where to stand and what to look at while each sentence is read; tall: the same on an upright phone, which sees 36 degrees across.
 const TOUR_STEPS = [
-  'Look up: the Lorenz-63 attractor, the classic picture of chaos.',
-  'Q1: Physical RK4 is the mathematical truth, no training.',
-  'Q2: MLP next shows how one-step learning can fail in rollout.',
-  'Q3: CNN tendency uses periodic spatial bias and a physical target.',
-  'Q4: the whole 15 s loop as a mountain range: the light walks along time, the other side is the 40 grid points, height and color are the state.',
+  { from: [14, 2, -20], to: [0, 44, 0], tall: [[-4, 2, 3], [-1, 54, -7]], text: 'Look up: the Lorenz-63 attractor, the classic picture of chaos.' },
+  { from: [-12, 2, -12], to: [-41, 14, -41], tall: [[-8, 2, -8], [-41, 15.5, -41]], text: 'Q1: Physical RK4 is the mathematical truth, no training.' },
+  { from: [15, 2, -12], to: [38, 13, -38], tall: [[15, 2, 1], [38, 14, -33]], text: 'Q2: MLP next shows how one-step learning can fail in rollout.' },
+  { from: [-14, 2, 18], to: [-38, 11, 32], tall: [[-4, 2, 10.5], [-35, 14, 41]], text: 'Q3: CNN tendency uses periodic spatial bias and a physical target.' },
+  { from: [22, 2, 3], to: [54, 16, 24], tall: [[9, 2, -22], [54, 15, 24]], text: 'Q4: the whole 15 s loop as a mountain range: the light walks along time, the other side is the 40 grid points, height and color are the state.' },
 ];
 
 
@@ -212,9 +218,15 @@ const state = {
   touchLookId: null,
   touchLookLastX: 0,
   touchLookLastY: 0,
-  tourMode: false,
-  tourIndex: 0,
+  tour: null, // the step of the guided tour, while it leads
+  landing: null, // the way down after a flight
+  mouseLent: false, // inside, with the mouse free: the map is open
+  graphicsLost: false,
 };
+
+
+// Inside the hall: with the mouse captured, with fingers, or reading the map.
+const inside = () => controls.isLocked || state.mobileActive || state.mouseLent;
 
 let scene, renderer, camera, controls;
 let root, l96Installation, mlpNextInstallation, cnnTendencyInstallation, diagnosticWall;
@@ -225,7 +237,7 @@ let mlpMetricPanel, cnnMetricPanel;
 let floorArrowGroup, hovmollerLabelsGroup;
 let spawnSigns = [];
 let displayPanels = [];
-let projectAnnexGroup, portalSystem, v16Leaderboard;
+let projectAnnexGroup, portalSystem, v16Leaderboard, annexBounds;
 let l63AnnexPhysicalSuite, l63AnnexDivergenceSuite, l63AnnexFtleSuite;
 let textureLoader;
 let groundTexture = null;
@@ -279,12 +291,12 @@ function applyAnnexRotationFixes() {
 
 init().catch(error => { // say it, instead of loading forever
   console.error(error);
-  loaderText.textContent = 'The 3D graphics did not start in this browser. Reload the page, or try another browser.';
+  window.hallStopped?.('The 3D graphics did not start in this browser. Reload the page, or try another browser.');
 });
 
 async function init() {
   if (!MODEL_DATA && modelDataWarning) modelDataWarning.classList.remove('hidden');
-  setLoader(0.08, 'creating renderer');
+  await setLoader(0.08, 'creating renderer');
   scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.bg);
   scene.fog = new THREE.Fog(COLORS.fog, 80, 210);
@@ -295,9 +307,24 @@ async function init() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // see animate
+
+  canvas.addEventListener('webglcontextlost', () => {
+    state.graphicsLost = true;
+    setTransitionMessage('The graphics card let go', 'The hall starts again by itself when it comes back  -  if it does not, reload the page');
+    transitionOverlay.classList.add('active');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (!livePhysicalPanel.ctx.getImageData(9, 9, 1, 1).data[3]) { location.reload(); return; } // the drawn signs went with the card: from the start
+    state.graphicsLost = false;
+    endTransition();
+    for (const board of [...mainBoards(), v16Leaderboard]) board.lastFrame = -1; // the pictures on the boards were lost too
+    for (const exhibit of [l63AnnexPhysicalSuite, l63AnnexDivergenceSuite, l63AnnexFtleSuite]) exhibit.painted = undefined;
+  });
 
   camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 600);
   camera.rotation.order = 'YXZ'; // heading, then pitch: rotation.y is where you look and the horizon stays level
+  if (FINGERS_ONLY && camera.aspect < 1) camera.rotation.set(0.21, Math.PI / 4, 0); // an upright phone sees 36 degrees across and no station is straight ahead: it starts on Q1
   controls = new PointerLockControls(camera, document.body);
   controls.getObject().position.set(0, WORLD.playerHeight, 0);
   scene.add(controls.getObject());
@@ -308,28 +335,28 @@ async function init() {
   textureLoader = new THREE.TextureLoader();
   await preloadTextures();
 
-  setLoader(0.28, 'building world');
+  await setLoader(0.28, 'building world');
   buildLights();
   buildWorldFloor();
   buildQuadrantMarkers();
   buildSpawnStructure();
 
-  setLoader(0.42, 'building Lorenz physical station');
+  await setLoader(0.42, 'building Lorenz physical station');
   l96Installation = new L96RingInstallation(STATIONS.physical.position, COLORS.physical);
   root.add(l96Installation.group);
 
-  setLoader(0.54, 'building the Lorenz-63 attractor in the sky');
+  await setLoader(0.54, 'building the Lorenz-63 attractor in the sky');
   l63Hero = new L63SkyHero(new THREE.Vector3(0, 0, 0));
   root.add(l63Hero.group);
 
-  setLoader(0.62, 'building real ML rollout stations');
+  await setLoader(0.62, 'building real ML rollout stations');
   mlpNextInstallation = new ModelComparisonRingInstallation(STATIONS.mlpNext, 'mlp_next', 'MLP next', COLORS.mlpNext);
   root.add(mlpNextInstallation.group);
   cnnTendencyInstallation = new ModelComparisonRingInstallation(STATIONS.cnnTendency, 'cnn_tendency', 'CNN tendency', COLORS.cnnTendency);
   root.add(cnnTendencyInstallation.group);
   diagnosticWall = null;
 
-  setLoader(0.72, 'building Hovmoller 3D and animated 2D panels');
+  await setLoader(0.72, `building ${HOVMOLLER} 3D and animated 2D panels`);
   hovmollerSurface = new Hovmoller3DSurface(new THREE.Vector3(54, 0, 24));
   root.add(hovmollerSurface.group);
 
@@ -371,7 +398,7 @@ async function init() {
 
   // v10 cleanup: remove the freestanding diagnostics signboard from the Hovmoller quadrant.
 
-  setLoader(0.78, 'adding scientific comparison layer');
+  await setLoader(0.78, 'adding scientific comparison layer');
   mlpMetricPanel = new ModelMetricPanel(STATIONS.mlpNext, mlpNextInstallation, 'mlp_next', 1.0);
   root.add(mlpMetricPanel.group);
   cnnMetricPanel = new ModelMetricPanel(STATIONS.cnnTendency, cnnTendencyInstallation, 'cnn_tendency', -1.0);
@@ -382,20 +409,19 @@ async function init() {
   floorArrowGroup = buildFloorArrows();
   // v10 cleanup: keep the 3D Hovmoller surface itself, but remove the extra label signboards around it.
   hovmollerLabelsGroup = null;
+  for (const board of mainBoards()) { board.update(0, 0); await setLoader(0.82, `building ${HOVMOLLER} 3D and animated 2D panels`); } // painted now, not when you first turn to them
 
-  setLoader(0.84, 'adding divergence concept display');
-
-  setLoader(0.86, 'adding Project-D completion panels');
   v11RmseWall = null;
   v11ChecklistWall = null;
   v11CnnBiasWall = null;
   v11LeaderboardWall = null;
 
-  setLoader(0.87, 'building L63 diagnostics annex');
+  await setLoader(0.87, 'building L63 diagnostics annex');
   buildPortalAnnex();
   applyMainRotationFixes();
+  findSolids();
 
-  setLoader(0.88, 'placing labels');
+  await setLoader(0.88, 'placing labels');
   Object.values(STATIONS).filter(station => station.id !== 'diagnostics').forEach(addStationLabel);
   addCentralInstructionLabels();
 
@@ -404,22 +430,37 @@ async function init() {
   root.add(masterClockHalo.group);
   quadrantBeaconGroup = buildSkyQuadrantBeacons();
 
-  setLoader(0.94, 'finalizing controls');
+  // The first picture is the longest work of all: every board and every sign goes to the graphics card. START is ready after it.
+  await setLoader(0.94, 'finalizing controls');
   bindEvents();
   resetClock({ silent: true, doNotStart: true });
-
-  setLoader(1.0, 'ready');
-  setTimeout(() => {
-    loader.classList.add('hidden');
-    state.ready = true;
-    showSyncToast(`Loaded. ${FINGERS_ONLY ? 'Touch' : 'Click'} to start synchronized loop.`);
-    animate(performance.now());
-  }, 350);
+  state.ready = true;
+  animate(performance.now());
+  await setLoader(1.0, 'ready');
+  openTheHall();
 }
 
+// Resolves when the words are on the screen, before the work they announce keeps the page busy.
 function setLoader(progress, text) {
   loaderBar.style.width = `${Math.round(progress * 100)}%`;
   loaderText.textContent = text;
+  return new Promise(seen => document.hidden ? setTimeout(seen) : requestAnimationFrame(() => setTimeout(seen)));
+}
+
+function openTheHall() {
+  loader.classList.add('hidden');
+  loader.classList.toggle('warned', !MODEL_DATA);
+  if (!MODEL_DATA) loaderText.textContent = modelDataWarning.textContent;
+  lockKicker.textContent = 'DEMOL v25 ready - L96 hall + L63 annex';
+  enterBtn.textContent = 'START V25 SHOWROOM';
+  enterBtn.onclick = lockTitle.onclick = requestEnterShowroom;
+  if (tourBtn) tourBtn.onclick = () => { state.tourWanted = true; requestEnterShowroom(); };
+  showSyncToast(`Loaded. ${FINGERS_ONLY ? 'Touch' : 'Click'} to start synchronized loop.`);
+  state.tourWanted = window.startPressed === 'tour';
+  if (!window.startPressed) return;
+  // START was pressed while loading. The browser gives the mouse only for some seconds after a press.
+  if (IS_TOUCH_DEVICE || navigator.userActivation?.isActive !== false) requestEnterShowroom();
+  else lockText.textContent = 'Ready. The browser gives the mouse only to a fresh press: press START once more.';
 }
 
 async function preloadTextures() {
@@ -1031,10 +1072,13 @@ function buildMiniBars(parent, origin) {
   });
 }
 
+// On the top edge of the board, at the end away from the crown: behind the board the center could not read them, higher they covered the crown.
 function addStationLabel(station) {
-  const p = station.position.clone();
-  addTextPlane(root, station.title, new THREE.Vector3(p.x, 3.5, p.z + 12), 12.0, 1.25, { color: '#ffffff', bg: station.active ? 'rgba(30,100,140,.34)' : 'rgba(20,20,28,.42)' });
-  addTextPlane(root, station.subtitle, new THREE.Vector3(p.x, 2.25, p.z + 12), 13.0, 1.0, { color: '#cdd8ee', bg: 'rgba(0,0,0,.18)' });
+  const p = displayPanels.find(panel => panel.station === station).group.position, k = 0.75;
+  const aside = p.clone().normalize().sub(station.position.clone().normalize()).normalize().multiplyScalar(3.9); // Q1 has its board right in front: nothing to move
+  const at = y => new THREE.Vector3(p.x + aside.x, y, p.z + aside.z);
+  addTextPlane(root, station.title, at(11.87), 12.0 * k, 1.25 * k, { color: '#ffffff', bg: station.active ? 'rgba(30,100,140,.34)' : 'rgba(20,20,28,.42)' });
+  addTextPlane(root, station.subtitle, at(11.02), 13.0 * k, 1.0 * k, { color: '#cdd8ee', bg: 'rgba(0,0,0,.18)' });
 }
 
 function addCentralInstructionLabels() {
@@ -1075,7 +1119,7 @@ function addTextPlane(parent, text, position, width = 6, height = 1, opts = {}) 
   lines.forEach((line, idx) => ctx.fillText(line, canvas.width / 2, canvas.height / 2 + (idx - (lines.length - 1) / 2) * lineHeight));
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }); // a flat sheet: one pass draws both faces
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
   mesh.position.copy(position);
   mesh.userData.billboard = true;
@@ -1172,7 +1216,7 @@ class L63SkyHero {
   makeObjects() {
     const title = addTextPlane(
       this.group,
-      'Lorenz-63 classic chaotic attractor\nsigma=10  -  rho=28  -  beta=8/3  -  loop synced',
+      `Lorenz-63 classic chaotic attractor\n${SIGMA}=10  -  ${RHO}=28  -  ${BETA}=8/3  -  16.8 time units in 15 s`,
       new THREE.Vector3(0, this.baseHeight + 13.2, -15.5),
       30.0,
       3.7,
@@ -1205,6 +1249,8 @@ class L63SkyHero {
 
     this.trailGeometry = new THREE.BufferGeometry();
     this.trailGeometry.setAttribute('position', new THREE.BufferAttribute(this.trailPositions, 3));
+    attractorGeometry.computeBoundingSphere();
+    this.trailGeometry.boundingSphere = attractorGeometry.boundingSphere; // of the whole path: measured at t = 0 it is a point, and the trail would go out when the point leaves the view
     this.trailLine = new THREE.Line(
       this.trailGeometry,
       new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
@@ -1259,7 +1305,7 @@ class L63SkyHero {
     this.particleGlow.scale.setScalar(1.0 + 0.18 * Math.sin(elapsed * 5.0));
 
     for (let j = 0; j < this.trailCount; j++) {
-      const idx = i - (this.trailCount - 1 - j);
+      const idx = Math.max(0, i - (this.trailCount - 1 - j)); // from the start of the loop: no line across the jump
       const q = this.getPathPoint(idx);
       this.trailPositions[j * 3 + 0] = q.x;
       this.trailPositions[j * 3 + 1] = this.baseHeight + q.y;
@@ -1372,7 +1418,7 @@ class Hovmoller3DSurface {
 
     addTextPlane(
       this.group,
-      'L96 Hovmoller 3D terrain\nlocation x time x state amplitude',
+      `L96 ${HOVMOLLER} 3D terrain\nlocation x time x state amplitude`,
       new THREE.Vector3(-this.width / 2 - 1, 20.5, 0), // toward the center, above the peaks
       18.0,
       2.8,
@@ -1586,6 +1632,35 @@ function valueToCSS(value, lo, hi, alpha = 1.0) {
   return `rgba(${r.toFixed(0)},${g.toFixed(0)},${b.toFixed(0)},${alpha})`;
 }
 
+// A canvas marked sRGB costs about 27 ms at every trip to the graphics card, an unmarked one 1.5. So the canvas travels
+// unmarked and the card itself copies it into the marked picture that the board shows: same colours, same letters.
+let courier = null;
+const waiting = []; // pictures that traveled and are not on their boards yet, see updateBoards
+function boardTexture(canvas, { mipmaps = true } = {}) {
+  if (!courier) {
+    courier = { scene: new THREE.Scene(), eye: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet: new THREE.MeshBasicMaterial({ blending: THREE.NoBlending, depthTest: false, depthWrite: false }) };
+    courier.sheet.defines = { DECODE_VIDEO_TEXTURE: '' }; // three's own reading of sRGB numbers, made for films
+    courier.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), courier.sheet));
+  }
+  const sent = new THREE.CanvasTexture(canvas, undefined, undefined, undefined, THREE.NearestFilter, THREE.NearestFilter);
+  sent.generateMipmaps = false;
+  const board = new THREE.WebGLRenderTarget(canvas.width, canvas.height, {
+    colorSpace: THREE.SRGBColorSpace, depthBuffer: false, generateMipmaps: mipmaps, minFilter: mipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter,
+  });
+  const show = () => {
+    courier.sheet.map = sent;
+    renderer.setRenderTarget(board);
+    renderer.render(courier.scene, courier.eye);
+    renderer.setRenderTarget(null);
+  };
+  board.texture.send = () => {
+    sent.needsUpdate = true;
+    renderer.initTexture(sent);
+    if (!waiting.includes(show)) waiting.push(show);
+  };
+  return board.texture;
+}
+
 // A board is painted only while it can be seen: one behind your back, or in the other world, waits.
 const view = new THREE.Frustum(), viewMatrix = new THREE.Matrix4();
 function updateView() {
@@ -1613,10 +1688,7 @@ class SyncedRolloutDashboardPanel {
     this.canvas.width = 1280;
     this.canvas.height = 720;
     this.ctx = this.canvas.getContext('2d');
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.minFilter = THREE.LinearFilter;
-    this.texture.magFilter = THREE.LinearFilter;
+    this.texture = boardTexture(this.canvas, { mipmaps: false });
     this.totalFrames = Math.min(this.trajectoryFrames.length, this.referenceFrames.length);
     this.valueRange = computeRobustRange(this.trajectoryFrames);
     // the curves have a scale of their own: every peak is inside, and the legend has the bottom to itself
@@ -1695,7 +1767,7 @@ class SyncedRolloutDashboardPanel {
   }
 
   drawHovmoller(ctx, x, y, w, h, revealIdx) {
-    this.drawPanelFrame(ctx, x, y, w, h, 'Progressive Hovmoller reveal');
+    this.drawPanelFrame(ctx, x, y, w, h, `Progressive ${HOVMOLLER} reveal`);
     const rowH = h / this.totalFrames;
     if (!this.past) {
       this.past = this.paintHovmoller(w, h, 0.95);
@@ -1703,14 +1775,8 @@ class SyncedRolloutDashboardPanel {
     }
     const now = Math.round(h - (revealIdx + 1) * rowH);
     if (now > 0) ctx.drawImage(this.future, 0, 0, w, now, x, y, w, now);
-    ctx.drawImage(this.past, 0, now, w, h - now, x, y + now, w, h - now);
-    const cursorY = y + h - (revealIdx + 0.5) * rowH;
-    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    if (now < h) ctx.drawImage(this.past, 0, now, w, h - now, x, y + now, w, h - now);
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(x, cursorY);
-    ctx.lineTo(x + w, cursorY);
-    ctx.stroke();
     for (let c = 0; c <= 4; c++) {
       const xx = x + c * w / 4;
       ctx.strokeStyle = 'rgba(255,255,255,0.09)';
@@ -1754,7 +1820,7 @@ class SyncedRolloutDashboardPanel {
     const truth = this.referenceFrames;
     const [lo, hi] = this.signalRange;
     const toX = (i) => x + (i / (this.totalFrames - 1)) * w;
-    const toY = (v) => y + h * (1 - (v - lo) / (hi - lo || 1));
+    const toY = this.signalY = (v) => y + h * (1 - (v - lo) / (hi - lo || 1));
     for (let k = 0; k <= 4; k++) {
       const xx = x + k * w / 4;
       ctx.strokeStyle = 'rgba(255,255,255,0.09)';
@@ -1796,10 +1862,6 @@ class SyncedRolloutDashboardPanel {
       ctx.strokeStyle = this.channelColors[idx];
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      const px = toX(revealIdx), py = toY(model[revealIdx][ch]);
-      ctx.fillStyle = this.channelColors[idx];
-      ctx.beginPath();
-      ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
     });
 
     let lx = x + 12, ly = y + h - 80;
@@ -1822,23 +1884,13 @@ class SyncedRolloutDashboardPanel {
     ctx.restore();
   }
 
-  update(phase, elapsed) {
-    const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    const revealIdx = Math.min(this.totalFrames - 1, Math.floor(phase * (this.totalFrames - 1)));
-    if (revealIdx === this.lastFrame || !inSight(this.screen, 'main')) return; // painted once per frame of the run
-    this.lastFrame = revealIdx;
-    const frame = this.trajectoryFrames[revealIdx];
-    const refFrame = this.referenceFrames[revealIdx];
-    let liveRmse = 0;
-    if (this.compareKey) {
-      let s = 0;
-      for (let i = 0; i < N; i++) { const d = frame[i] - refFrame[i]; s += d * d; }
-      liveRmse = HAS_RUNS ? Math.sqrt(s / N) : NaN;
-    }
-
-    ctx.clearRect(0, 0, w, h);
+  // What does not move, painted once: the board before the run (-1) and at the end of it. As in the Hovmoller strip,
+  // the board at any instant is the first one with the part already passed taken from the second.
+  paintStill(revealIdx) {
+    const canvas = document.createElement('canvas');
+    const w = canvas.width = this.canvas.width;
+    const h = canvas.height = this.canvas.height;
+    const ctx = canvas.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, '#081225');
     grad.addColorStop(1, '#111c35');
@@ -1851,16 +1903,6 @@ class SyncedRolloutDashboardPanel {
     ctx.fillStyle = '#dce8ff';
     ctx.font = '700 22px Inter, Segoe UI, Arial';
     ctx.fillText(this.compareKey && !HAS_RUNS ? 'Rollout data missing  -  the physical run stands in its place' : this.subtitle, 44, 94);
-    ctx.fillStyle = '#a9b8d4';
-    ctx.font = '800 22px Inter, Segoe UI, Arial';
-    ctx.fillText(`t = ${timeOf(revealIdx).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s  -  frame ${revealIdx + 1}/${this.totalFrames}`, 44, 124);
-    if (this.compareKey) {
-      ctx.fillStyle = '#f7e4c4';
-      ctx.fillText(`live RMSE vs physical = ${fmtMetric(liveRmse)}  -  15 s final RMSE ~ ${fmtMetric(MODEL_META.rmse_15s_export_window?.[this.compareKey]?.final)}`, 44, 152);
-    } else {
-      ctx.fillStyle = '#d7f7ff';
-      ctx.fillText('Physical truth reference  -  no learned approximation', 44, 152);
-    }
 
     this.drawHovmoller(ctx, 84, 200, 470, 420, revealIdx);
     this.drawSignalPlot(ctx, 650, 200, 582, 420, revealIdx);
@@ -1869,11 +1911,68 @@ class SyncedRolloutDashboardPanel {
     ctx.font = '700 18px Inter, Segoe UI, Arial';
     const phaseNote = this.compareKey ? 'solid model = current station  -  dashed lines = physical truth' : '2D scientific display synchronized with the 3D loop in this quadrant';
     ctx.fillText(phaseNote, 48, 704);
+    return canvas;
+  }
+
+  update(phase, elapsed) {
+    const ctx = this.ctx;
+    const revealIdx = Math.min(this.totalFrames - 1, Math.floor(phase * (this.totalFrames - 1)));
+    if (this.lastFrame >= 0 && (revealIdx === this.lastFrame || !inSight(this.screen, 'main'))) return false; // painted once per frame of the run
+    this.lastFrame = revealIdx;
+    const frame = this.trajectoryFrames[revealIdx];
+    const refFrame = this.referenceFrames[revealIdx];
+    let liveRmse = 0;
+    if (this.compareKey) {
+      let s = 0;
+      for (let i = 0; i < N; i++) { const d = frame[i] - refFrame[i]; s += d * d; }
+      liveRmse = HAS_RUNS ? Math.sqrt(s / N) : NaN;
+    }
+
+    if (!this.before) {
+      this.before = this.paintStill(-1);
+      this.after = this.paintStill(this.totalFrames - 1);
+      this.past = this.future = null;
+    }
+    ctx.drawImage(this.before, 0, 0);
+    ctx.fillStyle = '#a9b8d4';
+    ctx.font = '800 22px Inter, Segoe UI, Arial';
+    ctx.fillText(`t = ${timeOf(revealIdx).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s  -  frame ${revealIdx + 1}/${this.totalFrames}`, 44, 124);
+    if (this.compareKey) {
+      ctx.fillStyle = '#f7e4c4';
+      ctx.fillText(`live RMSE vs physical = ${fmtMetric(liveRmse)}  -  15 s final RMSE ${ABOUT} ${fmtMetric(MODEL_META.rmse_15s_export_window?.[this.compareKey]?.final)}`, 44, 152);
+    } else {
+      ctx.fillStyle = '#d7f7ff';
+      ctx.fillText('Physical truth reference  -  no learned approximation', 44, 152);
+    }
+
+    const passed = (x, y, w, h) => { if (w > 0 && h > 0) ctx.drawImage(this.after, x, y, w, h, x, y, w, h); };
+    const rowH = 420 / this.totalFrames, now = Math.round(420 - (revealIdx + 1) * rowH);
+    passed(84, 200 + now, 470, 420 - now);
+    const cursorY = 620 - (revealIdx + 0.5) * rowH;
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(84, cursorY);
+    ctx.lineTo(554, cursorY);
+    ctx.stroke();
+
+    const reach = revealIdx / (this.totalFrames - 1) * 582;
+    passed(648, 200, Math.round(reach) + 2, 420);
+    this.targetChannels.forEach((ch, idx) => {
+      ctx.fillStyle = this.channelColors[idx];
+      ctx.beginPath();
+      ctx.arc(650 + reach, this.signalY(frame[ch]), 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#cddaf1';
+    ctx.font = '700 18px Inter, Segoe UI, Arial';
     ctx.textAlign = 'right';
     ctx.fillText(`mean=${mean(frame).toFixed(2)}  -  std=${std(frame).toFixed(2)}  -  min=${Math.min(...frame).toFixed(2)}  -  max=${Math.max(...frame).toFixed(2)}`, 1234, 704);
     ctx.textAlign = 'left';
 
-    this.texture.needsUpdate = true;
+    this.texture.send();
+    return true;
   }
 }
 function mean(arr) { return arr.reduce((a, b) => a + b, 0) / arr.length; }
@@ -1997,8 +2096,7 @@ function makePanelCanvasMesh(width, height, canvasW=1400, canvasH=900) {
   canvas.width = canvasW;
   canvas.height = canvasH;
   const ctx = canvas.getContext('2d');
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  const texture = boardTexture(canvas);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }));
   return { canvas, ctx, texture, mesh };
 }
@@ -2053,7 +2151,7 @@ class L63AnnexPhysicalSuite {
   }
 
   makeObjects() {
-    addTextPlane(this.group, 'Q2  -  L63 physical RK4 run\nstate trajectory + data-generation display', new THREE.Vector3(0, 20.5, -9.5), 22, 2.8, { color: '#ffffff', bg: 'rgba(8,13,28,.50)' });
+    addTextPlane(this.group, 'Q2  -  L63 physical RK4 run\nstate trajectory, computed in this page', new THREE.Vector3(0, 20.5, -9.5), 22, 2.8, { color: '#ffffff', bg: 'rgba(8,13,28,.50)' });
 
     const line = makeLineFromPath(this.path, 0x56ccf2, 0.35, 8.0);
     this.group.add(line);
@@ -2062,6 +2160,8 @@ class L63AnnexPhysicalSuite {
 
     this.trailGeometry = new THREE.BufferGeometry();
     this.trailGeometry.setAttribute('position', new THREE.BufferAttribute(this.trailPositions, 3));
+    line.geometry.computeBoundingSphere();
+    this.trailGeometry.boundingSphere = line.geometry.boundingSphere; // of the whole path, as above the center
     this.trailLine = new THREE.Line(this.trailGeometry, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }));
     this.group.add(this.trailLine);
     this.particle = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 12), new THREE.MeshBasicMaterial({ color: 0xfff6a3 }));
@@ -2083,7 +2183,7 @@ class L63AnnexPhysicalSuite {
   drawPanel(phase) {
     const {ctx, canvas, texture} = this.panel;
     const w=canvas.width, h=canvas.height;
-    drawPanelBg(ctx, w, h, 'Step 1  -  physical data generation', 'Lorenz 63 RK4 reference  -  synchronized 0-15 s');
+    drawPanelBg(ctx, w, h, 'Lorenz 63  -  physical RK4 run', 'computed in this page  -  synchronized 0-15 s');
     const idx = Math.floor(phase * (this.series.raw.length - 1));
     const raw = this.series.raw[idx];
 
@@ -2097,7 +2197,7 @@ class L63AnnexPhysicalSuite {
 
     // time series
     roundRectCanvas(ctx, 505, 165, 820, 285, 18, 'rgba(255,255,255,.045)');
-    ctx.fillStyle = '#dcecff'; ctx.font = '800 24px Inter, Segoe UI, Arial'; ctx.fillText('Transient trajectories x(t), y(t), z(t)', 530, 203);
+    ctx.fillStyle = '#dcecff'; ctx.font = '800 24px Inter, Segoe UI, Arial'; ctx.fillText('Trajectories x(t), y(t), z(t)-25', 530, 203);
     const plotX=540, plotY=335, plotW=725, plotH=180;
     const colors=['#56ccf2','#ff9f43','#4dffb1'];
     ['x','y','z'].forEach((name,k)=>{ ctx.strokeStyle=colors[k]; ctx.lineWidth=2.4; ctx.beginPath(); for(let i=0;i<this.series.raw.length;i+=5){ const p=this.series.raw[i]; const val=k===0?p.x:(k===1?p.y:p.z-25); const x=plotX+(i/this.series.raw.length)*plotW; const y=plotY-val*3.6; if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); ctx.fillStyle=colors[k]; ctx.fillText(name.toUpperCase(), 1115+k*55, 203); });
@@ -2107,11 +2207,11 @@ class L63AnnexPhysicalSuite {
     roundRectCanvas(ctx, 70, 500, 1255, 260, 18, 'rgba(255,255,255,.045)');
     ctx.fillStyle='#ffffff'; ctx.font='900 30px Inter, Segoe UI, Arial'; ctx.fillText('Run facts', 100, 548);
     ctx.fillStyle='#b8c7e8'; ctx.font='700 24px Inter, Segoe UI, Arial';
-    ctx.fillText('sigma=10  -  rho=28  -  beta=8/3  -  RK4  -  CPU-friendly 3D system', 100, 595);
-    ctx.fillText('chronological split: train 70%  -  validation 15%  -  test 15%', 100, 635);
+    ctx.fillText(`${SIGMA}=10  -  ${RHO}=28  -  ${BETA}=8/3  -  RK4  -  CPU-friendly 3D system`, 100, 595);
+    ctx.fillText('in the project, chronological split of the data: train 70%  -  validation 15%  -  test 15%', 100, 635);
     ctx.fillText(`current state: x=${raw.x.toFixed(2)}  -  y=${raw.y.toFixed(2)}  -  z=${raw.z.toFixed(2)}`, 100, 675);
     ctx.fillStyle='#ffe08a'; ctx.font='800 24px Inter, Segoe UI, Arial'; ctx.fillText('This panel is the physical reference, not an ML emulator.', 100, 724);
-    texture.needsUpdate = true;
+    texture.send();
   }
 
   update(phase, elapsed) {
@@ -2130,17 +2230,17 @@ class L63AnnexDivergenceSuite {
     addTextPlane(this.group,'Q3  -  nearby-trajectory divergence\ntiny initial differences separate',new THREE.Vector3(0,20.5,-9.0),22,2.8,{color:'#ffffff',bg:'rgba(8,13,28,.50)'});
     this.group.add(makeLineFromPath(this.ref,0x56ccf2,0.34,8)); this.group.add(makeLineFromPath(this.pert,0xff9f43,0.34,8));
     this.refPt=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),new THREE.MeshBasicMaterial({color:0x56ccf2})); this.pertPt=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),new THREE.MeshBasicMaterial({color:0xff9f43})); this.group.add(this.refPt,this.pertPt);
-    this.connectorGeo=new THREE.BufferGeometry(); this.connectorGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)); this.connector=new THREE.Line(this.connectorGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7})); this.group.add(this.connector);
+    this.connectorGeo=new THREE.BufferGeometry(); this.connectorGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)); this.connector=new THREE.Line(this.connectorGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7})); this.connector.frustumCulled=false; this.group.add(this.connector);
     const panelGroup=makeFacingScreenGroup(new THREE.Vector3(14,0,2),new THREE.Vector3(0,6,40)); panelGroup.scale.setScalar(.82); addScreenFrame(panelGroup,17,10.4,6.3,0,0x07101f,0xff9f43); const pan=makePanelCanvasMesh(16.4,9.8,1400,850); pan.mesh.position.y=6.3; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0,this.sep[0]);
   }
-  draw(phase, sep){ const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'L63 sensitivity experiment','two RK4 runs of the same equations, started 0.001 apart in x'); const plot={x:95,y:205,w:1180,h:430}; roundRectCanvas(ctx,plot.x,plot.y,plot.w,plot.h,22,'rgba(255,255,255,.045)'); ctx.fillStyle='#dcecff'; ctx.font='800 26px Inter, Segoe UI, Arial'; ctx.fillText('log separation ||delta(t)||',plot.x+25,plot.y+45); const yOf=d=>plot.y+plot.h-65-(Math.log10(d)+4)/6*(plot.h-130); ctx.fillStyle='#8fa3c7'; ctx.font='700 18px Inter, Segoe UI, Arial'; for(const v of [0.001,0.1,10]) ctx.fillText(String(v),plot.x+8,yOf(v)+6); ctx.strokeStyle='#ff9f43'; ctx.lineWidth=4; ctx.beginPath(); for(let i=0;i<this.count;i+=4){ const x=plot.x+60+(i/this.count)*(plot.w-110); const y=yOf(this.sep[i]); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); const cx=plot.x+60+phase*(plot.w-110); ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,plot.y+70); ctx.lineTo(cx,plot.y+plot.h-45); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 42px Inter, Segoe UI, Arial'; ctx.fillText(`current separation: ${sep.toFixed(3)}`,120,710); ctx.fillStyle='#b8c7e8'; ctx.font='700 25px Inter, Segoe UI, Arial'; ctx.fillText('Q2 shows where the physical system goes; this panel shows how quickly a nearby forecast loses track.',120,755); texture.needsUpdate=true; }
+  draw(phase, sep){ const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'L63 sensitivity experiment','two RK4 runs of the same equations, started 0.001 apart in x'); const plot={x:95,y:205,w:1180,h:430}; roundRectCanvas(ctx,plot.x,plot.y,plot.w,plot.h,22,'rgba(255,255,255,.045)'); ctx.fillStyle='#dcecff'; ctx.font='800 26px Inter, Segoe UI, Arial'; ctx.fillText(`log separation ||${DELTA}(t)||`,plot.x+25,plot.y+45); const yOf=d=>plot.y+plot.h-65-(Math.log10(d)+4)/6*(plot.h-130); ctx.fillStyle='#8fa3c7'; ctx.font='700 18px Inter, Segoe UI, Arial'; for(const v of [0.001,0.1,10]) ctx.fillText(String(v),plot.x+8,yOf(v)+6); ctx.strokeStyle='#ff9f43'; ctx.lineWidth=4; ctx.beginPath(); for(let i=0;i<this.count;i+=4){ const x=plot.x+60+(i/this.count)*(plot.w-110); const y=yOf(this.sep[i]); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); const cx=plot.x+60+phase*(plot.w-110); ctx.strokeStyle='#ffffff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx,plot.y+70); ctx.lineTo(cx,plot.y+plot.h-45); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 42px Inter, Segoe UI, Arial'; ctx.fillText(`current separation: ${sep.toFixed(3)}`,120,710); ctx.fillStyle='#b8c7e8'; ctx.font='700 25px Inter, Segoe UI, Arial'; ctx.fillText('Q2 shows where the physical system goes; this panel shows how quickly a nearby forecast loses track.',120,755); texture.send(); }
   update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const a=this.ref[idx],b=this.pert[idx]; this.refPt.position.set(a.x,8+a.y,a.z); this.pertPt.position.set(b.x,8+b.y,b.z); const arr=this.connectorGeo.attributes.position.array; arr[0]=a.x;arr[1]=8+a.y;arr[2]=a.z;arr[3]=b.x;arr[4]=8+b.y;arr[5]=b.z; this.connectorGeo.attributes.position.needsUpdate=true; if(due(this,idx))this.draw(phase,this.sep[idx]); }
 }
 
 class L63AnnexFtleSuite {
   constructor(position){ this.group=new THREE.Group(); this.group.position.copy(position); this.series=generateLorenz63PhysicalSeries(); this.path=this.series.show; this.count=this.path.length; this.ftle=lorenz63Ftle(this.series.raw,this.series.dt,100); this.lo=Math.min(...this.ftle); this.hi=Math.max(...this.ftle); this.level=i=>(this.ftle[i]-this.lo)/(this.hi-this.lo); this.makeObjects(); }
   makeObjects(){ addTextPlane(this.group,'Q4  -  FTLE predictability map\nwhere nearby states separate fastest',new THREE.Vector3(0,20.5,-9.2),22,2.8,{color:'#ffffff',bg:'rgba(8,13,28,.50)'}); const pos=new Float32Array(this.path.length*3), col=new Float32Array(this.path.length*3); for(let i=0;i<this.path.length;i++){ const p=this.path[i], v=this.level(i); const c=new THREE.Color().setHSL((1-v)*0.58,0.95,0.58); pos[i*3]=p.x;pos[i*3+1]=8+p.y;pos[i*3+2]=p.z; col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;} const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); this.group.add(new THREE.Points(geo,new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.88,depthWrite:false}))); this.cursor=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),new THREE.MeshBasicMaterial({color:0xffffff})); this.group.add(this.cursor); const panelGroup=makeFacingScreenGroup(new THREE.Vector3(13,0,2),new THREE.Vector3(0,6,40)); panelGroup.scale.setScalar(.74); addScreenFrame(panelGroup,16,8.8,5.7,0,0x07101f,0xb278ff); const pan=makePanelCanvasMesh(15.4,8.2,1300,720); pan.mesh.position.y=5.7; panelGroup.add(pan.mesh); this.panel=pan; this.group.add(panelGroup); this.draw(0); }
-  draw(phase){ const idx=Math.floor(phase*(this.count-1)); const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'Finite-time Lyapunov field','not a trajectory: a local predictability map'); roundRectCanvas(ctx,80,170,1140,250,22,'rgba(255,255,255,.045)'); const barX=120,barY=270,barW=1040,barH=42; const grad=ctx.createLinearGradient(barX,0,barX+barW,0); grad.addColorStop(0,'#56ccf2'); grad.addColorStop(.5,'#ffe08a'); grad.addColorStop(1,'#ff4d7e'); roundRectCanvas(ctx,barX,barY,barW,barH,18,grad); ctx.strokeStyle='#fff'; ctx.lineWidth=5; const x=barX+barW*this.level(idx); ctx.fillStyle='#8fa3c7'; ctx.font='700 22px Inter, Segoe UI, Arial'; ctx.fillText(this.lo.toFixed(1),barX,barY+barH+42); ctx.fillText(this.hi.toFixed(1),barX+barW-34,barY+barH+42); ctx.beginPath(); ctx.moveTo(x,barY-18); ctx.lineTo(x,barY+barH+18); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 50px Inter, Segoe UI, Arial'; ctx.fillText(`FTLE(t, T=1) = ${this.ftle[idx].toFixed(2)}`,100,505); ctx.fillStyle='#b8c7e8'; ctx.font='700 26px Inter, Segoe UI, Arial'; ctx.fillText('blue/cyan = lower local growth  -  yellow/red = faster local error growth',100,565); ctx.fillText('Global Lyapunov gives one average number; FTLE shows where the attractor is locally fragile.',100,610); texture.needsUpdate=true; }
+  draw(phase){ const idx=Math.floor(phase*(this.count-1)); const {ctx,canvas,texture}=this.panel,w=canvas.width,h=canvas.height; drawPanelBg(ctx,w,h,'Finite-time Lyapunov exponent','along one trajectory of 1500 points: a local predictability map'); roundRectCanvas(ctx,80,170,1140,250,22,'rgba(255,255,255,.045)'); const barX=120,barY=270,barW=1040,barH=42; const grad=ctx.createLinearGradient(barX,0,barX+barW,0); grad.addColorStop(0,'#56ccf2'); grad.addColorStop(.5,'#ffe08a'); grad.addColorStop(1,'#ff4d7e'); roundRectCanvas(ctx,barX,barY,barW,barH,18,grad); ctx.strokeStyle='#fff'; ctx.lineWidth=5; const x=barX+barW*this.level(idx); ctx.fillStyle='#8fa3c7'; ctx.font='700 22px Inter, Segoe UI, Arial'; ctx.fillText(this.lo.toFixed(1),barX,barY+barH+42); ctx.fillText(this.hi.toFixed(1),barX+barW-34,barY+barH+42); ctx.beginPath(); ctx.moveTo(x,barY-18); ctx.lineTo(x,barY+barH+18); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.font='900 50px Inter, Segoe UI, Arial'; ctx.fillText(`FTLE(t, T=1) = ${this.ftle[idx].toFixed(2)}`,100,505); ctx.fillStyle='#b8c7e8'; ctx.font='700 26px Inter, Segoe UI, Arial'; ctx.fillText('blue/cyan = lower local growth  -  yellow/red = faster local error growth',100,565); ctx.fillText('Global Lyapunov gives one average number; FTLE shows where the attractor is locally fragile.',100,610); texture.send(); }
   update(phase,elapsed){ const idx=Math.floor(phase*(this.count-1)); const p=this.path[idx]; this.cursor.position.set(p.x,8+p.y,p.z); this.cursor.scale.setScalar(1+.18*Math.sin(elapsed*6)); if(due(this,idx))this.draw(phase); }
 }
 
@@ -2189,13 +2289,15 @@ function buildPortalAnnex() {
   // V25: editable annex rotations. Change ANNEX_ROTATION_FIX_DEG near the top of this file.
   applyAnnexRotationFixes();
 
-  buildAnnexBounds(projectAnnexGroup);
+  annexBounds = new THREE.Group();
+  projectAnnexGroup.add(annexBounds);
+  buildAnnexBounds(annexBounds);
   portalSystem = new LightweightPortalSystem();
   root.add(portalSystem.group);
 }
 
 function buildAnnexBounds(parent) {
-  const mat = new THREE.MeshBasicMaterial({ color: COLORS.diagnostics, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ color: COLORS.diagnostics, transparent: true, opacity: 0.08, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
   const half = WORLD.half;
   const h = WORLD.roofHeight;
   const planes = [
@@ -2247,7 +2349,7 @@ class LightweightPortalSystem {
 
     const inner = new THREE.Mesh(
       new THREE.CircleGeometry(3.35, 48),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })
     );
     inner.rotation.y = Math.PI / 2;
     group.add(inner);
@@ -2407,7 +2509,7 @@ function buildSkyQuadrantBeacons() {
   for (const st of stations) {
     const beam = new THREE.Mesh(
       new THREE.CylinderGeometry(0.55, 1.15, 56, 28, 1, true),
-      new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: st.active ? 0.085 : 0.045, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: st.color, transparent: true, opacity: st.active ? 0.085 : 0.045, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })
     );
     beam.position.set(st.position.x, 28, st.position.z);
     beam.userData.baseOpacity = st.active ? 0.085 : 0.045;
@@ -2459,8 +2561,7 @@ class ModelMetricPanel {
     this.canvas.width = 1024;
     this.canvas.height = 512;
     this.ctx = this.canvas.getContext('2d');
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture = boardTexture(this.canvas);
     this.lastFrame = -1;
     this.makeObjects();
   }
@@ -2476,7 +2577,7 @@ class ModelMetricPanel {
 
     const screen = new THREE.Mesh(
       new THREE.PlaneGeometry(12.0, 6.0),
-      new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide, transparent: true })
+      new THREE.MeshBasicMaterial({ map: this.texture, side: THREE.DoubleSide, forceSinglePass: true, transparent: true })
     );
     screen.position.y = 5.5;
     this.group.add(screen);
@@ -2502,7 +2603,7 @@ class ModelMetricPanel {
 
   update(phase) {
     const idx = frameAt(phase); // the same frame as the large board beside it, so the same error
-    if (idx === this.lastFrame || !inSight(this.screen, 'main')) return;
+    if (this.lastFrame >= 0 && (idx === this.lastFrame || !inSight(this.screen, 'main'))) return false;
     this.lastFrame = idx;
     const run = getTrajectoryFrames(this.trajectoryKey, PHYSICAL_FRAMES)[idx], errors = PHYSICAL_FRAMES[idx].map((v, i) => HAS_RUNS ? Math.abs(run[i] - v) : NaN);
     const rmse = Math.sqrt(errors.reduce((s, e) => s + e * e, 0) / N);
@@ -2548,7 +2649,7 @@ class ModelMetricPanel {
     ctx.fillStyle = '#e3ecff';
     ctx.font = '800 29px Inter, Segoe UI, Arial';
     ctx.fillText(`MAE ${fmtMetric(mae)}  -  max |error| ${fmtMetric(maxErr)}`, 70, 290);
-    ctx.fillText(`15s final RMSE ${fmtMetric(finalRmse)}  -  horizon ${fmtMetric(horizon)} MTU  -  lambda1 ${fmtMetric(lambda)}`, 70, 332);
+    ctx.fillText(`15s final RMSE ${fmtMetric(finalRmse)}  -  horizon ${fmtMetric(horizon)} MTU  -  ${LAMBDA1} ${fmtMetric(lambda)}`, 70, 332);
 
     ctx.fillStyle = '#a8b8d8';
     ctx.font = '700 23px Inter, Segoe UI, Arial';
@@ -2558,7 +2659,8 @@ class ModelMetricPanel {
     ctx.strokeStyle = 'rgba(255,255,255,.18)';
     ctx.lineWidth = 3;
     ctx.strokeRect(28, 28, w - 56, h - 56);
-    this.texture.needsUpdate = true;
+    this.texture.send();
+    return true;
   }
 }
 
@@ -2731,8 +2833,7 @@ class V19DynamicLeaderboardWall {
     this.canvas.width = 1800;
     this.canvas.height = 1000;
     this.ctx = this.canvas.getContext('2d');
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture = boardTexture(this.canvas);
     this.models = [
       { key: 'cnn_tendency', label: 'CNN tendency', color: '#b278ff', note: 'periodic CNN + tendency target', horizon: 2.33, lambda: 1.515, finalRmse: 5.38 },
       { key: 'cnn_next', label: 'CNN next', color: '#4dffb1', note: 'periodic CNN + next-state target', horizon: 1.16, lambda: 1.808, finalRmse: 5.13 },
@@ -2780,7 +2881,7 @@ class V19DynamicLeaderboardWall {
 
   draw(phase, elapsed) {
     const idx = frameAt(phase);
-    if (idx === this.lastFrame) return;
+    if (idx === this.lastFrame) return false;
     this.lastFrame = idx;
 
     const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
@@ -2793,6 +2894,7 @@ class V19DynamicLeaderboardWall {
     ctx.fillRect(0, 0, w, h);
 
     const t = timeOf(idx);
+    const longest = Math.max(...this.models.map(m => m.horizon)), past = t > longest;
     const rows = this.models.map(m => ({
       ...m,
       liveRmse: HAS_RUNS ? m.rmse[idx] : NaN,
@@ -2805,7 +2907,7 @@ class V19DynamicLeaderboardWall {
 
     ctx.fillStyle = '#bfffe6';
     ctx.font = '800 34px Inter, Segoe UI, Arial';
-    ctx.fillText('ranking updates by live RMSE  -  fixed lambda1/final metrics', 90, 162);
+    ctx.fillText(`ranking updates by live RMSE  -  fixed ${LAMBDA1}/final metrics`, 90, 162);
 
     ctx.fillStyle = 'rgba(255,255,255,.08)';
     roundRectCanvas(ctx, 90, 204, 1620, 70, 24, 'rgba(255,255,255,.08)');
@@ -2831,7 +2933,7 @@ class V19DynamicLeaderboardWall {
     ctx.fillText('MODEL', 250, headerY);
     ctx.fillText('LIVE RMSE', 760, headerY);
     ctx.fillText('HORIZON, MTU', 1060, headerY);
-    ctx.fillText('lambda1', 1285, headerY);
+    ctx.fillText(LAMBDA1, 1285, headerY);
     ctx.fillText('FINAL RMSE', 1415, headerY);
 
     rows.forEach((r, i) => {
@@ -2869,17 +2971,18 @@ class V19DynamicLeaderboardWall {
     const winner = rows[0];
     ctx.fillStyle = '#ffd166';
     ctx.font = '900 32px Inter, Segoe UI, Arial';
-    ctx.fillText(!HAS_RUNS ? 'rollout data missing: no error and no ranking to show' : apart ? `current leader: ${winner.label}  -  lowest live RMSE at this instant` : 'same start for all four: every error is zero at this instant', 90, 930);
+    ctx.fillText(!HAS_RUNS ? 'rollout data missing: no error and no ranking to show' : past ? `past t = ${longest.toFixed(2)} all four are beyond their horizon: who leads is chance` : apart ? `current leader: ${winner.label}  -  lowest live RMSE at this instant` : 'same start for all four: every error is zero at this instant', 90, 930);
 
     ctx.fillStyle = '#91a8ca';
     ctx.font = '700 24px Inter, Segoe UI, Arial';
-    ctx.fillText('Live RMSE is the distance from the physical run with the same start; horizon, lambda1 and final RMSE stay fixed. Bars: one log scale, 0.01 - 300.', 90, 970);
+    ctx.fillText(`Live RMSE is the distance from the physical run with the same start; horizon, ${LAMBDA1} and final RMSE stay fixed. Bars: one log scale, 0.01 - 300.`, 90, 970);
 
-    this.texture.needsUpdate = true;
+    this.texture.send();
+    return true;
   }
 
   update(phase, elapsed) {
-    if (inSight(this.screen, 'annex')) this.draw(phase, elapsed);
+    return inSight(this.screen, 'annex') && this.draw(phase, elapsed);
   }
 }
 
@@ -3183,7 +3286,7 @@ function buildFloorArrows() {
     [STATIONS.physical, 'PHYSICAL', COLORS.physical, -4.8],
     [STATIONS.mlpNext, 'MLP NEXT', COLORS.mlpNext, 4.8],
     [STATIONS.cnnTendency, 'CNN TEND', COLORS.cnnTendency, -7.5], // outside the timeline and its seconds
-    [STATIONS.diagnostics, 'HOVMOLLER 3D', COLORS.diagnostics, 7.5],
+    [STATIONS.diagnostics, `${HOVMOLLER.toUpperCase()} 3D`, COLORS.diagnostics, 7.5],
   ];
   for (const [st, label, color, side] of items) {
     const dir = st.position.clone().setY(0).normalize();
@@ -3221,42 +3324,80 @@ function addHovmollerAxisLabels(hov) {
   return group;
 }
 
-function toggleTourMode() {
-  state.tourMode = !state.tourMode;
-  if (state.tourMode) {
-    state.tourIndex = 0;
-    tourPanel?.classList.remove('hidden');
-    showSyncToast('Tour mode enabled  -  press N for next step');
-    updateTourPanel();
-  } else {
-    tourPanel?.classList.add('hidden');
-    showSyncToast('Tour mode disabled');
-  }
+// The guided tour takes you in front of each thing and turns your eyes to it while its sentence is read.
+// Any key, touch or movement of yours ends it, and you go on from where you are.
+function toggleTour() {
+  if (state.tour) { endTour('Tour closed'); return; }
+  if (state.mapOpen) toggleDiagnosticMap(false);
+  if (state.zone !== 'main') teleportToZone('main');
+  if (state.flyMode) toggleFlyMode();
+  letGo();
+  goToTourStep(0);
 }
 
 function nextTourStep() {
-  if (!state.tourMode) { toggleTourMode(); return; }
-  state.tourIndex = (state.tourIndex + 1) % TOUR_STEPS.length;
-  updateTourPanel();
+  if (!state.tour) toggleTour();
+  else if (state.tour.index + 1 < TOUR_STEPS.length) goToTourStep(state.tour.index + 1);
+  else endTour('Tour finished');
 }
 
-function updateTourPanel() {
-  if (!tourPanel) return;
-  const step = TOUR_STEPS[state.tourIndex];
-  tourPanel.innerHTML = `<b>TOUR ${state.tourIndex + 1}/${TOUR_STEPS.length}</b><span>${step}</span><small>T: close  -  N: next  -  WASD/mouse remain active</small>`;
+function goToTourStep(index) {
+  const step = TOUR_STEPS[index], { text } = step, last = index + 1 === TOUR_STEPS.length, start = camera.position.clone();
+  const [from, to] = camera.aspect < 1 ? step.tall : [step.from, step.to];
+  tourPanel.innerHTML = `<b>TOUR ${index + 1}/${TOUR_STEPS.length}</b><span>${text}</span><small>${FINGERS_ONLY ? 'touch anywhere to stop' : `T: close  -  N: ${last ? 'end' : 'next'}  -  any other key or the mouse: stop`}</small><button type="button">${last ? 'END' : 'NEXT'}</button>`;
+  tourPanel.querySelector('button').onclick = nextTourStep;
+  tourPanel.classList.remove('hidden');
+  const way = new THREE.Vector3(...from).sub(start), look = new THREE.Vector3(...to).sub(new THREE.Vector3(...from));
+  const turn = THREE.MathUtils.euclideanModulo(Math.atan2(-look.x, -look.z) - camera.rotation.y + Math.PI, 2 * Math.PI) - Math.PI; // the short way round
+  // On a phone held sideways the box covers the lower part of the view: the eyes go down and the stations stand above it. The attractor hangs above it already.
+  const under = index && FINGERS_ONLY && camera.aspect > 1 ? Math.atan((1 - tourPanel.offsetTop / window.innerHeight) * Math.tan(THREE.MathUtils.degToRad(35))) : 0;
+  const nod = Math.atan2(look.y, Math.hypot(look.x, look.z)) - under - camera.rotation.x;
+  const seconds = CALM?.matches ? 0 : 1 + Math.max(way.length() / 12, Math.abs(turn) / 0.8, Math.abs(nod) / 0.6);
+  state.tour = { index, start, way, yaw: camera.rotation.y, turn, pitch: camera.rotation.x, nod, seconds, reading: 4 + text.split(' ').length / 2.5, t: 0, push: 0 };
+  state.landing = null;
+  controls.pointerSpeed = 0; // the mouse is only listened to, see onTourMouse
+  document.body.classList.add('touring');
+}
+
+function updateTour(dt) {
+  const tour = state.tour, a = tour.seconds ? THREE.MathUtils.smootherstep(tour.t += dt, 0, tour.seconds) : 1;
+  if (!tour.seconds) tour.t += dt;
+  camera.position.copy(tour.start).addScaledVector(tour.way, a);
+  camera.rotation.set(tour.pitch + tour.nod * a, tour.yaw + tour.turn * a, 0);
+  tour.push *= Math.exp(-6 * dt);
+  if (tour.t > tour.seconds + tour.reading) nextTourStep();
+}
+
+function endTour(message) {
+  if (!state.tour) return;
+  state.tour = null;
+  controls.pointerSpeed = 1;
+  document.body.classList.remove('touring');
+  tourPanel.classList.add('hidden');
+  land();
+  if (message) showSyncToast(message);
+}
+
+function onTourMouse(e) { // a real movement, not the tremble of a desk
+  if (!state.tour || !controls.isLocked || state.tour.t < 0.5) return; // the capture itself can make the mouse jump
+  state.tour.push += Math.abs(e.movementX) + Math.abs(e.movementY);
+  if (state.tour.push > 40) endTour('Tour stopped');
 }
 
 function bindEvents() {
-  enterBtn.addEventListener('click', requestEnterShowroom);
   controls.addEventListener('lock', onControlsLock);
   controls.addEventListener('unlock', onControlsUnlock);
 
   window.addEventListener('resize', onResize);
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', onKeyUp);
+  document.addEventListener('mousemove', onTourMouse);
+  document.addEventListener('pointerdown', (e) => { if (!tourPanel.contains(e.target)) endTour('Tour stopped'); }, true);
   window.addEventListener('blur', letGo);
   document.addEventListener('pointerlockerror', () => {
-    transitionOverlay.classList.remove('active');
+    endTransition();
+    state.tourWanted = false;
+    if (state.mouseLent) { state.mouseLent = false; onControlsUnlock(); } // the map closed and the mouse did not come back: the menu
     lockText.textContent = 'The browser did not give the mouse. Right after ESC it needs about a second: press the button again.';
   });
   document.body.classList.toggle('hasTouch', IS_TOUCH_DEVICE);
@@ -3283,6 +3424,10 @@ function setTransitionMessage(title, subtitle) {
   if (transitionSubtitle) transitionSubtitle.textContent = subtitle;
 }
 
+function endTransition() {
+  if (!state.graphicsLost) transitionOverlay.classList.remove('active');
+}
+
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -3291,11 +3436,13 @@ function onResize() {
 }
 
 function onKeyDown(e) {
-  if (!controls.isLocked && !state.mobileActive) return; // behind the menu the hall does not listen
+  if (!inside()) return; // behind the menu the hall does not listen
   if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return; // a shortcut of the browser
+  if (state.tour && e.code !== 'KeyN' && e.code !== 'KeyT' && !tourPanel.contains(e.target)) endTour('Tour stopped');
   state.keys.add(e.code);
-  if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   if (e.repeat && !e.code.startsWith('Bracket')) return; // held down: only the speed goes on changing
+  if ((e.code === 'Space' || e.code === 'KeyC') && !state.flyMode) showSyncToast('F to fly first, then Space and C');
   if (e.code === 'KeyF') toggleFlyMode();
   if (e.code === 'KeyE') tryUsePortal();
   if (e.code === 'KeyO') toggleDiagnosticMap();
@@ -3303,8 +3450,8 @@ function onKeyDown(e) {
   if (e.code === 'KeyP') togglePause();
   if (e.code === 'Digit1') state.orbitMode = !state.orbitMode;
   if (e.code === 'KeyM') requestReturnToMenu();
-  if (e.code === 'Escape' && state.mobileActive) state.mapOpen ? toggleDiagnosticMap(false) : requestReturnToMenu(); // with the mouse captured the browser does it
-  if (e.code === 'KeyT') toggleTourMode();
+  if (e.code === 'Escape' && !controls.isLocked) state.mapOpen ? toggleDiagnosticMap(false) : requestReturnToMenu(); // with the mouse captured the browser does it
+  if (e.code === 'KeyT') toggleTour();
   if (e.code === 'KeyN') nextTourStep();
   if (e.code === 'BracketLeft') setSpeed(Math.max(0.1, state.speed - 0.1));
   if (e.code === 'BracketRight') setSpeed(Math.min(3.0, state.speed + 0.1));
@@ -3326,18 +3473,19 @@ function requestEnterShowroom() {
 }
 
 function requestReturnToMenu() {
-  if (!controls.isLocked && !state.mobileActive) return;
+  if (!inside()) return;
   setTransitionMessage('Returning to menu', 'Pointer released  -  loop paused while the menu overlay comes back');
   transitionOverlay.classList.add('active');
-  if (state.mobileActive) {
-    state.mobileActive = false;
-    setTimeout(onControlsUnlock, 120);
-  } else {
+  if (controls.isLocked) {
     setTimeout(() => controls.unlock(), 120);
+  } else {
+    state.mobileActive = state.mouseLent = false;
+    setTimeout(onControlsUnlock, 120);
   }
 }
 
 function onControlsLock() {
+  if (state.mouseLent) { state.mouseLent = false; return; } // back from the map, not from the menu
   holdHall(false);
   lockOverlay.classList.add('hidden');
   lockOverlay.classList.remove('returning');
@@ -3360,11 +3508,15 @@ function onControlsLock() {
     showSyncToast('Re-entered  -  sync preserved');
   }
 
-  setTimeout(() => transitionOverlay.classList.remove('active'), 420);
+  if (state.tourWanted) toggleTour();
+  state.tourWanted = false;
+  setTimeout(endTransition, 420);
 }
 
 function onControlsUnlock() {
+  if (state.mouseLent) return; // the map asked for the mouse: this is not the way to the menu
   letGo();
+  endTour();
   if (state.mapOpen) toggleDiagnosticMap(false);
   holdHall(true);
   document.body.classList.remove('inShowroom');
@@ -3381,23 +3533,35 @@ function onControlsUnlock() {
   if (lockTitle) lockTitle.textContent = state.firstEntryDone ? 'Paused' : 'Click to enter';
   if (lockText) lockText.textContent = state.firstEntryDone
     ? 'The 15 s loop is paused in the background. Press RESUME to go on from the same synchronized time, or press R after entering to restart from t=0.'
-    : 'WASD to move - mouse to look - F fly mode - O map - Space up - C down. On mobile use joystick, FLY, UP/DOWN, MAP.';
+    : 'WASD or arrows to move - mouse to look - F fly mode - O map - Space up - C down. On mobile use joystick, FLY, UP/DOWN, MAP.';
   enterBtn.textContent = state.firstEntryDone ? 'RESUME SHOWROOM' : 'START SYNCHRONIZED LOOP';
   showSyncToast(state.firstEntryDone ? 'Menu opened  -  loop paused' : 'Pointer unlocked');
-  setTimeout(() => transitionOverlay.classList.remove('active'), 220);
+  setTimeout(endTransition, 220);
 }
 
 
 function toggleFlyMode() {
   state.flyMode = !state.flyMode;
+  state.landing = null;
   if (!state.flyMode) {
-    const obj = controls.getObject();
-    obj.position.y = WORLD.playerHeight;
+    land();
     state.touchVertical = 0;
   }
   document.body.classList.toggle('flyMode', state.flyMode);
   if (mobileFlyBtn) mobileFlyBtn.classList.toggle('active', state.flyMode);
   showSyncToast(state.flyMode ? `Fly mode ON  -  roof ${WORLD.roofHeight.toFixed(0)}` : 'Fly mode OFF  -  floor collision active');
+}
+
+// From the height where you are down to the floor, softly: the higher, the longer.
+function land() {
+  const above = camera.position.y - WORLD.playerHeight;
+  if (above > 0 && !state.flyMode) state.landing = { above, seconds: CALM?.matches ? 0 : 0.7 + above / 22, t: 0 };
+}
+
+// UP and DOWN work in flight; on the ground they say so.
+function climb(direction) {
+  state.touchVertical = direction;
+  if (!state.flyMode) showSyncToast('FLY first, then UP and DOWN');
 }
 
 function bindMobileControls() {
@@ -3427,18 +3591,19 @@ function bindMobileControls() {
 
   press(mobileFlyBtn, toggleFlyMode);
   if (mobileUpBtn) {
-    mobileUpBtn.addEventListener('pointerdown', (e) => { stop(e); state.touchVertical = 1; });
+    mobileUpBtn.addEventListener('pointerdown', (e) => { stop(e); climb(1); });
     mobileUpBtn.addEventListener('pointerup', (e) => { stop(e); state.touchVertical = 0; });
     mobileUpBtn.addEventListener('pointercancel', (e) => { stop(e); state.touchVertical = 0; });
     mobileUpBtn.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') state.touchVertical = 0; });
   }
   press(mobilePauseBtn, togglePause);
   press(mobilePortalBtn, tryUsePortal);
+  press(document.getElementById('mobileMenuBtn'), requestReturnToMenu);
   press(mobileMapBtn, () => toggleDiagnosticMap());
   press(mapToggleBtn, () => toggleDiagnosticMap());
   press(mapCloseBtn, () => toggleDiagnosticMap(false));
   if (mobileDownBtn) {
-    mobileDownBtn.addEventListener('pointerdown', (e) => { stop(e); state.touchVertical = -1; });
+    mobileDownBtn.addEventListener('pointerdown', (e) => { stop(e); climb(-1); });
     mobileDownBtn.addEventListener('pointerup', (e) => { stop(e); state.touchVertical = 0; });
     mobileDownBtn.addEventListener('pointercancel', (e) => { stop(e); state.touchVertical = 0; });
     mobileDownBtn.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') state.touchVertical = 0; });
@@ -3516,14 +3681,17 @@ function onMobileLookEnd(e) {
 
 function toggleDiagnosticMap(force) {
   const next = force === undefined ? !state.mapOpen : Boolean(force);
+  if (next === state.mapOpen) return;
   state.mapOpen = next;
   if (!mapOverlay) return;
   mapOverlay.classList.toggle('hidden', !next);
   mapOverlay.setAttribute('aria-hidden', String(!next));
   if (next) {
+    letGo(); // you stand still while you read it
+    if (controls.isLocked) { state.mouseLent = true; controls.unlock(); } // the mouse is free for the map
     renderDiagnosticMap();
     showSyncToast('Top-down map opened');
-  }
+  } else if (state.mouseLent) controls.lock();
 }
 
 function mapPercent(localX, localZ) {
@@ -3536,7 +3704,7 @@ function makeMapItem(item) {
   const [left, top] = mapPercent(item.x, item.z);
   const el = document.createElement('div');
   el.className = `mapItem ${item.kind || ''} ${item.side || ''}`;
-  el.style.left = `clamp(var(--edge), ${left}%, calc(100% - var(--edge)))`; // a label never leaves the map
+  el.style.left = `clamp(var(--edge), ${left}%, calc(100% - var(--edge) * ${item.side === 'beside' ? 2 : 1}))`; // a label never leaves the map; beside its point it needs twice the room
   el.style.top = `${top}%`;
   el.innerHTML = `${item.label}<small>local (${item.x.toFixed(0)}, ${item.z.toFixed(0)})  -  ${item.yaw}</small>`;
   return el;
@@ -3580,7 +3748,7 @@ function renderDiagnosticMap() {
     { label:'Q1 PHYSICAL RK4', x:-44, z:-44, yaw:'faces center', kind:'l63' },
     { label:'Q2 MLP NEXT', x:44, z:-44, yaw:'faces center', kind:'divergence' },
     { label:'Q3 CNN TENDENCY', x:-44, z:44, yaw:'faces center', kind:'ftle' },
-    { label:'Q4 HOVMOLLER 3D', x:54, z:24, yaw:'walk around it', kind:'leaderboard', side:'below' },
+    { label:`Q4 ${HOVMOLLER.toUpperCase()} 3D`, x:54, z:24, yaw:'walk around it', kind:'leaderboard', side:'below' },
     { label:'PORTAL TO ANNEX', x:18, z:18, yaw:'stand close', kind:'portal', side:'beside' },
     { label:'SPAWN/CENTER', x:0, z:0, yaw:'origin', kind:'portal', side:'above' },
   ];
@@ -3595,12 +3763,12 @@ function renderDiagnosticMap() {
   ];
 
   const items = zone === 'annex' ? annexItems : mainItems;
-  mapGrid.innerHTML = '<div class="mapAxisX"></div><div class="mapAxisZ"></div><div class="mapBoundsLabel">local coordinates  -  X horizontal  -  Z vertical  -  bounds +/-85</div>';
+  mapGrid.innerHTML = '<div class="mapAxisX"></div><div class="mapAxisZ"></div><div class="mapBoundsLabel">local coordinates  -  X horizontal  -  Z vertical  -  bounds &plusmn;85</div>';
   items.forEach(item => mapGrid.appendChild(makeMapItem(item)));
   placeYou(localX, localZ, normYaw);
 
   if (mapZoneLabel) mapZoneLabel.textContent = `current zone: ${zone.toUpperCase()}  -  player local (${localX.toFixed(1)}, ${localZ.toFixed(1)})  -  yaw ${normYaw.toFixed(0)} deg`;
-  if (mapLegend) mapLegend.innerHTML = `<b>From above:</b> the top is where you first look, the arrow is you. ${FINGERS_ONLY ? 'Close it with <code>x</code>.' : 'Toggle with <code>O</code> on PC or <code>MAP</code> on mobile.'}`;
+  if (mapLegend) mapLegend.innerHTML = `<b>From above:</b> ${FINGERS_ONLY ? 'the arrow is you. Close it with <code>x</code>.' : 'the top is where you first look, the arrow is you. Toggle with <code>O</code> on PC or <code>MAP</code> on mobile.'}`;
 }
 
 
@@ -3653,18 +3821,19 @@ function getMasterElapsed() {
 }
 
 function updatePlayer(dt) {
-  const active = controls.isLocked || state.mobileActive;
-  if (!active) return;
+  if (!inside() || state.mapOpen) return;
+  if (state.tour) { updateTour(dt); return; }
 
-  const obj = controls.getObject();
+  const obj = controls.getObject(), before = obj.position.clone();
   const runBoost = state.keys.has('ShiftLeft') || state.keys.has('ShiftRight');
   const speed = WORLD.playerSpeed * (runBoost ? WORLD.runMultiplier : 1.0);
   const distance = speed * dt;
 
   const mobileForward = IS_TOUCH_DEVICE ? state.touchMoveY : 0;
   const mobileRight = IS_TOUCH_DEVICE ? state.touchMoveX : 0;
-  const keyForward = (state.keys.has('KeyW') ? 1 : 0) - (state.keys.has('KeyS') ? 1 : 0);
-  const keyRight = (state.keys.has('KeyD') ? 1 : 0) - (state.keys.has('KeyA') ? 1 : 0);
+  const held = (...codes) => codes.some(code => state.keys.has(code)) ? 1 : 0;
+  const keyForward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown');
+  const keyRight = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
 
   const forward = THREE.MathUtils.clamp(keyForward + mobileForward, -1, 1);
   const right = THREE.MathUtils.clamp(keyRight + mobileRight, -1, 1);
@@ -3684,12 +3853,67 @@ function updatePlayer(dt) {
     const keyUp = (state.keys.has('Space') ? 1 : 0) - (state.keys.has('KeyC') ? 1 : 0);
     const vertical = THREE.MathUtils.clamp(keyUp + state.touchVertical, -1, 1);
     obj.position.y += vertical * WORLD.flyVerticalSpeed * dt;
+  } else if (state.landing) {
+    const { above, seconds } = state.landing, down = seconds ? THREE.MathUtils.smoothstep(state.landing.t += dt, 0, seconds) : 1;
+    obj.position.y = WORLD.playerHeight + above * (1 - down);
+    if (down === 1) state.landing = null;
   } else {
     obj.position.y = WORLD.playerHeight;
   }
 
+  const way = obj.position.clone().sub(before), pieces = Math.max(1, Math.ceil(way.length() / 0.6)); // a run on a slow computer makes steps longer than a board is thick
+  obj.position.copy(before);
+  for (let i = 0; i < pieces; i++) keepOutOfSolids(obj.position.addScaledVector(way, 1 / pieces), dt / pieces);
   clampPlayerToCurrentZone(obj);
   obj.position.y = THREE.MathUtils.clamp(obj.position.y, WORLD.playerHeight, WORLD.roofHeight);
+  if (walkedThroughPortal(before, obj.position)) tryUsePortal();
+}
+
+// Pillars, towers and boards are solid: you slide along them. A board is the line between its two ends; above its top you pass.
+const solids = [];
+function findSolids() {
+  root.updateMatrixWorld(true);
+  const solid = (a, b, r, top) => solids.push({ a, b, r, top });
+  for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(Math.cos(i * Math.PI / 4) * 6.5, 0, Math.sin(i * Math.PI / 4) * 6.5); solid(p, p, 0.5, 3); }
+  for (const station of [STATIONS.physical, STATIONS.mlpNext, STATIONS.cnnTendency]) solid(station.position, station.position, 2.8, 22);
+  const annexPanels = [l63AnnexPhysicalSuite, l63AnnexDivergenceSuite, l63AnnexFtleSuite].map(exhibit => exhibit.panel.mesh);
+  for (const screen of [...[...mainBoards(), v16Leaderboard].map(board => board.screen), ...annexPanels]) {
+    const half = screen.geometry.parameters.width / 2;
+    solid(screen.localToWorld(new THREE.Vector3(-half, 0, 0)), screen.localToWorld(new THREE.Vector3(half, 0, 0)), 1.2, 12);
+  }
+}
+
+function keepOutOfSolids(p, dt) {
+  for (const { a, b, r, top } of solids) {
+    if (p.y > top) continue;
+    const bx = b.x - a.x, bz = b.z - a.z, k = THREE.MathUtils.clamp(((p.x - a.x) * bx + (p.z - a.z) * bz) / (bx * bx + bz * bz || 1), 0, 1);
+    const dx = p.x - a.x - k * bx, dz = p.z - a.z - k * bz, d = Math.hypot(dx, dz) || 1e-6;
+    if (d >= r) continue;
+    const push = Math.min(r - d, 30 * dt) / d, slip = a === b ? 0.2 : 0; // straight against a pillar you slip to its side
+    p.x += (dx - slip * dz) * push;
+    p.z += (dz + slip * dx) * push;
+  }
+  if (state.zone !== 'main' || p.y > 20) return;
+  const q = hovmollerSurface.group.worldToLocal(p.clone()), dx = 17.5 - Math.abs(q.x), dz = 15 - Math.abs(q.z); // the mountain, up to its peaks: out by the nearest side
+  if (dx <= 0 || dz <= 0) return;
+  if (dx < dz) q.x += (q.x < 0 ? -1 : 1) * Math.min(dx, 30 * dt);
+  else q.z += (q.z < 0 ? -1 : 1) * Math.min(dz, 30 * dt);
+  p.copy(hovmollerSurface.group.localToWorld(q));
+}
+
+// Each world is seen from inside: the walls of the annex, a green slab behind Q2 and Q4 from the center, come up only as you go toward them or fly above the hall; the mountain stays in the main hall.
+function updateNeighbour() {
+  const near = state.zone === 'annex' ? 1 : Math.max(THREE.MathUtils.smoothstep(camera.position.x, 40, 75), THREE.MathUtils.smoothstep(camera.position.y, 4, 24));
+  annexBounds.visible = near > 0;
+  for (const { material } of annexBounds.children) material.opacity = (material.userData.opacity ??= material.opacity) * near;
+  hovmollerSurface.group.visible = state.zone === 'main';
+}
+
+// The ring is a door: from one side of it to the other, inside the circle, is the same as E.
+function walkedThroughPortal(before, after) {
+  const portal = state.zone === 'main' ? portalSystem.mainPortal : portalSystem.annexPortal;
+  const a = portal.worldToLocal(before.clone()), b = portal.worldToLocal(after.clone()); // the ring stands across its own x
+  return (a.x < 0) !== (b.x < 0) && Math.hypot(b.y, b.z) < 3.8;
 }
 
 function updateBillboards() {
@@ -3704,37 +3928,63 @@ function updateBillboards() {
   });
 }
 
+// The words at the bottom: where you are.
+function whereYouAre({ x, y, z }) {
+  if (state.nearPortal) {
+    const target = state.nearPortal === 'mainToAnnex' ? 'Project Annex' : 'Main Showroom';
+    return `<b>Portal ready:</b> walk through the ring, or ${FINGERS_ONLY ? 'touch PORTAL' : 'press E on PC or PORTAL on mobile'}, to enter the ${target}.`;
+  }
+  if (state.zone === 'annex') return '<b>Project Annex:</b> dynamic leaderboard of the four networks and three L63 experiments, on the same clock as the main world.';
+  if (y > 24 && Math.hypot(x, z) < 26) return '<b>Lorenz-63:</b> the classic chaotic attractor, above the center. The ball runs along one trajectory, the trail behind it.';
+  if (Math.max(Math.abs(x), Math.abs(z)) > 70) return '<b>Edge of the hall:</b> the four stations are toward the center.';
+  if (Math.hypot(x, z) < 14) return '<b>Center:</b> DEMOL v25 synchronizes physical RK4, MLP next, CNN tendency, and L63 diagnostics in both 3D and animated 2D panels.';
+  if (x < -9 && z < -9) return '<b>Q1, Physical RK4:</b> reference truth. Q2/Q3 use real rollouts exported from the 100k checkpoints. One second of the loop is one model time unit (MTU).';
+  if (x > 9 && z < -9) return '<b>Q2, MLP next:</b> rollout of the trained network. Compare the orange ring with the blue physical ghost.';
+  if (x < -9 && z > 9) return '<b>Q3, CNN tendency:</b> rollout of the periodic CNN trained on dx/dt. This is the main comparison.';
+  if (x > 9 && z > 0) return `<b>Q4, ${HOVMOLLER} 3D:</b> the whole 15 s loop as a mountain range. The light walks along time, the other side is the 40 grid points; height and color are the state.`;
+  const [here, there] = Math.abs(x) > Math.abs(z) ? (x < 0 ? ['Q1', 'Q3'] : ['Q2', 'Q4']) : (z < 0 ? ['Q1', 'Q2'] : ['Q3', 'Q4']);
+  const names = { Q1: 'Physical RK4', Q2: 'MLP next', Q3: 'CNN tendency', Q4: `${HOVMOLLER} 3D` };
+  return `<b>Between ${here} and ${there}:</b> ${names[here]} on one side, ${names[there]} on the other.`;
+}
+
+let noteShown = '', clockWritten = 0;
+const write = (element, text) => { if (element.textContent !== text) element.textContent = text; };
 function updateHud(elapsed, phase) {
-  if (state.tourMode) updateTourPanel();
   if (mobilePauseBtn) mobilePauseBtn.classList.toggle('active', state.paused);
-  clockText.textContent = `t = ${(phase * LOOP_SECONDS).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s`;
-  speedText.textContent = `${state.paused ? 'paused  -  ' : ''}speed ${state.speed.toFixed(1)}x  -  fly ${state.flyMode ? 'ON' : 'OFF'}${state.flyMode ? `  -  alt ${controls.getObject().position.y.toFixed(1)}` : ''}`;
+  if (state.paused || performance.now() - clockWritten > 90) { // ten times a second is all an eye reads
+    clockWritten = performance.now();
+    write(clockText, `t = ${(phase * LOOP_SECONDS).toFixed(2)} / ${LOOP_SECONDS.toFixed(0)} s`);
+  }
+  write(speedText, `${state.paused ? 'paused  -  ' : ''}speed ${state.speed.toFixed(1)}x  -  fly ${state.flyMode ? 'ON' : 'OFF'}${state.flyMode ? `  -  alt ${controls.getObject().position.y.toFixed(1)}` : ''}`);
 
   const pos = controls.getObject().position;
   updatePortalProximity(pos);
-  if (state.nearPortal) {
-    const target = state.nearPortal === 'mainToAnnex' ? 'Project Annex' : 'Main Showroom';
-    note.innerHTML = `<b>Portal ready:</b> ${FINGERS_ONLY ? 'touch PORTAL' : 'press E on PC or PORTAL on mobile'} to enter the ${target}.`;
+  const words = whereYouAre(pos);
+  if (words !== noteShown) note.innerHTML = noteShown = words;
+}
+
+// The boards are painted in turn, one per frame, and painting takes at most a quarter of the time: a slow phone walks on smoothly.
+// A round paints one instant, the one of its end, and its pictures change together then: no board runs ahead of another or behind the clock.
+const mainBoards = () => [...displayPanels, mlpMetricPanel, cnnMetricPanel];
+let nextBoard = 0, roundPhase = 0, roundStart = 0, paintAgainAt = 0;
+function updateBoards(phase, elapsed) {
+  const boards = [...mainBoards(), v16Leaderboard], start = performance.now();
+  if (start < paintAgainAt) return;
+  for (let k = 0; k <= boards.length; k++) {
+    if (nextBoard === boards.length) {
+      for (const show of waiting.splice(0)) show();
+      const running = state.started && !state.paused, lasts = Math.min(0.5, (start - roundStart) / 1000); // like the round before it
+      roundPhase = running ? (phase + lasts * state.speed / LOOP_SECONDS) % 1 : phase;
+      roundStart = start;
+      nextBoard = 0;
+    }
+    if (!boards[nextBoard++].update(roundPhase, elapsed)) continue;
+    paintAgainAt = performance.now() + 3 * (performance.now() - start);
     return;
-  }
-  if (state.zone === 'annex') {
-    note.innerHTML = '<b>Project Annex:</b> dynamic leaderboard of the four networks and three L63 experiments, on the same clock as the main world.';
-    return;
-  }
-  const dPhysical = pos.distanceTo(new THREE.Vector3(STATIONS.physical.position.x, WORLD.playerHeight, STATIONS.physical.position.z));
-  if (dPhysical < 26) {
-    note.innerHTML = '<b>Physical RK4:</b> reference truth. Q2/Q3 use real rollouts exported from the 100k checkpoints. One second of the loop is one model time unit (MTU).';
-  } else if (pos.x > 18 && pos.z > 2) {
-    note.innerHTML = '<b>Hovmoller 3D:</b> the whole 15 s loop as a mountain range. The light walks along time, the other side is the 40 grid points; height and color are the state.';
-  } else if (pos.x > 18 && pos.z < -18) {
-    note.innerHTML = '<b>MLP next:</b> rollout of the trained network. Compare the orange ring with the blue physical ghost.';
-  } else if (pos.x < -18 && pos.z > 18) {
-    note.innerHTML = '<b>CNN tendency:</b> rollout of the periodic CNN trained on dx/dt. This is the main comparison.';
-  } else {
-    note.innerHTML = '<b>Center:</b> DEMOL v25 synchronizes physical RK4, MLP next, CNN tendency, and L63 diagnostics in both 3D and animated 2D panels.';
   }
 }
 
+let framesDrawn = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   if (!state.ready) return;
@@ -3747,21 +3997,19 @@ function animate(now) {
   const phase = ((elapsed % LOOP_SECONDS) + LOOP_SECONDS) % LOOP_SECONDS / LOOP_SECONDS;
 
   updateView();
+  updateNeighbour();
   l96Installation.update(phase, elapsed);
 
   if (mlpNextInstallation) mlpNextInstallation.update(phase, elapsed);
   if (cnnTendencyInstallation) cnnTendencyInstallation.update(phase, elapsed);
   if (l63Hero) l63Hero.update(phase, elapsed);
   if (hovmollerSurface) hovmollerSurface.update(phase, elapsed);
-  // animated 2D rollout panels update through displayPanels
-  for (const panel of displayPanels) { if (panel && typeof panel.update === 'function') panel.update(phase, elapsed); }
+  updateBoards(phase, elapsed);
   if (masterClockHalo) masterClockHalo.update(phase, elapsed);
   if (timelineRail) timelineRail.update(phase, elapsed);
-  if (mlpMetricPanel) mlpMetricPanel.update(phase, elapsed);
-  if (cnnMetricPanel) cnnMetricPanel.update(phase, elapsed);
   if (detailedDiagnosticsWall) detailedDiagnosticsWall.update(phase, elapsed);
   if (v11RmseWall) v11RmseWall.update(phase, elapsed);
-  if (v16Leaderboard) v16Leaderboard.update(phase, elapsed);
+
   if (l63AnnexPhysicalSuite) l63AnnexPhysicalSuite.update(phase, elapsed);
   if (l63AnnexDivergenceSuite) l63AnnexDivergenceSuite.update(phase, elapsed);
   if (l63AnnexFtleSuite) l63AnnexFtleSuite.update(phase, elapsed);
@@ -3779,6 +4027,7 @@ function animate(now) {
 
   if (state.mapOpen) renderDiagnosticMap();
   if (skyDome) skyDome.position.copy(camera.position); // the sky has no wall to walk through
+  renderer.shadowMap.needsUpdate = framesDrawn++ % 10 === 0; // of what casts a shadow only the mountain moves, by a hand's breadth
   renderer.render(scene, camera);
 }
 
