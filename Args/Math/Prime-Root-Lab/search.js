@@ -332,8 +332,12 @@ function alignedTemplate(whiteTemplate, whiteData, lagSamples) {
 }
 
 async function runAnalysis() {
-  if (state.running) return;
+  if (state.running) {
+    state.again = true; // a preset chosen meanwhile has its turn when this one ends
+    return;
+  }
   state.running = true;
+  state.again = false;
   elements.runButton.disabled = true;
   try {
     const injectionMass = Number(elements.injectionMass.value);
@@ -403,6 +407,7 @@ async function runAnalysis() {
   } finally {
     state.running = false;
     elements.runButton.disabled = false;
+    if (state.again) runAnalysis();
   }
 }
 

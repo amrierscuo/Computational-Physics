@@ -324,9 +324,17 @@
     for (const button of elements.places) button.setAttribute("aria-pressed", String(button.dataset.preset === place));
   }
 
-  function serializeView() {
+  function address() {
     const digits = Math.max(12, usefulDigits() + 5);
-    history.replaceState(null, "", `#${[formatBig(state.x, digits), formatBig(state.y, digits), state.span.toPrecision(12), state.iterations, state.palette].join(",")}`);
+    return `#${[formatBig(state.x, digits), formatBig(state.y, digits), state.span.toPrecision(12), state.iterations, state.palette].join(",")}`;
+  }
+
+  // Browsers refuse a page that writes its address too often (Safari: 100 times in 10 seconds): while the wheel turns or a key is held down, only the last one is written
+  let later = 0;
+  function serializeView(event) {
+    clearTimeout(later);
+    if (event?.type === "wheel" || event?.repeat) later = setTimeout(serializeView, 150);
+    else try { history.replaceState(null, "", address()); } catch { /* the next one will pass */ }
   }
 
   function loadHash() {
@@ -636,11 +644,13 @@
     updateMeasurements();
   });
 
+  // Two fingers on a trackpad arrive as a wheel with ctrl, in small steps: the view opens as much as they do
+  const pull = event => Math.exp(event.ctrlKey ? Math.max(-0.12, Math.min(0.12, event.deltaY * 0.01)) : event.deltaY * 0.0012);
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
     setAuto(false);
-    zoomAt(event.clientX, event.clientY, Math.exp(event.deltaY * 0.0012));
-    serializeView();
+    zoomAt(event.clientX, event.clientY, pull(event));
+    serializeView(event);
   }, { passive: false });
 
   canvas.addEventListener("dblclick", event => {
@@ -677,10 +687,10 @@
   }
   elements.autoDive.addEventListener("click", () => setAuto(!state.auto));
 
-  function zoomCentre(factor) {
+  function zoomCentre(factor, event) {
     const rect = canvas.getBoundingClientRect();
     zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
-    serializeView();
+    serializeView(event);
   }
   document.getElementById("zoomIn").addEventListener("click", () => zoomCentre(0.55));
 
@@ -712,7 +722,7 @@
   elements.wheel.addEventListener("wheel", event => {
     event.preventDefault();
     setAuto(false);
-    zoomCentre(Math.exp(event.deltaY * 0.0012));
+    zoomCentre(pull(event), event);
   }, { passive: false });
   elements.wheel.addEventListener("keydown", event => {
     const turn = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1, PageUp: 1, PageDown: -1 }[event.key];
@@ -720,7 +730,7 @@
     else if (event.key === "Home") usePreset("overview");
     else if (turn) {
       setAuto(false);
-      zoomCentre(10 ** -turn);
+      zoomCentre(10 ** -turn, event);
     } else return;
     event.preventDefault();
   });
@@ -734,10 +744,10 @@
       state.x += toBig(step[0] * 0.08 * state.span);
       state.y += toBig(step[1] * 0.08 * state.span);
       changed();
-      serializeView();
+      serializeView(event);
     } else if (factor) {
       setAuto(false);
-      zoomCentre(factor);
+      zoomCentre(factor, event);
     } else if (event.key === "0") usePreset("overview");
     else if (event.key.toLowerCase() === "d") setAuto(!state.auto);
     else return;
@@ -820,7 +830,7 @@
   elements.copyLink.addEventListener("click", async () => {
     serializeView();
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(new URL(address(), location.href).href);
       elements.copyLink.textContent = "Link copied";
     } catch {
       elements.copyLink.textContent = "In the address bar";

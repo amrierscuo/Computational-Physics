@@ -2,6 +2,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const seen = (el, f) => { let on = false; new IntersectionObserver((e) => { on = e[e.length - 1].isIntersecting; f(on) }, { rootMargin: "80px" }).observe(el); return () => on };
+  const ahead = new IntersectionObserver((e) => { for (const x of e) if (x.isIntersecting) { x.target.classList.add("near"); ahead.unobserve(x.target) } }, { rootMargin: "80%" }); for (const x of document.querySelectorAll(".plate,.chart")) ahead.observe(x);
 
   // the lens: the same plant, three times larger. Once, by itself, it goes from the trunk up a branch; a touch on the plant calls it there
   const weed = $("weed"), lens = $("lens"), glass = lens.querySelector("i"), rest = [.36, .2], inside = (x) => Math.max(.02, Math.min(.98, x)); let at = still ? rest : [.5, .72], trip = 0;

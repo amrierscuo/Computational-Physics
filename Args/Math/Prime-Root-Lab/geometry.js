@@ -98,8 +98,11 @@ async function loadDataset() {
     computeDecades();
     renderAllCharts();
     state.ready = true;
-    state.progress = reducedMotion ? 1 : 0;
-    if (reducedMotion) state.playing = false;
+    if (reducedMotion) {
+      state.playing = false;
+      elements.playButton.textContent = 'Resume';
+    }
+    state.progress = state.playing ? 0 : 1;
     updateSelectionLabels();
     finishLoading();
     requestAnimationFrame(animate);
@@ -131,7 +134,7 @@ function nextRecord() {
   } else {
     state.selectedIndex = (state.selectedIndex + 1) % state.records.length;
   }
-  state.progress = reducedMotion ? 1 : 0;
+  state.progress = state.playing ? 0 : 1;
   updateSelectionLabels();
 }
 
@@ -146,6 +149,7 @@ function updateSelectionLabels() {
   const integerTriangle = findIntegerTriangle(record.prime);
   const triangleText = integerTriangle ? ` | integer legs ${integerTriangle[0]}^2+${integerTriangle[1]}^2` : ' | real legs, modulo 10 angle';
   elements.status.textContent = `${record.className}: ${record.prime} = ${Math.floor(record.prime / 10) * 10} ${config.label} | r=${config.residue}${triangleText}`;
+  if (!state.playing) drawScene();
 }
 
 function findIntegerTriangle(prime) {
@@ -434,16 +438,18 @@ function drawScene() {
   drawRootPanel(panels[2], record, clamp((state.progress - 2 / 3) * 3));
 }
 
+// Out of sight the time goes on and nothing is drawn; in pause the clock stops and each change draws once, finished.
+let inSight = true;
+new IntersectionObserver((entries) => { inSight = entries.at(-1).isIntersecting; }).observe(elements.canvas);
+
 function animate(timestamp) {
-  if (!state.ready) return;
+  if (!state.ready || !state.playing || timestamp === state.lastFrame) return;
   if (!state.lastFrame) state.lastFrame = timestamp;
   const elapsed = timestamp - state.lastFrame;
   state.lastFrame = timestamp;
-  if (state.playing && !reducedMotion) {
-    state.progress += elapsed / (5200 / state.speed);
-    if (state.progress >= 1) nextRecord();
-  }
-  drawScene();
+  state.progress += elapsed / (5200 / state.speed);
+  if (state.progress >= 1) nextRecord();
+  if (inSight) drawScene();
   requestAnimationFrame(animate);
 }
 
@@ -597,6 +603,13 @@ function renderAllCharts() {
 elements.playButton.addEventListener('click', () => {
   state.playing = !state.playing;
   elements.playButton.textContent = state.playing ? 'Pause' : 'Resume';
+  if (!state.playing) {
+    drawScene();
+    return;
+  }
+  if (state.progress === 1) state.progress = 0;
+  state.lastFrame = 0;
+  requestAnimationFrame(animate);
 });
 
 elements.stepButton.addEventListener('click', nextRecord);
@@ -605,7 +618,7 @@ elements.classButtons.forEach((button) => button.addEventListener('click', () =>
   const selected = button.dataset.class;
   state.selectedClass = state.selectedClass === selected ? null : selected;
   state.bucketIndex = 0;
-  state.progress = reducedMotion ? 1 : 0;
+  state.progress = state.playing ? 0 : 1;
   updateSelectionLabels();
 }));
 
