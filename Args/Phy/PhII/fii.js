@@ -187,7 +187,9 @@
   const svela = () => { const t = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null, d = t?.closest('details'); if (d) { d.open = true; t.scrollIntoView() } };
   addEventListener('hashchange', svela);
 
-  addEventListener('click', e => { const b = e.target.closest('[data-lingua]'); if (!b) return; const l = b.dataset.lingua || (R.lang === 'en' ? 'it' : 'en'); if (l === R.lang) return metti('cp-language-v1', l); suona('interruttore', .4); metti('cp-language-v1', l); lingua(l); poi() });
+  /* Safari does not keep the reader's place by itself when the words above grow or shrink */
+  const fermo = f => { const y = innerHeight * .4, e = CSS.supports('overflow-clip-margin', '8px') ? null : $$('article,.linea,section.orale>*,footer').find(e => e.getBoundingClientRect().bottom > y), r = e?.getBoundingClientRect(); f(); if (e && r.top < y) { const q = e.getBoundingClientRect(); scrollBy(0, q.top + q.height * (y - r.top) / r.height - y) } };
+  addEventListener('click', e => { const b = e.target.closest('[data-lingua]'); if (!b) return; const l = b.dataset.lingua || (R.lang === 'en' ? 'it' : 'en'); if (l === R.lang) return metti('cp-language-v1', l); suona('interruttore', .4); metti('cp-language-v1', l); fermo(() => lingua(l)); poi() });
   addEventListener('pageshow', e => { let l; try { l = e.persisted && localStorage.getItem('cp-language-v1') } catch {} if (l && l !== R.lang) { lingua(l === 'it' ? 'it' : 'en'); poi() } }); // back with the browser's button: the language may have changed elsewhere
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || e.target.closest?.('[role=slider]')) return;
