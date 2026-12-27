@@ -19,12 +19,12 @@
   const SAY = { play: 'PLAY >', pause: 'PAUSE |', seek: 'PAUSE |', slow: 'SLOW |>', ff: 'FF >>', rew: 'REW <<' };
   const tapes = [];
   function Tape(total) {
-    const t = { total, p: 1, mode: 'auto', word: '', mark: 0, views: [], wait: 0, goal: 0, speed: FAST };
+    const t = { total, p: 1, mode: 'auto', word: '', mark: 0, told: 0, views: [], wait: 0, goal: 0, speed: FAST };
     t.page = () => Math.max(1, Math.min(total, Math.round(t.p)));
     t.fast = () => t.mode === 'ff' || t.mode === 'rew';
     t.paint = () => t.views.forEach(v => v(t));
     t.set = (mode, goal = 0, then = 'pause', word = SAY[mode] || '') => {
-      Object.assign(t, { mode, goal, then, word, wait: 0, speed: goal ? Math.max(FAST, Math.abs(goal - t.p) / .9) : FAST });
+      Object.assign(t, { mode, goal, then, word, wait: 0, told: 0, speed: goal ? Math.max(FAST, Math.abs(goal - t.p) / .9) : FAST });
       if (!t.fast()) t.p = t.page();
       t.paint(); t.changed?.(); wake();
     };
@@ -41,7 +41,7 @@
     t.press = what => {
       t.want = 0;
       if (what === 'play') return t.set(t.mode === 'play' ? 'pause' : 'play');
-      if (what === 'rec') { t.mark = t.page(); try { localStorage.setItem('fdsdm-rec', t.mark); } catch {} if (t.mode === 'auto') t.set('pause'); t.word = 'REC *'; t.paint(); setTimeout(() => { if (t.word === 'REC *') { t.word = SAY[t.mode] || ''; t.paint(); } }, 1600); return t.changed?.(); }
+      if (what === 'rec') { t.mark = t.page(); try { localStorage.setItem('fdsdm-rec', t.mark); } catch {} if (t.mode === 'auto') t.set('pause'); t.word = 'REC *'; t.told = performance.now() + 4000; setTimeout(t.paint, 4050); t.paint(); setTimeout(() => { if (t.word === 'REC *') { t.word = SAY[t.mode] || ''; t.paint(); } }, 1600); return t.changed?.(); }
       if (what === 'retry') return t.mark && t.go(t.mark, 'pause', 'RETRY');
       t.set(t.mode === what ? 'play' : what); // rew, ff, slow: once more and the tape plays
     };
@@ -66,7 +66,7 @@
   function wire(box, t, metal) { // the same behaviour for every group of keys
     const range = box.querySelector('.tape'), play = box.querySelector('[data-do=play]'); let finger = null, key = false;
     box.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) t.press(b.dataset.do); });
-    const seek = () => { if (t.mode !== 'seek') t.kept = t.mode === 'play' || t.mode === 'slow' ? t.mode : 'pause'; t.p = +range.value; t.want = 0; t.mode = 'seek'; t.word = SAY.seek; t.paint(); wake(); };
+    const seek = () => { if (t.mode !== 'seek') t.kept = t.mode === 'play' || t.mode === 'slow' ? t.mode : 'pause'; t.p = +range.value; t.want = t.told = 0; t.mode = 'seek'; t.word = SAY.seek; t.paint(); wake(); };
     const end = () => { if (t.mode === 'seek' && !key) t.set(t.kept); };
     // a finger that starts here to scroll the page must not move the tape: it counts when it goes sideways, or when it lets go
     range.addEventListener('pointerdown', e => { finger = e.pointerType === 'touch' ? { x: e.clientX } : null; });
@@ -91,22 +91,27 @@
   // ---------- the recorder under the title ----------
   const deck = make('section', 'deck', `<span class="plate" data-plate="orange" data-round="3"></span>
 <button type="button" class="glass" data-cut data-round="6"><span class="vfd left"></span><span class="vfd right"></span><span class="topic"></span></button>
-${groove(notes.total, T('Pagina del quaderno', 'Page of the notebook'))}
+${groove(notes.total, T('Pagina del quaderno', 'Page of the notebook'))}<div class="parts"></div>
 <div class="keys">${['rew', 'play', 'ff', 'slow', 'rec', 'retry'].map(key).join('')}</div>`);
   deck.setAttribute('aria-label', T('Registratore: il quaderno come un nastro', 'Recorder: the notebook as a tape')); coverFrame.closest('.cover-card').after(deck);
-  const [plate, glass, topic] = ['.plate', '.glass', '.topic'].map(s => deck.querySelector(s)), [left, right] = deck.querySelectorAll('.vfd'), body = paint(deck, { frame: 16 });
+  const [plate, glass, topic] = ['.plate', '.glass', '.topic'].map(s => deck.querySelector(s)), [left, right] = deck.querySelectorAll('.vfd'), tick = deck.querySelector('.groove').appendChild(make('i', 'mark')), body = paint(deck, { frame: 16 });
   wire(deck, notes, body);
   const three = n => String(n).padStart(3, '0'), open = n => openLightboxFromImg(notesController.track.querySelectorAll('img')[n - 1]);
   glass.addEventListener('click', () => notes.mode === 'auto' ? openLesson() : open(notes.page()));
   const openLesson = () => document.getElementById('apriIndice').click();
   notes.views.push(t => {
     const n = t.page(), [l, others] = about(t), pct = Math.round((n - 1) / (t.total - 1) * 100);
-    plate.textContent = `${T('Percorso', 'Path')} ${pct}%`;
-    if (t.mode === 'auto') { write(left, T('36 LEZIONI', '36 LESSONS')); write(right, T('120 PAGINE', '120 PAGES')); topic.textContent = T('3 marzo – 29 maggio 2026 · apri l’indice', '3 March – 29 May 2026 · open the index'); glass.removeAttribute('aria-label'); return; }
+    plate.textContent = `${T('Percorso', 'Path')} ${pct}%`; tick.hidden = !t.mark; tick.style.setProperty('--mark', (t.mark - 1) / (t.total - 1));
+    if (t.mode === 'auto') { write(left, T('36 LEZIONI', '36 LESSONS')); write(right, T('120 PAGINE', '120 PAGES')); topic.textContent = T('PLAY sfoglia le pagine, lezione per lezione.\n3 marzo – 29 maggio 2026 · apri l’indice', 'PLAY turns the pages, lesson by lesson.\n3 March – 29 May 2026 · open the index'); glass.removeAttribute('aria-label'); return; }
     write(left, l ? `L${String(l.n).padStart(2, '0')} ${l.day}/${String(l.month).padStart(2, '0')} ${l.hours.replace(/:00/g, '')}` : n === 1 ? 'FDSDM' : lessons.length ? 'T' : ''); write(right, `${three(n)}/${t.total}`);
     const also = others.map(x => 'L' + x.n).join(', ');
-    topic.textContent = l ? l.topic + (also ? ` · ${T('anche', 'also')} ${also}` : '') : n === 1 ? T('Il programma del corso, copiato il primo giorno', 'The programme of the course, copied on the first day') : lessons.length ? T('Tutoraggio: esercizi tra una lezione e l’altra', 'Tutorial: exercises between one lesson and the next') : '';
-    glass.setAttribute('aria-label', T(`Pagina ${n} di ${t.total}. ${topic.textContent}. Apri la pagina`, `Page ${n} of ${t.total}. ${topic.textContent}. Open the page`));
+    const what = l ? l.topic + (also ? ` · ${T('anche', 'also')} ${also}` : '') : n === 1 ? T('Il programma del corso, copiato il primo giorno', 'The programme of the course, copied on the first day') : lessons.length ? T('Tutoraggio: esercizi tra una lezione e l’altra', 'Tutorial: exercises between one lesson and the next') : '';
+    const told = performance.now() < t.told; topic.textContent = told ? T(`Pagina ${t.mark} segnata: RETRY torna qui.`, `Page ${t.mark} marked: RETRY comes back here.`) : what;
+    let said = what; if (EN && !told && what.includes('; ') && topic.scrollHeight > topic.clientHeight + 1) topic.textContent = said = what.replace(/; [^·]*(?= ·|$)/, ''); // lesson 6 on a small glass: without what was added
+    if (t.mode === 'pause' && what && !told) { // the glass opens the page: when the tape stands still it says so, if there is room
+      topic.textContent = `${said} · ${T('apri\u00a0la\u00a0pagina', 'open\u00a0the\u00a0page')}`; if (topic.scrollHeight > topic.clientHeight + 1) topic.textContent = said;
+    }
+    glass.setAttribute('aria-label', T(`Pagina ${n} di ${t.total}. ${what}. Apri la pagina`, `Page ${n} of ${t.total}. ${what}. Open the page`));
   });
 
   // ---------- the screen: the frame of the cover ----------
@@ -181,10 +186,11 @@ ${groove(notes.total, T('Pagina del quaderno', 'Page of the notebook'))}
 
   // ---------- marks on the grooves: where every lesson begins ----------
   leggiIndice('ascii').then(rows => {
-    lessons = rows.map(r => /^(\d+)\s+(\d\d)\/(\d\d)\s+(\S+)\s+(.*?)\s{2,}(\d.*)$/.exec(r)).filter(Boolean).map(([, n, day, month, hours, about, pages]) => ({ n: +n, day, month: +month, hours, topic: EN && words[about] || about, pages: pages.replace(/\[.*/, '').split(';').map(s => s.trim().split('-').map(Number)) }));
+    lessons = rows.map(r => /^(\d+)\s+(\d\d)\/(\d\d)\s+(\S+)\s+(.*?)\s{2,}(\d.*)$/.exec(r)).filter(Boolean).map(([, n, day, month, hours, about, pages]) => ({ n: +n, day, month: +month, hours, topic: EN && words[about] || about, own: about, pages: pages.replace(/\[.*/, '').split(';').map(s => s.trim().split('-').map(Number)) }));
     const at = n => ((n - 1) / (notes.total - 1) * 100).toFixed(2), cells = [], world = n => n < 14 ? '#48b9ff' : n < 21 ? '#34ffd4' : '#8f7bff'; let from = 0;
     lessons.forEach((l, i) => { const a = Math.max(from, +at(l.pages[0][0])), next = lessons[i + 1], b = next ? Math.max(a, +at(next.pages[0][0])) : 100; from = b; if (b > a) cells.push(`#0a1230 ${a}% calc(${a}% + 1.500px)`, `${world(l.n)} calc(${a}% + 1.500px) ${b}%`); });
     if (cells.length) document.querySelectorAll('.deck .tape,#notesCarouselWindow+.rail .tape').forEach(e => e.style.setProperty('--cells', `linear-gradient(90deg,#33406e 0 ${at(lessons[0].pages[0][0])}%,${cells.join(',')})`));
+    deck.querySelector('.parts').innerHTML = [[1, T('atomi', 'atoms')], [14, T('molecole', 'molecules')], [21, T('solidi', 'solids')]].map(([n, name]) => `<span style="left:${at(lessons[n - 1].pages[0][0])}%">${name}</span>`).join(''); // the names of the three colours
     notes.paint();
   }).catch(() => {});
   notes.paint(); works.paint();
