@@ -20,7 +20,7 @@
     index: () => { hide(); document.getElementById('apriIndice').click(); }, wikimap: () => to('.wikimap-card'), sheets: () => to('#formulari'), demo: () => to('#gameDemoBtn'), secret: () => { to('a[href*="showroom"]'); },
     notes: n => page(notesController, n, '#notesCarouselWindow'), exercises: n => page(exerciseController, n, '#exerciseCarouselWindow'),
     lesson: n => { const l = R.lesson(n); if (!l) return `${T('lezione', 'lesson')} 1-36`; print(row(l)); R.notes.go(l.pages[0][0]); R.notes.want = l.n; R.notes.paint(); to('.deck'); },
-    find: (...a) => { const w = a.join(' ').toLowerCase(); const f = w ? Array.from({ length: 36 }, (_, i) => R.lesson(i + 1)).filter(l => l && l.topic.toLowerCase().includes(w)) : []; return f.length ? f.map(row).join('\n') : `${T('cerca', 'find')}: ${w || '?'}: 0`; },
+    find: (...a) => { const plain = s => EN ? s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s.toLowerCase(), w = plain(a.join(' ')); const f = w ? Array.from({ length: 36 }, (_, i) => R.lesson(i + 1)).filter(l => l && plain(`${l.topic}\n${l.own}`).includes(w)) : []; return f.length ? f.map(row).join('\n') : `${T('cerca', 'find')}: ${w || '?'}: 0`; },
     magenta: () => applyTheme('magenta', true), green: () => applyTheme('green', true), cyan: () => applyTheme('cyan', true), scanlines: () => scanBtn.click(),
     subjects: () => { location.href = '../../../index.html'; }, top: () => { hide(); scrollTo(0, 0); }, clear: () => { out.replaceChildren(); },
   };

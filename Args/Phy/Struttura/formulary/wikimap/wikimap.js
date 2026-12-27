@@ -4,6 +4,8 @@
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
   let lang = store.get('cp-language-v1') === 'it' ? 'it' : 'en'; const T = (it, en) => lang === 'it' ? it : en;
 
+  let look = window.LOOK === 'retro' ? 'retro' : 'classic'; const retro = () => look === 'retro'; // the light page opens; the switchboard only for who asked for it
+
   // language of the page (the names of the programme stay in Italian)
   document.documentElement.lang = lang;
   if (lang === 'it') {
@@ -38,7 +40,7 @@
   // the tape: every call is written on it, rew runs it back
   const tape = (store.get('wikimap-tape') || '').split(',').filter(Boolean).map(Number).filter(at).slice(-200);
   function call(l, { write = true, show = true } = {}) {
-    if (l === now) { if (show) reveal(l); return; }
+    if (l === now) { if (l && show) reveal(l); return; }
     if (l && field.value) clear(); now?.el.classList.remove('on'); now?.a.removeAttribute('aria-current'); play(l ? 'spina_entra' : 'spina_esce'); now = l;
     if (l) { l.el.classList.add('on'); l.a.setAttribute('aria-current', 'true'); if (write) { tape.push(l.n); store.set('wikimap-tape', tape.slice(-200).join()); } setTimeout(() => play('rele'), 180); }
     preview(l); plug(l); if (l && show) requestAnimationFrame(() => reveal(l));
@@ -60,21 +62,21 @@
   keys.forEach(b => b.onclick = () => run(b.dataset.k)); set('pause');
 
   // the cord: the photographed braid laid along a curve, from the jack to the metal stile and down behind the shelf
-  const cv = $('#cord'), g = cv.getContext('2d'), shelf = $('#shelf'), foot = $('footer'), braid = new Image(); let W = 0, H = 0, D = 1, from = null, t0 = -1e9, raf = 0; braid.src = 'wikimap/cord.webp'; braid.onload = () => draw();
-  function size() { D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; cv.style.width = W + 'px'; cv.style.height = H + 'px'; draw(); }
+  const cv = $('#cord'), g = cv.getContext('2d'), shelf = $('#shelf'), foot = $('main'), braid = new Image(); let W = 0, H = 0, D = 1, from = null, t0 = -1e9, raf = 0; braid.onload = () => draw();
+  function size() { if (!retro()) { cv.width = cv.height = 0; return; } D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; cv.style.width = W + 'px'; cv.style.height = H + 'px'; draw(); }
   const jack = l => { const r = l.el.querySelector('.jack').getBoundingClientRect(), s = l.el.closest('.modulo-card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, g: s.left + 10 }; };
   function plug(l) { from = l && last ? { ...last } : null; t0 = performance.now(); if (!l) last = null; if (calm) t0 = -1e9; tick(); }
   let last = null;
-  function tick() { cancelAnimationFrame(raf); const f = () => { draw(); if (performance.now() - t0 < 1700 && !document.hidden) raf = requestAnimationFrame(f); }; f(); }
+  function tick() { cancelAnimationFrame(raf); if (!retro()) return; const f = () => { draw(); if (performance.now() - t0 < 1700 && !document.hidden) raf = requestAnimationFrame(f); }; f(); }
   function draw() {
-    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); if (!now || !braid.width || body.classList.contains('design-classic')) return;
+    if (!retro()) return; g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H); if (!now || !braid.width) return;
     const t = (performance.now() - t0) / 1000, end = jack(now), low = shelf.getBoundingClientRect().top + 3, k = Math.min(1, t / .3), e = k * k * (3 - 2 * k), a = from || { x: end.g, y: low, g: end.g };
     const x = a.x + (end.x - a.x) * e, y = a.y + (end.y - a.y) * e - Math.sin(Math.PI * k) * 26, gx = a.g + (end.g - a.g) * e; last = { x: end.x, y: end.y, g: end.g };
     if (y > low - 4) return; const drop = Math.min(100, low - y), sway = 13 * Math.exp(-2.6 * t) * Math.cos(9 * t), y1 = y + drop, L1 = Math.max(0, low - y1);
     const P = [], bez = (p, q, r, s, u) => { const v = 1 - u; return v * v * v * p + 3 * v * v * u * q + 3 * v * u * u * r + u * u * u * s; };
     for (let i = 0; i <= 40; i++) { const u = i / 40; P.push([bez(x, x - 1, gx, gx, u), bez(y, y + drop * .46, y + drop * .42, y1, u)]); }
     for (let s = 8; s < L1 + 8; s += 8) { const u = Math.min(1, s / L1); P.push([gx + sway * Math.sin(Math.PI * u), y1 + u * L1]); }
-    g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, foot.getBoundingClientRect().top)); g.clip(); // the cord goes in behind the lower edge of the board, never over the credits
+    g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, foot.getBoundingClientRect().bottom)); g.clip(); // the cord goes in behind the lower edge of the board, never over the credits
     g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.42)'; g.lineWidth = 11; g.beginPath(); P.forEach(([p, q], i) => g[i ? 'lineTo' : 'moveTo'](p + 4, q + 4)); g.stroke();
     if (body.classList.contains('dark')) g.filter = 'brightness(.7)';
     let s = 0, i = 0, r = 0; const w = 11, z = 64 / w, B = 100, F = braid.height - B - 10; // B: sleeve and collar at the top of the photograph
@@ -83,7 +85,7 @@
       r += 1.8; s += 1.8; }
     g.restore();
   }
-  addEventListener('resize', size); addEventListener('scroll', () => { if (now && performance.now() - t0 > 1700) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); } }, { passive: true });
+  addEventListener('resize', size); addEventListener('scroll', () => { if (retro() && now && performance.now() - t0 > 1700) { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); } }, { passive: true });
   new ResizeObserver(() => { document.documentElement.style.setProperty('--shelf', shelf.offsetHeight + 'px'); draw(); }).observe(shelf); size();
 
   // links in English or in Italian
@@ -108,14 +110,33 @@
     if (turning) { if (next.length < 3) next.push([i, d]); return; } const full = 30 * i + 52, done = () => { turning = false; ring.style.setProperty('--turn', '0deg'); dialled(d); if (next.length) turn(...next.shift()); }; if (calm) return done(); turning = true; const s = performance.now(), go = 260 + full * 1.1, back = 200 + full * 1.7;
     const f = () => { const t = performance.now() - s; if (t >= go + back) return done(); ring.style.setProperty('--turn', (t < go ? full * Math.sin(Math.PI / 2 * t / go) : full * (1 - (t - go) / back)) + 'deg'); requestAnimationFrame(f); }; f();
   }
-  function dialled(d) { clearTimeout(wait); digits += d; shown.textContent = digits; if (digits.length < 3) { wait = setTimeout(() => { digits = shown.textContent = ''; }, 6000); return; } const l = at(digits); digits = ''; if (!l) { shown.textContent += ' ' + T('non c\'è', 'no such line'); return; } halt(); dial.classList.remove('big'); call(l); }
+  function dialled(d) { clearTimeout(wait); digits += d; shown.textContent = digits; if (digits.length < 3) { wait = setTimeout(() => { digits = shown.textContent = ''; }, 6000); return; } const l = at(digits); digits = ''; if (!l) { shown.append(mk('small', '', T('non c\'è', 'no such line'))); return; } halt(); dial.classList.remove('big'); call(l); }
   $('.wake').onclick = () => dial.classList.add('big');
 
-  // look and light, remembered as before
-  const looks = $$('.design-btn'), lampKey = $('#themeToggle');
-  function design(d) { d = d === 'classic' ? 'classic' : 'retro'; body.classList.toggle('design-retro', d === 'retro'); body.classList.toggle('design-classic', d === 'classic'); looks.forEach(b => { b.classList.toggle('active', b.dataset.design === d); b.setAttribute('aria-pressed', b.dataset.design === d); }); store.set('wikimap-design', d); draw(); }
-  function light(dark) { body.classList.toggle('dark', dark); lampKey.setAttribute('aria-pressed', !dark); draw(); }
-  looks.forEach(b => b.onclick = () => design(b.dataset.design)); design(store.get('wikimap-design') || 'retro');
+  // look and light, remembered. The photographs, the typefaces and the sheet of the switchboard are asked for by its button, and the cord goes towards the jack as they arrive
+  const lampKey = $('#themeToggle'), lookKey = $('#lookKey'), base = $('#cssBase'), words = lookKey.querySelector('small').innerHTML; let coming = false;
+  const lay = (l, on) => { if (!l) return; const m = on ? 'all' : 'not all'; if (l.sheet) l.sheet.media.mediaText = m; else l.media = m; };
+  function tint() { $('meta[name=theme-color]').content = retro() ? '#5a3019' : body.classList.contains('dark') ? '#1e1e1e' : '#f8f9f9'; }
+  function design(d) {
+    const held = scrollY > 300 && lines.find(l => l.el.getBoundingClientRect().top > 0), y = held && held.el.getBoundingClientRect().top; look = d;
+    if (retro()) { $$('.face img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); braid.src ||= 'wikimap/cord.webp'; }
+    lay($('#cssRetro'), retro()); lay(base, !retro()); body.classList.toggle('design-retro', retro()); body.classList.toggle('design-classic', !retro());
+    tint(); size(); if (held) scrollBy({ top: held.el.getBoundingClientRect().top - y, behavior: 'instant' }); if (now) plug(now);
+  }
+  const choose = d => { coming = false; design(d); store.set('wikimap-look', d); };
+  const PHOTOS = 'black cord dial down front jack keys lamp0 lamp1 oak ring stile strip up'.split(' '), FONTS = ['strip', 'strip-b', 'plate'], kept = [];
+  const link_ = (rel, href, more) => new Promise((ok, no) => { const l = Object.assign(mk('link'), { rel, href: 'wikimap/' + href, onload: ok, onerror: () => { l.remove(); no(); } }, more); document.head.append(l); });
+  const photo = k => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = 'wikimap/' + k + '.webp'; kept.push(i); });
+  async function ask() {
+    if (retro()) return choose('classic'); if (coming) return; coming = true;
+    const says = lookKey.querySelector('small'), put = q => lookKey.style.setProperty('--in', q); let n = 0, lost = false; says.style.minHeight = says.offsetHeight + 'px'; lookKey.setAttribute('aria-busy', 'true'); says.textContent = T('carico…', 'loading…');
+    const all = [$('#cssRetro') ? Promise.resolve() : link_('stylesheet', 'retro.css', { id: 'cssRetro', media: 'not all' }), ...FONTS.map(f => link_('preload', f + '.woff2', { as: 'font', type: 'font/woff2', crossOrigin: '' })), ...PHOTOS.map(photo)];
+    try { await Promise.all(all.map(p => p.then(() => { n++; if (lost) return; put(n / all.length * .8); says.textContent = T('carico… ', 'loading… ') + Math.round(n / all.length * 100) + '%'; }))); put(1); lookKey.classList.add('in'); await new Promise(r => setTimeout(r, calm ? 0 : 520)); if (coming) choose('retro'); }
+    catch { lost = true; kept.length = 0; }
+    coming = false; lookKey.removeAttribute('aria-busy'); lookKey.classList.remove('in'); put(0); says.style.minHeight = ''; says.innerHTML = lost ? T('Non è arrivato tutto. Tocca per riprovare.', 'Not everything arrived. Touch to try again.') : words;
+  }
+  lookKey.onclick = ask; design(look);
+  function light(dark) { body.classList.toggle('dark', dark); lampKey.setAttribute('aria-pressed', !dark); tint(); draw(); }
   light(store.get('theme') === 'dark' || !store.get('theme') && matchMedia('(prefers-color-scheme:dark)').matches);
   const flip = () => { light(!body.classList.contains('dark')); store.set('theme', body.classList.contains('dark') ? 'dark' : 'light'); }; lampKey.onclick = flip;
 
@@ -125,18 +146,18 @@
   const go = s => { hide(); cmd.blur(); $(s).scrollIntoView({ behavior: calm ? 'instant' : 'smooth' }); }, open = l => { if (!l) return T('nessuna linea aperta', 'no open line'); opened(l); window.open(url(l), '_blank', 'noopener'); };
   const show = r => { if (!r.length) return T('Nessun risultato', 'No result'); r.forEach(x => { const b = mk('button', 'hit', x.l.n + '  ' + x.name); b.type = 'button'; b.onclick = () => { hide(); halt(); call(x.l); }; put(b); }); };
   const cmds = {
-    help: () => names().join('   '), find: (...w) => w.length ? show(hits(w.join(' '))) : T('cerca spin', 'find spin'),
+    help: () => names().map(c => c.replace(/ /g, '\u00a0')).join('   '), find: (...w) => w.length ? show(hits(w.join(' '))) : T('cerca spin', 'find spin'),
     call: n => { const l = at(n); if (!l) return T('chiama 103', 'call 103'); hide(); cmd.blur(); halt(); call(l); }, open: n => open(n ? at(n) : now),
-    module: n => /^[1-4]$/.test(n) ? go('#m' + n) : T('modulo 1-4', 'module 1-4'), notes: () => go('.descrizione'), top: () => { hide(); scrollTo(0, 0); },
+    module: n => /^[1-4]$/.test(n) ? go('#m' + n) : T('modulo 1-4', 'module 1-4'), notes: () => go('.descrizione'), 'back to top': () => { hide(); scrollTo(0, 0); },
     play: () => { hide(); cmd.blur(); run('play'); }, pause: () => run('pause'), rew: () => { if (!tape.length) return T('rew: il nastro è all\'inizio', 'rew: the tape is at its start'); hide(); cmd.blur(); run('rew'); },
-    visited: () => seen.size + ' / ' + lines.length, raise: () => { seen.clear(); shutters(); return '0 / ' + lines.length; },
-    links: x => { if (!/^(en|it)$/.test(x)) return 'links en, links it'; wire(x); return 'links ' + x; }, retro: () => design('retro'), base: () => design('classic'), light: flip,
+    visited: () => seen.size + ' / ' + lines.length, 'reset visited': () => { seen.clear(); shutters(); return '0 / ' + lines.length; },
+    links: x => { if (!/^(en|it)$/.test(x)) return 'links en, links it'; wire(x); return 'links ' + x; }, retro: () => { if (!retro()) { ask(); return T('il centralino arriva…', 'the switchboard is coming…'); } }, base: () => choose('classic'), light: flip,
     sound: () => { sound = !sound; play('rele'); return T('suono ', 'sound ') + (sound ? 'on' : 'off'); }, english: () => speak('en'), italiano: () => speak('it'),
     sheet: n => { if (!/^[12]$/.test(n)) return T('formulario 1-2', 'sheet 1-2'); location.href = `Formulario${n}_V7.1.html`; }, fdsdm: () => { location.href = '../index.html'; }, clear: () => { out.replaceChildren(); hide(); },
   };
-  const IT = { find: 'cerca', call: 'chiama', open: 'apri', module: 'modulo', notes: 'note', visited: 'visti', raise: 'rialza', links: 'link', light: 'luce', sound: 'suono', sheet: 'formulario' }, all = { exit: 'fdsdm', '?': 'help', rewind: 'rew' };
+  const IT = { find: 'cerca', call: 'chiama', open: 'apri', module: 'modulo', notes: 'note', visited: 'visti', 'reset visited': 'azzera visti', 'back to top': 'torna su', links: 'link', light: 'luce', sound: 'suono', sheet: 'formulario' }, all = { exit: 'fdsdm', '?': 'help', rewind: 'rew', reset: 'reset visited', azzera: 'reset visited', raise: 'reset visited', rialza: 'reset visited', top: 'back to top' }; // the last ones are the words of before
   const names = () => Object.keys(cmds).filter(c => c !== T('italiano', 'english')).map(c => T(IT[c] || c, c)).sort(); Object.keys(cmds).forEach(c => { all[c] = c; if (IT[c]) all[IT[c]] = c; });
-  con.addEventListener('submit', e => { e.preventDefault(); const v = cmd.value.trim(); cmd.value = ''; con.classList.remove('typed'); if (!v) return hide(); past.push(v); k = past.length; const [c, ...a] = v.split(/\s+/), f = Object.hasOwn(all, c.toLowerCase()) && all[c.toLowerCase()]; put(mk('span', 'prompt', 'wikimap> '), v);
+  con.addEventListener('submit', e => { e.preventDefault(); const v = cmd.value.trim(); cmd.value = ''; con.classList.remove('typed'); if (!v) return hide(); past.push(v); k = past.length; const whole = v.toLowerCase().replace(/\s+/g, ' '), two = Object.hasOwn(all, whole), [c, ...a] = two ? [whole] : v.split(/\s+/), f = Object.hasOwn(all, c.toLowerCase()) && all[c.toLowerCase()]; put(mk('span', 'prompt', 'wikimap> '), v);
     let r; if (f) r = cmds[f](...a); else if (/^\d+$/.test(v)) r = at(v) ? cmds.call(v) : v + ': ' + T('non c\'è', 'no such line'); else r = hits(v).length ? show(hits(v)) : `wikimap: command not found: ${c}`; if (r) put(r); });
   cmd.addEventListener('input', () => con.classList.toggle('typed', !!cmd.value));
   cmd.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); k = Math.max(0, Math.min(past.length, k + (e.key === 'ArrowUp' ? -1 : 1))); cmd.value = past[k] || ''; } else if (e.key === 'Tab' && cmd.value) { const f = names().filter(c => c.startsWith(cmd.value.toLowerCase())); if (f.length) { e.preventDefault(); if (f.length === 1) cmd.value = f[0] + ' '; else put(f.join('   ')); } } });
