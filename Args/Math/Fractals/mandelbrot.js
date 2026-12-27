@@ -551,12 +551,29 @@
     return { x: (clientX - rect.left - rect.width / 2) / rect.width, y: (rect.height / 2 - clientY + rect.top) / rect.width };
   }
 
+  // The middle of the full set is deep inside it: straight in from there, after ten times everything would be black. So the way in
+  // bends to the nearest valley, and ends in the eye of a double spiral. At that point z stands still after 24 steps, on a number that
+  // pushes its neighbours away: it is on the edge, the black specks around it shrink faster than the view, and the same two arms come back.
+  const start = { x: parseBig(presets.overview.x), y: parseBig(presets.overview.y) };
+  const eye = { x: parseBig("-0.7756837680090537974694835039347410457282465046158004"), y: parseBig("0.1364673682946901247332744096178487651977721115924677") };
+  function wayIn(span) {
+    const far = Math.min(1, span / presets.overview.span) ** 2; // from the middle of the full set, 1, to the eye, 0
+    return { span, x: eye.x + toBig(toNumber(start.x - eye.x) * far), y: eye.y + toBig(toNumber(start.y - eye.y) * far) };
+  }
+  function onWayIn() {
+    const { x, y } = wayIn(state.span);
+    return Math.max(Math.abs(toNumber(state.x - x)), Math.abs(toNumber(state.y - y))) < state.span * 1e-4;
+  }
+
   function zoomAt(clientX, clientY, factor) {
     const point = fromCenter(clientX, clientY);
     const span = limitSpan(state.span * factor);
-    state.x += toBig(point.x * (state.span - span));
-    state.y += toBig(point.y * (state.span - span));
-    state.span = span;
+    if (Math.hypot(point.x, point.y) < 0.05 && onWayIn()) Object.assign(state, wayIn(span)); // a hand does not find the exact middle
+    else {
+      state.x += toBig(point.x * (state.span - span));
+      state.y += toBig(point.y * (state.span - span));
+      state.span = span;
+    }
     beginGesture();
     changed();
   }
@@ -606,15 +623,22 @@
     return { ...fromCenter((a.x + b.x) / 2, (a.y + b.y) / 2), distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) };
   }
 
-  function beginGesture() {
-    gesture = pointers.size ? { grip: currentGrip(), x: state.x, y: state.y, span: state.span } : null;
+  // slack: how many pixels the fingers may slip before the picture follows them. Two fingers opened in the middle go straight in, like
+  // the + button; one finger that has just come down, or that stays on the glass after the other has left, trembles and is not dragging
+  function beginGesture(slack = 0) {
+    gesture = pointers.size ? { grip: currentGrip(), x: state.x, y: state.y, span: state.span, slack } : null;
+  }
+  function touched() {
+    beginGesture(10);
+    if (pointers.size > 1) gesture.slack = Math.hypot(gesture.grip.x, gesture.grip.y) < 0.12 && onWayIn() ? canvas.clientWidth / 10 : 0;
   }
 
   canvas.addEventListener("pointerdown", event => {
     canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     setAuto(false);
-    beginGesture();
+    if (event.pointerType === "touch") touched();
+    else beginGesture();
   });
 
   canvas.addEventListener("pointermove", event => {
@@ -622,10 +646,17 @@
     if (pointers.has(event.pointerId)) {
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const grip = currentGrip();
-      state.span = limitSpan(gesture.span * gesture.grip.distance / grip.distance);
-      state.x = gesture.x + toBig(gesture.grip.x * gesture.span - grip.x * state.span);
-      state.y = gesture.y + toBig(gesture.grip.y * gesture.span - grip.y * state.span);
-      changed();
+      const span = limitSpan(gesture.span * gesture.grip.distance / grip.distance);
+      if (gesture.slack && Math.hypot(grip.x - gesture.grip.x, grip.y - gesture.grip.y) * canvas.clientWidth > gesture.slack) beginGesture();
+      else if (!gesture.slack) {
+        state.span = span;
+        state.x = gesture.x + toBig(gesture.grip.x * gesture.span - grip.x * span);
+        state.y = gesture.y + toBig(gesture.grip.y * gesture.span - grip.y * span);
+        changed();
+      } else if (pointers.size > 1) {
+        Object.assign(state, wayIn(span));
+        changed();
+      }
     } else {
       updateMeasurements();
     }
@@ -633,7 +664,8 @@
 
   function endPointer(event) {
     pointers.delete(event.pointerId);
-    beginGesture();
+    if (event.pointerType === "touch") touched();
+    else beginGesture();
     serializeView();
   }
   canvas.addEventListener("pointerup", endPointer);
@@ -687,9 +719,12 @@
   }
   elements.autoDive.addEventListener("click", () => setAuto(!state.auto));
 
-  function zoomCentre(factor, event) {
+  function zoomMiddle(factor) {
     const rect = canvas.getBoundingClientRect();
     zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+  }
+  function zoomCentre(factor, event) {
+    zoomMiddle(factor);
     serializeView(event);
   }
   document.getElementById("zoomIn").addEventListener("click", () => zoomCentre(0.55));
@@ -711,8 +746,7 @@
     const angle = angleAt(event);
     const turn = Math.atan2(Math.sin(angle - hand.angle), Math.cos(angle - hand.angle));
     Object.assign(hand, { angle, moved: true });
-    state.span = limitSpan(state.span * 10 ** (-turn / (2 * Math.PI)));
-    changed();
+    zoomMiddle(10 ** (-turn / (2 * Math.PI)));
   });
   for (const type of ["pointerup", "pointercancel"]) elements.wheel.addEventListener(type, () => {
     if (hand && !hand.moved && type === "pointerup") setAuto(!hand.auto);
