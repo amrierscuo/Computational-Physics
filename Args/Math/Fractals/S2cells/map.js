@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  // Leaflet comes from another site. If it does not arrive there is no map, and the page says so
+  // Without Leaflet there is no map, and the page says so
   if (!window.L) {
     document.querySelectorAll(".map-first, #mapStatus").forEach((line) => {
       line.textContent = "The map could not load. Reload to try again.";
@@ -10,6 +10,8 @@
   }
 
   const DEFAULT_VIEW = { lat: 41.9028, lng: 12.4964, zoom: 17 };
+  // Raise this when the views already saved in the visitors' browsers should no longer count
+  const VIEW_VERSION = 2;
   const DISPLAY_LEVELS = {
     14: { minZoom: 12, color: "#ffd166", pane: "s2L14Pane", weight: 2.8, edge: true },
     17: { minZoom: 16, color: "#45f08b", pane: "s2L17Pane", weight: 1.45, edge: false }
@@ -52,10 +54,7 @@
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const viewParams = new URLSearchParams(window.location.search);
   const controls = collectControls();
-  const start = readView(
-    { lat: viewParams.get("lat"), lng: viewParams.get("lng"), zoom: viewParams.get("z") },
-    readView(readStoredView(), DEFAULT_VIEW)
-  );
+  const start = openingView();
 
   const map = L.map("map", {
     zoomControl: false,
@@ -119,6 +118,8 @@
   selectPoint(map.getCenter(), false);
   scheduleRender();
   loadDataset("streetView");
+  // A place opened from a link is remembered too, even if the map is never moved
+  if (start.linked) persistView();
 
   function collectControls() {
     const ids = [
@@ -1025,7 +1026,8 @@
     const center = map.getCenter();
     try {
       localStorage.setItem("s2-map-view", JSON.stringify({
-        lat: Number(center.lat.toFixed(6)),
+        version: VIEW_VERSION,
+        lat: boundedNumber(center.lat.toFixed(6), -MAX_LATITUDE, MAX_LATITUDE),
         lng: Number(normalizeLng(center.lng).toFixed(6)),
         zoom: map.getZoom()
       }));
@@ -1034,20 +1036,24 @@
     }
   }
 
-  function readView({ lat, lng, zoom }, fallback) {
-    return {
-      lat: boundedNumber(lat, -MAX_LATITUDE, MAX_LATITUDE, fallback.lat),
-      lng: boundedNumber(lng, -180, 180, fallback.lng),
-      zoom: boundedNumber(zoom, 3, 20, fallback.zoom)
-    };
+  // A link that carries a place wins. Without one the map opens where the visitor left it, the first time on the default view
+  function openingView() {
+    const lat = boundedNumber(viewParams.get("lat"), -MAX_LATITUDE, MAX_LATITUDE);
+    const lng = boundedNumber(viewParams.get("lng"), -180, 180);
+    const linked = lat !== null && lng !== null;
+    const view = linked ? { lat, lng, zoom: DEFAULT_VIEW.zoom } : readStoredView() || DEFAULT_VIEW;
+    return { ...view, zoom: boundedNumber(viewParams.get("z"), 3, 20) ?? view.zoom, linked };
   }
 
+  // A view that is incomplete, out of range or saved by an earlier version of this page does not count
   function readStoredView() {
+    const within = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
     try {
-      const value = JSON.parse(localStorage.getItem("s2-map-view") || "null");
-      return value && typeof value === "object" ? value : {};
+      const view = JSON.parse(localStorage.getItem("s2-map-view"));
+      return view.version === VIEW_VERSION && within(view.lat, -MAX_LATITUDE, MAX_LATITUDE)
+        && within(view.lng, -180, 180) && within(view.zoom, 3, 20) ? view : null;
     } catch {
-      return {};
+      return null;
     }
   }
 
@@ -1063,10 +1069,10 @@
     controls.intro.classList.add("is-dismissed");
   }
 
-  // A missing value is not zero: without an address the map opens on the last view, or on the default one
-  function boundedNumber(value, min, max, fallback) {
+  // A missing value is not zero
+  function boundedNumber(value, min, max) {
     const number = value === null || value === "" ? NaN : Number(value);
-    return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+    return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : null;
   }
 
   function normalizeLng(lng) {

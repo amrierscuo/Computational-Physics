@@ -21,13 +21,13 @@ The GW pages do not claim that prime deviations are gravitational-wave measureme
 
 ## Local use
 
-Run a static server in the project directory, for example:
+Run a static server in the main folder of the site, for example:
 
 ```text
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000`.
+Then open `http://localhost:8000/Args/Math/Prime-Root-Lab/`. The formulas of `gw.html` use the KaTeX copy of the site, in `Args/Phy/Struttura/formulary/katex`.
 
 All page and asset links are relative, so the project also works from a GitHub Pages subdirectory.
 

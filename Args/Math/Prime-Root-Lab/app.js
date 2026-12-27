@@ -393,8 +393,8 @@ function formatTimestamp(iso) {
   if (!iso) return 'no timestamp';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return 'invalid timestamp';
-  return new Intl.DateTimeFormat('it-IT', {
-    year: 'numeric', month: '2-digit', day: '2-digit',
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
     fractionalSecondDigits: 3, hour12: false
   }).format(date);
@@ -504,7 +504,7 @@ function renderVersionList() {
     prime.className = 'prime';
     prime.textContent = `p=${record.prime}`;
     button.append(version, prime);
-    if (isAddedByHand(record)) appendText(button, new Date(record.discoveredAt).toLocaleDateString('en-GB'), 'date');
+    if (isAddedByHand(record)) appendText(button, new Date(record.discoveredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), 'date');
     button.addEventListener('click', () => {
       state.index = index;
       render();
@@ -693,10 +693,11 @@ elements.exportButton.addEventListener('click', () => {
   elements.sourceStatus.textContent = 'Archive exported as prime-roots.txt.';
 });
 
+// For the owner: to publish the new primes, put this file in place of data/timestamp-groups.txt (see README.md).
 elements.exportIndexButton.addEventListener('click', () => {
   downloadText(serializeTimestampIndex(), 'timestamp-groups.txt');
   state.dirty = false;
-  elements.sourceStatus.textContent = 'Timestamp index exported. Replace data/timestamp-groups.txt to publish the new primes.';
+  elements.sourceStatus.textContent = 'Timestamp index exported as timestamp-groups.txt: the moment each prime was added.';
   render();
 });
 

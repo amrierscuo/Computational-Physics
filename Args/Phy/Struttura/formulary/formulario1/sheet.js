@@ -129,7 +129,7 @@
     const c = make('article', 'figure-card'); c.dataset.key = it.key; let photo = !!it.foto;
     const wrap = make('button', 'figure-img-wrap'), img = make('img'), h = make('h4', '', `${it.type === 'Table' ? 'Tabella' : 'Figura'} ${it.number} `), kind = make('em'), cap = make('p', 'fig-caption'), err = make('div', 'figure-error');
     wrap.type = 'button'; img.loading = 'lazy'; wrap.append(img); err.hidden = true; h.append(kind);
-    const book = make('details'); book.append(make('summary', '', 'Didascalia del libro'), make('p', 'fig-caption-libro', it.caption || 'Didascalia non disponibile.'));
+    const book = make('details'); book.append(make('summary', '', 'Didascalia del libro'), make('p', 'fig-caption-libro', it.caption));
     const act = make('div', 'fig-actions'), file = make('a', '', 'Apri file'), cp = make('button', '', 'Copia percorso'), swap = make('button'); file.target = '_blank'; file.rel = 'noopener'; cp.type = swap.type = 'button'; act.append(file, cp); if (it.foto) act.append(swap);
     c.paint = () => {
       const f = photo && mode === 'ricreate' && FOTO[it.foto], u = f ? `formulario1/${it.foto}.webp` : path(it); err.hidden = true; img.hidden = false; c.classList.toggle('foto', !!f);
@@ -137,14 +137,15 @@
     };
     img.onerror = () => { img.hidden = true; err.textContent = 'Immagine non trovata: ' + path(it); err.hidden = false };
     swap.addEventListener('click', () => { photo = !photo; c.paint() }); cp.addEventListener('click', () => copy(path(it), cp)); wrap.addEventListener('click', () => { if (!img.hidden) enlarge(img.src, `${cap.textContent}  ${source(it)}`, c.classList.contains('foto')) });
-    c.append(wrap, err, h, cap); if (it.controlla) c.append(make('p', 'fig-controlla', 'Da controllare sul libro: ' + it.controlla)); c.append(make('p', 'fig-meta', source(it)), book, make('code', 'fig-path', it.originalRel), act); c.paint(); return c;
+    c.append(wrap, err, h, cap); if (it.controlla) c.append(make('p', 'fig-controlla', 'Da controllare sul libro: ' + it.controlla)); c.append(make('p', 'fig-meta', source(it)), ...(it.caption ? [book] : []), make('code', 'fig-path', it.originalRel), act); c.paint(); return c;
   }
   const fill = (g, l) => g.replaceChildren(...l.map(card)), selects = $$('[data-figure-mode]');
   selects.forEach(s => { s.value = mode; s.addEventListener('change', () => { mode = s.value; store('v71FigureMode', mode); selects.forEach(x => x.value = mode); $$('.figure-card').forEach(c => c.paint()) }) });
   $$('details[data-figure-keys]').forEach(d => d.addEventListener('toggle', async () => { const g = $('.figure-gallery', d); if (!d.open || g.children.length) return; try { await load() } catch { loading = null; return } fill(g, d.dataset.figureKeys.split('|').map(k => byKey.get(k))) }));
   const atlas = $('#v7-atlas-gallery'), find = $('#v7-atlas-search'), domain = $('#v7-atlas-domain'), chapter = $('#v7-atlas-chapter'), album = $('#v7-atlas-details');
+  const flat = s => s.normalize('NFKC').toLowerCase().replace(/ħ/g, 'hbar').replace(/α/g, 'alpha').replace(/−/g, '-').replace(/\^/g, ''); // H2+, T^2, hbar find H₂⁺, T², ħ
   async function search() {
-    await load(); const q = find.value.toLowerCase().trim(), l = FIGURE_MANIFEST.filter(i => (!domain.value || i.domain === domain.value) && (!chapter.value || i.chapter === chapter.value) && (!q || `${i.type} ${i.number} ${i.caption} ${i.it} ${i.book} ${i.originalRel}`.toLowerCase().includes(q)));
+    await load(); const q = flat(find.value).trim(), l = FIGURE_MANIFEST.filter(i => (!domain.value || i.domain === domain.value) && (!chapter.value || i.chapter === chapter.value) && (!q || flat(`${i.type} ${i.number} ${i.caption || ''} ${i.it} ${i.book} ${i.originalRel}`).includes(q)));
     fill(atlas, l); $('#v7-atlas-status').textContent = `${l.length} elementi visualizzati su ${FIGURE_MANIFEST.length}`;
   }
   let typed; album.addEventListener('toggle', () => { if (album.open && !atlas.children.length) search() }); find.addEventListener('input', () => { clearTimeout(typed); typed = setTimeout(search, 160) }); [domain, chapter].forEach(s => s.addEventListener('change', search));
