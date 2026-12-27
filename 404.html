@@ -25,7 +25,10 @@
     if (/^(MQ\/img|PhI\/img|PhII\/immagini|Struttura\/(Appunti|Esercizi))/.test(from) && !/texture_/.test(now)) now = now.replace(/\.jpe?g$/i, '.webp');
     break;
   }
-  if (now && now !== old) location.replace(location.pathname.slice(0, at) + root + now.split('/').map(encodeURIComponent).join('/') + location.search + location.hash);
+  // The largest PDFs are kept in Git LFS: this site cannot serve them, GitHub can.
+  const large = /\/(AppuntiEdoHD|FisicaTeoricaMeccanicaQuantistica_compresso|ManuscriptMQ2025|Esercizi_Struttura_Libro|appunti_unico_compresso)\.pdf$/;
+  if (now && large.test(now)) location.replace('https://github.com/amrierscuo/Computational-Physics/raw/main/' + root + now);
+  else if (now && now !== old) location.replace(location.pathname.slice(0, at) + root + now.split('/').map(encodeURIComponent).join('/') + location.search + location.hash);
 })();
 </script>
 <style>
