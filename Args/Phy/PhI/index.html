@@ -514,8 +514,9 @@
 (function(){
   const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
   const storageKey = 'cp-language-v1';
-  let lang = data.source;
-  try { lang = localStorage.getItem(storageKey) || 'en'; } catch(error) { lang = data.source; }
+  // the address keeps the choice when the browser refuses to
+  let lang = /[?&]lang=it\b/.test(location.search) ? 'it' : 'en';
+  try { lang = localStorage.getItem(storageKey) || lang; } catch(error) {}
   if(lang !== 'it' && lang !== 'en') lang = data.source;
   document.documentElement.lang = lang;
   const targetActive = lang === data.target;
@@ -550,7 +551,7 @@
     button.addEventListener('click', () => {
       const next = button.dataset.language;
       if(next === lang) return;
-      try { localStorage.setItem(storageKey, next); } catch(error) {}
+      try { localStorage.setItem(storageKey, next); } catch(error) { location.replace('?lang=' + next + location.hash); return; }
       location.reload();
     });
   });

@@ -3,13 +3,15 @@
   const R = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], it = window.CP_LANGUAGE === 'it';
   const fermo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-  // indices as in print: u_x, A^μ
-  { const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT), righe = []; while (w.nextNode()) if (/[_^][A-Za-zμ⊥2(]|[ₓᵧ]/.test(w.currentNode.data)) righe.push(w.currentNode);
-  righe.forEach(n => { const s = document.createElement('span'); s.textContent = n.data; s.innerHTML = s.innerHTML.replace(/ₓ/g, '_x').replace(/ᵧ/g, '_y').replace(/([_^])([A-Za-z]+|[μ⊥2]|\([^)]*\))/g, (m, a, x) => a === '_' ? `<sub>${x}</sub>` : `<sup>${x}</sup>`); n.replaceWith(...s.childNodes) }) }
+  // indices as in print: u_x, A^μ, g_μν. In a formula no line ends after the bar of a fraction, before a unit or inside a short bracket. A solution is set when it is opened
+  const insieme = /(?:\/ ?)?[^\s()/]*\((?:[^()]|\([^()]*\)){1,15}\)(?: (?:[Gk]e?V|[ckn]?m|μ?s)(?![\w'(]))?|\/ ?\S|\S+ (?:[Gk]e?V|[ckn]?m|μ?s)(?![\w'(])/g, formula = n => n.parentNode.className === 'formula';
+  const stampa = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), righe = []; while (w.nextNode()) if (formula(w.currentNode) || /[_^][A-Za-zμ⊥2(]|[ₓᵧ]/.test(w.currentNode.data)) righe.push(w.currentNode);
+  righe.forEach(n => { const s = document.createElement('span'); s.textContent = n.data; s.innerHTML = (formula(n) ? s.innerHTML.replace(insieme, '<span>$&</span>') : s.innerHTML).replace(/ₓ/g, '_x').replace(/ᵧ/g, '_y').replace(/([_^])([A-Za-z]+|[μν⊥2]+|\([^)]*\))/g, (m, a, x) => a === '_' ? `<sub>${x}</sub>` : `<sup>${x}</sup>`); n.replaceWith(...s.childNodes) }) };
+  $$('.testo-esercizio').forEach(e => stampa(e));
 
   // solutions
   const parole = it ? ['Mostra Soluzione', 'Nascondi Soluzione'] : ['Show Solution', 'Hide Solution'];
-  $$('.soluzione-toggle').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', () => { const o = b.nextElementSibling.classList.toggle('open'); b.textContent = parole[+o]; b.setAttribute('aria-expanded', o); guarda(true) }) });
+  $$('.soluzione-toggle').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', () => stampa(b.nextElementSibling), { once: true }); b.addEventListener('click', () => { const o = b.nextElementSibling.classList.toggle('open'); b.textContent = parole[+o]; b.setAttribute('aria-expanded', o); guarda(true) }) });
 
   // speed: kept as rapidity, so c is never reached
   let ora = 0, meta = 0, mano = false, qui = null, aperto = null;
@@ -37,7 +39,7 @@
   // clocks: the station's shows the time of day, the chronometer lives at the speed of the page
   const lanc = $$('.orologio img'), sec = $('.crono img+img'), crono = $('.crono'); let proprio = 0, tac = 0, audio, colpo;
   const suona = () => { if (!colpo) return; const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = colpo[0]; g.gain.value = .5; s.connect(g).connect(audio.destination); s.start(0, colpo[1], .2) };
-  crono.addEventListener('click', async () => { if (colpo) { colpo = null; crono.setAttribute('aria-pressed', 'false'); return } crono.setAttribute('aria-pressed', 'true');
+  crono.addEventListener('click', async () => { if (crono.getAttribute('aria-pressed') === 'true') { colpo = null; crono.setAttribute('aria-pressed', 'false'); return } crono.setAttribute('aria-pressed', 'true');
     try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); const b = await fetch('cielo/battito.mp3').then(r => r.arrayBuffer()), d = await new Promise((si, no) => audio.decodeAudioData(b, si, no)), x = d.getChannelData(0); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); let i = 0; while (Math.abs(x[i]) < p * .4) i++; if (crono.getAttribute('aria-pressed') === 'true') colpo = [d, Math.max(0, i / d.sampleRate - .006)] } catch { crono.setAttribute('aria-pressed', 'false') } });
   function orologi(dt) { proprio += dt / Math.cosh(ora); const t = Math.floor(proprio * 2); if (t !== tac) { tac = t; sec.style.transform = `rotate(${t * 3}deg)`; suona() } const d = new Date, h = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; if (lanc[1]) { lanc[1].style.transform = `rotate(${h / 2}deg)`; lanc[2].style.transform = `rotate(${h * 6}deg)` } }
 
@@ -78,5 +80,7 @@
     if (Math.abs(meta - ora) > 1e-5) { ora = fermo ? meta : ora + (meta - ora) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(meta - ora) < (meta && meta < .01 ? 1e-5 : .0015)) ora = meta; scrivi(); sporco = true }
     if (!fermo) giro += dt * 2 * Math.PI / 540; if (sporco || !fermo && t - ultimo > 48) { sporco = false; ultimo = t; disegna() }
   }
+  // a device short of memory can take the sky away: when it gives it back, the sky is built again
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cielo = null }); cv.addEventListener('webglcontextrestored', () => apri().catch(() => { }));
   misura(); scrivi(); guarda(); apri().catch(() => { }); requestAnimationFrame(passo);
 })();
