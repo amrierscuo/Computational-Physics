@@ -12,23 +12,23 @@
   const POINT_TYPES = {
     "Wayspot Submission": {
       kind: "wayspot", color: "#56f0a3", dataset: "wayfarer", control: "showWayspots",
-      name: ["wayspot", "wayspots"], about: "Your accepted places"
+      name: ["wayspot", "wayspots"], about: "Places accepted on Wayfarer"
     },
     "Photo Submission": {
       kind: "photo", color: "#ff8066", dataset: "wayfarer", control: "showPhotoSubmissions",
-      name: ["photo submission", "photo submissions"], about: "Your accepted photos of a place"
+      name: ["photo submission", "photo submissions"], about: "Photos accepted on Wayfarer"
     },
     "Street View 360": {
       kind: "streetview", color: "#1a73e8", dataset: "streetView", control: "showStreetView",
-      name: ["panorama", "panoramas"], about: "Your public spherical photos"
+      name: ["panorama", "panoramas"], about: "Public spherical photos"
     },
     "Google Maps Photo": {
       kind: "google", color: "#ffd35c", dataset: "googleMedia", control: "showGooglePhotos",
-      name: ["photo", "photos"], about: "Your public photos"
+      name: ["photo", "photos"], about: "Public photos"
     },
     "Google Maps Video": {
       kind: "google-video", color: "#ff668f", dataset: "googleMedia", control: "showGoogleVideos",
-      name: ["video", "videos"], about: "Your public videos"
+      name: ["video", "videos"], about: "Public videos"
     }
   };
   const DATASETS = {
@@ -187,6 +187,7 @@
     });
     controls.copyView.addEventListener("click", copyViewLink);
     controls.infoButton.addEventListener("click", () => {
+      dismissIntro();
       closePanels();
       closeGallery();
       controls.infoSheet.hidden = false;
@@ -203,7 +204,6 @@
         controls.infoSheet.hidden = true;
       }
     });
-    window.setTimeout(dismissIntro, 4200);
   }
 
   function bindMapEvents() {
@@ -211,8 +211,9 @@
       dismissIntro();
       closeGallery();
       selectPoint(event.latlng, true);
+      uncoverCell();
     });
-    map.on("dragstart zoomstart popupopen", dismissIntro);
+    map.on("movestart popupopen", dismissIntro);
     map.on("popupopen", ({ popup }) => {
       selectPoint(popup.getLatLng(), false);
       closePanels();
@@ -248,7 +249,10 @@
       L.marker(event.latlng, {
         icon: L.divIcon({ className: "", html: '<span class="location-marker"></span>', iconSize: [22, 22], iconAnchor: [11, 11] })
       }).addTo(locationLayer);
+      dismissIntro();
       selectPoint(event.latlng, true);
+      // The map may still be on its way there
+      window.setTimeout(uncoverCell, 400);
       notify(`Position found within ${Math.round(event.accuracy)} m`);
     });
     map.on("locationerror", () => notify("Location unavailable - choose a point on the map"));
@@ -260,6 +264,7 @@
   function togglePanel(name) {
     const panel = controls[`${name}Panel`];
     const open = panel.hidden;
+    dismissIntro();
     closePanels();
     closeGallery();
     makeRoom();
@@ -370,8 +375,8 @@
 
   function statusMessage(zoom, counts) {
     if (!state.show[14] && !state.show[17]) return "Both cell layers are hidden";
-    if (zoom < DISPLAY_LEVELS[14].minZoom) return "Zoom to level 12 to draw L14 cells";
-    if (zoom < DISPLAY_LEVELS[17].minZoom) return `${counts[14]} L14 cells - zoom to level 16 for L17`;
+    if (zoom < DISPLAY_LEVELS[14].minZoom) return "Zoom in to see the cells";
+    if (zoom < DISPLAY_LEVELS[17].minZoom) return `${counts[14]} L14 cells. Zoom in to see L17`;
     return `${counts[14]} L14 and ${counts[17]} L17 cells in view`;
   }
 
@@ -421,7 +426,7 @@
       const all = allRecords.filter((record) => record.submissionType === type).length;
       const mapped = records.filter((record) => record.submissionType === type).length;
       const text = {
-        idle: "load when turned on",
+        idle: "tick to load",
         loading: "loading",
         error: "could not load, turn on to try again",
         loaded: `${mapped.toLocaleString("en")}${all > mapped ? `, and ${(all - mapped).toLocaleString("en")} in the gallery only` : ""}`
@@ -612,7 +617,7 @@
 
     const photo = record.submissionType === "Photo Submission";
     const images = (photo
-      ? [[record.submittedPhotoUrl, "Your image submission"]]
+      ? [[record.submittedPhotoUrl, "Submitted photo"]]
       : [[record.mainSubmissionPhotoUrl, "Primary nomination photo"], [record.supportingPhotoUrl, "Supporting photo"]]
     ).filter(([url]) => url);
     if (images.length) {
@@ -751,6 +756,7 @@
   }
 
   async function openGallery() {
+    dismissIntro();
     closePanels();
     controls.infoSheet.hidden = true;
     controls.selectionSheet.hidden = true;
@@ -916,8 +922,8 @@
     state.selected = L.latLng(latlng.lat, normalizeLng(latlng.lng));
     const l17 = S2Grid.Cell.fromLatLng(state.selected, 17);
     selectionLayer.clearLayers();
-    drawSelectedCell(l17.parent(14), DISPLAY_LEVELS[14].color, 3.8, 0.04);
-    drawSelectedCell(l17, DISPLAY_LEVELS[17].color, 3, 0.08);
+    drawSelectedCell(l17.parent(14), DISPLAY_LEVELS[14].color, 3.8, 0.12);
+    drawSelectedCell(l17, DISPLAY_LEVELS[17].color, 3, 0.34);
     if (reveal) {
       map.closePopup();
       closePanels();
@@ -925,6 +931,27 @@
       controls.selectionSheet.hidden = false;
     }
     describeSelection();
+  }
+
+  // The sheet lies at the bottom left. A cell touched there comes out above it or beside it, by the shorter way
+  function uncoverCell() {
+    if (controls.selectionSheet.hidden) return;
+    const place = (position) => map.latLngToContainerPoint(unwrapPoints([position], map.getCenter().lng)[0]);
+    const touched = place(state.selected);
+    const cell = L.bounds(S2Grid.Cell.fromLatLng(state.selected, 17).corners().map(place));
+    // Of a cell that fills the window, the part around the finger
+    const from = L.point(Math.max(cell.min.x, touched.x - 60), Math.max(cell.min.y, touched.y - 60));
+    const to = L.point(Math.min(cell.max.x, touched.x + 60), Math.min(cell.max.y, touched.y + 60));
+    const view = map.getContainer().getBoundingClientRect();
+    const sheet = controls.selectionSheet.getBoundingClientRect();
+    const above = sheet.top - view.top - 10;
+    const beside = sheet.right - view.left + 10;
+    if (to.y <= above || from.x >= beside) return;
+    const ways = [];
+    if (to.y - from.y <= above) ways.push([0, to.y - above]);
+    if (to.x - from.x <= controls.toolRail.getBoundingClientRect().left - view.left - beside) ways.push([from.x - beside, 0]);
+    ways.sort((one, other) => Math.abs(one[0] + one[1]) - Math.abs(other[0] + other[1]));
+    if (ways.length) map.panBy(ways[0], { animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
   }
 
   function describeSelection() {
@@ -935,7 +962,7 @@
       const cell = S2Grid.Cell.fromLatLng(state.selected, level);
       const { sides, area } = cell.size();
       const inside = countNames(points.filter((record) => record.cell.parent(level).key() === cell.key()));
-      controls[`selectedL${level}`].textContent = cell.address();
+      controls[`selectedL${level}`].textContent = `Face ${cell.face}, column ${cell.ij[0]}, row ${cell.ij[1]}`;
       controls[`sizeL${level}`].textContent = `${sides.map(Math.round).join(" \u00d7 ")} m, ${level === 14 ? `${(area / 1e6).toFixed(3)} km\u00b2` : `${Math.round(area).toLocaleString("en")} m\u00b2`}`;
       controls[`tokenL${level}`].textContent = cell.token();
       controls[`insideL${level}`].textContent = inside.length ? `Inside: ${inside.join(", ")}` : "";

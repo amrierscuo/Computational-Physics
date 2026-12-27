@@ -3,16 +3,20 @@
   const $ = (id) => document.getElementById(id), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   const seen = (el, f) => { let on = false; new IntersectionObserver((e) => { on = e[e.length - 1].isIntersecting; f(on) }, { rootMargin: "80px" }).observe(el); return () => on };
 
-  // the lens: the same plant, three times larger
-  const weed = $("weed"), lens = $("lens"), glass = lens.querySelector("i"); let at = [.36, .2];
+  // the lens: the same plant, three times larger. Once, by itself, it goes from the trunk up a branch; a touch on the plant calls it there
+  const weed = $("weed"), lens = $("lens"), glass = lens.querySelector("i"), rest = [.36, .2], inside = (x) => Math.max(.02, Math.min(.98, x)); let at = still ? rest : [.5, .72], trip = 0;
   const place = () => {
     const W = weed.clientWidth, H = weed.clientHeight, k = Math.min(W / 1700, H / 1597), w = 1700 * k, h = 1597 * k, ox = (W - w) / 2, oy = (H - h) / 2, r = glass.offsetWidth / 2, gx = glass.offsetLeft + r, gy = glass.offsetTop + r, m = 3;
-    lens.style.transform = `translate(${ox + at[0] * w - gx}px,${oy + at[1] * h - gy}px)`; glass.style.backgroundSize = `${w * m}px auto`; glass.style.backgroundPosition = `${r - at[0] * w * m}px ${r - at[1] * h * m}px`; return [w, h];
+    lens.style.transform = `translate(${ox + at[0] * w - gx}px,${oy + at[1] * h - gy}px)`; glass.style.backgroundSize = `${w * m}px auto`; glass.style.backgroundPosition = `${r - at[0] * w * m}px ${r - at[1] * h * m}px`; return [w, h, ox, oy];
   };
+  const glide = (to, ms, by = at) => { const from = at, me = ++trip, t0 = performance.now(); if (still) { at = to; place(); return } const go = (t) => { if (me !== trip) return; const s = Math.min(1, Math.max(0, t - t0) / ms), u = s * s * (3 - 2 * s), v = 1 - u; at = from.map((x, i) => v * v * x + 2 * u * v * by[i] + u * u * to[i]); place(); if (s < 1) requestAnimationFrame(go) }; requestAnimationFrame(go) };
   const show = () => { lens.hidden = false; place() }; if (weed.complete) show(); else weed.onload = show; addEventListener("resize", place); addEventListener("load", place);
+  if (!still) new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); setTimeout(() => { if (!trip) glide(rest, 4200, [.4, .45]) }, 700) }, { threshold: .3 }).observe(weed);
+  weed.addEventListener("click", (e) => { const r = weed.getBoundingClientRect(), [w, h, ox, oy] = place(); glide([(e.clientX - r.left - ox) / w, (e.clientY - r.top - oy) / h].map(inside), 700) });
+  lens.addEventListener("keydown", (e) => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!m) return; e.preventDefault(); trip++; at = at.map((x, i) => inside(x + .02 * m[i])); place() });
   let hold = null;
-  lens.addEventListener("pointerdown", (e) => { lens.setPointerCapture(e.pointerId); hold = [e.clientX, e.clientY, ...at]; e.preventDefault() });
-  lens.addEventListener("pointermove", (e) => { if (!hold) return; const [w, h] = place(); at = [Math.max(.02, Math.min(.98, hold[2] + (e.clientX - hold[0]) / w)), Math.max(.02, Math.min(.98, hold[3] + (e.clientY - hold[1]) / h))]; place() });
+  lens.addEventListener("pointerdown", (e) => { lens.setPointerCapture(e.pointerId); trip++; hold = [e.clientX, e.clientY, ...at]; e.preventDefault() });
+  lens.addEventListener("pointermove", (e) => { if (!hold) return; const [w, h] = place(); at = [hold[2] + (e.clientX - hold[0]) / w, hold[3] + (e.clientY - hold[1]) / h].map(inside); place() });
   for (const n of ["pointerup", "pointercancel"]) lens.addEventListener(n, () => { hold = null });
 
   // the camera that chooses its own road
@@ -60,7 +64,7 @@
     const dt = Math.min(.1, (t - before) / 1000 || 0); before = t; if (!drag && !still) yaw -= dt * .07; if (!still) clock += dt;
     const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(Math.min(globe.clientWidth * d, voro ? 1000 : 1e4)); if (globe.width !== w) globe.width = globe.height = w; gl.viewport(0, 0, w, w);
     if (voro && !still) { u += dt / PACE; if (u >= 1) { if (n < 40) { from = to; n++; u = 0; walk() } else { u = 1; ago += dt; if (ago > 6) { ago = 0; scatter() } } } }
-    const m = still ? 3 : clock / 2.6 % 6, L = m < 5 ? m : 5 * (6 - m), k = Math.min(5, Math.floor(L + .5)); if (k !== told) { told = k; level.textContent = `Now ${(6 * 4 ** k).toLocaleString("en")} cells.` }
+    const m = still ? 3 : clock / 2.6 % 6, L = m < 5 ? m : 5 * (6 - m), k = Math.min(5, Math.floor(L + .8)); if (k !== told) { told = k; level.textContent = `Now ${(6 * 4 ** k).toLocaleString("en")} cells.` }
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), f = [cp * cy, cp * sy, sp], r = [-sy, cy, 0], up = [-sp * cy, -sp * sy, cp];
     M = [r[0], up[0], f[0], r[1], up[1], f[1], r[2], up[2], f[2]]; gl.uniformMatrix3fv(uM, false, M); gl.uniform1f(uR, w / 2.04); gl.uniform1i(uN, voro ? from.length : 0); if (voro) { now().forEach((p, i) => flat.set(p, 3 * i)); gl.uniform3fv(uS, flat) } gl.uniform1f(uL, L); gl.uniform1f(uP, w / globe.clientWidth); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!once && turning() && !still) requestAnimationFrame(draw);
   };

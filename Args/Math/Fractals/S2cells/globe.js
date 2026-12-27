@@ -48,8 +48,9 @@
   };
   const drawFour = () => {
     const l = shown(), n = l < 3 ? 14 : l < 6 ? 6 : 2, mine = Cell.fromLatLng(spot, l);
-    if (patch(outline(mine, 12))) { pen.fillStyle = "rgba(240,190,70,.5)"; pen.fill() }
+    if (patch(outline(mine, 12))) { pen.fillStyle = "rgba(250,186,48,.6)"; pen.fill() }
     pen.beginPath(); for (const c of cellsInView(l)) ring(outline(c, n)); pen.strokeStyle = "rgba(44,24,12,.72)"; pen.lineWidth = 1.1 * D; pen.stroke();
+    pen.beginPath(); ring(outline(mine, 24)); pen.strokeStyle = "#2c180c"; pen.lineWidth = 2.2 * D; pen.stroke();
     if (l >= 3) { pen.beginPath(); ring(outline(mine.parent(l - 3), 24)); pen.strokeStyle = "#a31c1c"; pen.lineWidth = 2.6 * D; pen.stroke() }
   };
 
@@ -60,24 +61,26 @@
   const area = (s, P) => P.reduce((t, a, i) => { const b = P[(i + 1) % P.length]; return t + 2 * Math.atan2(Math.abs(s[0] * (a[1] * b[2] - a[2] * b[1]) + s[1] * (a[2] * b[0] - a[0] * b[2]) + s[2] * (a[0] * b[1] - a[1] * b[0])), 1 + dot(s, a) + dot(a, b) + dot(b, s)) }, 0) * R2;
   const drawNear = () => {
     const P = now(); if (even) cells = P.map((_, i) => Voronoi.cell(P, i)); const lines = cells.map(curved);
-    if (own >= 0 && patch(lines[own])) { pen.fillStyle = "rgba(240,190,70,.5)"; pen.fill() }
+    if (own >= 0 && patch(lines[own])) { pen.fillStyle = "rgba(250,186,48,.6)"; pen.fill() }
     pen.beginPath(); lines.forEach(ring); pen.strokeStyle = "rgba(44,24,12,.8)"; pen.lineWidth = 1.2 * D; pen.stroke();
+    if (own >= 0) { pen.beginPath(); ring(lines[own]); pen.strokeStyle = "#2c180c"; pen.lineWidth = 2.2 * D; pen.stroke() }
     pen.fillStyle = "#a31c1c"; pen.beginPath(); P.forEach((p) => { const v = view(p); if (v[2] < .05) return; const [x, y] = px(v), r = (names ? 1.9 : 2.4) * D; pen.moveTo(x + r, y); pen.arc(x, y, r, 0, 7) }); pen.fill();
-    if (own >= 0 && names && !n && !even) { const v = view(P[own]); if (v[2] > .1) { const [x, y] = px(v); pen.font = `italic ${19 * D}px Tavola,Georgia,serif`; pen.lineWidth = 4 * D; pen.lineJoin = "round"; pen.strokeStyle = "rgba(226,204,150,.9)"; pen.fillStyle = "#2c180c"; const w = pen.measureText(towns[own].name).width, tx = Math.min(x + 8 * D, W * .96 - w); pen.strokeText(towns[own].name, tx, y - 8 * D); pen.fillText(towns[own].name, tx, y - 8 * D) } }
+    if (own >= 0 && names && !n && !even) { const v = view(P[own]); if (v[2] > .1) { const [x, y] = px(v); pen.font = `italic ${23 * D}px Tavola,Georgia,serif`; pen.lineWidth = 5 * D; pen.lineJoin = "round"; pen.strokeStyle = "rgba(226,204,150,.9)"; pen.fillStyle = "#2c180c"; const w = pen.measureText(towns[own].name).width, tx = Math.min(x + 8 * D, W * .96 - w); pen.strokeText(towns[own].name, tx, y - 8 * D); pen.fillText(towns[own].name, tx, y - 8 * D) } }
   };
 
   // words
-  const big = (km) => km >= 1e6 ? `${(km / 1e6).toLocaleString("en", { maximumSignificantDigits: 3 })} million km²` : km >= 1 ? `${km.toLocaleString("en", { maximumSignificantDigits: 3 })} km²` : `${Math.round(km * 1e6).toLocaleString("en", { maximumSignificantDigits: 3 })} m²`, long = (m) => m >= 1e4 ? `${Math.round(m / 1e3).toLocaleString("en")} km` : m >= 1e3 ? `${(m / 1e3).toFixed(1)} km` : `${Math.round(m)} m`;
+  const big = (km) => km >= 1e6 ? `${(km / 1e6).toLocaleString("en", { maximumSignificantDigits: 3 })}\u00a0million\u00a0km²` : km >= 1 ? `${km.toLocaleString("en", { maximumSignificantDigits: 3 })} km²` : `${Math.round(km * 1e6).toLocaleString("en", { maximumSignificantDigits: 3 })} m²`, long = (m) => m >= 1e4 ? `${Math.round(m / 1e3).toLocaleString("en")} km` : m >= 1e3 ? `${(m / 1e3).toFixed(1)} km` : `${Math.round(m)} m`;
   const heap = (k) => k < 1e6 ? k.toLocaleString("en") : k < 1e9 ? `${(k / 1e6).toPrecision(3)} million` : `${(k / 1e9).toPrecision(3)} billion`;
   const say = () => {
     const c = Cell.fromLatLng(spot, level), km = c.size(), side = (km.sides[0] + km.sides[1]) / 2, mean = 4 * Math.PI * R2 / 6 / 4 ** level, token = c.token();
-    $("level").textContent = "Level " + level; $("less").disabled = level === 0; $("more").disabled = level === TOP; $("many").textContent = `${heap(6 * 4 ** level)} cells.`;
-    $("size").textContent = level ? `This one: ${big(km.area / 1e6)}, about ${long(side)} wide. On average ${big(mean)}.` : `Each is ${big(mean)}.`;
-    $("red").textContent = level >= 3 ? `64 of them fill the red one, level ${level - 3}.` : ""; $("copy").textContent = "S2 cell " + token; $("copy").dataset.token = token;
-    const p = c.center(); $("map").hidden = level < 8; $("map").href = `map.html?lat=${p.lat.toFixed(6)}&lng=${p.lng.toFixed(6)}&z=${Math.max(5, Math.min(18, level + 1))}`;
+    $("level").textContent = "Level " + level; $("less").disabled = level === 0; $("more").disabled = level === TOP; $("many").textContent = `${heap(6 * 4 ** level)} cells, ${big(mean)} ${level ? "on average" : "each"}.`;
+    const p = c.center(), q = xyz(p), town = towns.reduce((a, b) => dot(b.p, q) > dot(a.p, q) ? b : a), away = Math.acos(Math.min(1, dot(town.p, q))) * Math.sqrt(R2) * 1e3;
+    $("gold").textContent = level ? "The gold one" : ""; $("size").textContent = level ? `: ${big(km.area / 1e6)}, about ${long(side)} wide${level < 8 ? "" : `, ${long(away)} from ${town.name}`}.` : "";
+    $("red").textContent = level >= 3 ? `The red one, level ${level - 3}, holds 64 of them.` : "Touch a cell to pick it, again to cut it."; $("red").classList.toggle("red", level >= 3); $("copy").textContent = "S2 cell " + token; $("copy").dataset.token = token;
+    $("map").hidden = level < 8; $("map").href = `map.html?lat=${p.lat.toFixed(6)}&lng=${p.lng.toFixed(6)}&z=${Math.max(5, Math.min(18, level + 1))}`;
     document.querySelectorAll("[data-level]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.level === level)); dirty = true;
   };
-  const sayNear = () => { $("whose").textContent = names && !n && !even ? own < 0 ? "Touch the globe." : `${towns[own].name}: ${big(area(S[own], cells[own]))} are closer to it than to any other of these cities.` : names ? "" : `${S.length} points. Touch the globe to add one.`; $("step").textContent = `${n ? `Step ${n}: ` : ""}${sides.filter((x) => x === 6).length} cells of ${S.length} have six sides.`; dirty = true };
+  const sayNear = () => { $("whose").textContent = names && !n && !even ? own < 0 ? "Touch the globe." : `${towns[own].name}: ${big(area(S[own], cells[own]))} are closer to it than to any other of these cities. Touch another.` : names ? "" : `${S.length} points. Touch the globe to add one.`; $("step").textContent = `${n ? `Step ${n}: ` : ""}${sides.filter((x) => x === 6).length} cells of ${S.length} have six sides.`; dirty = true };
   const go = (l, to) => { level = Math.max(0, Math.min(TOP, l)); if (to) spot = to; const c = Cell.fromLatLng(spot, Math.max(0, level >= 3 ? level - 3 : level)).center(); if (level >= 3) spin = false; fly({ ...(level >= 3 ? c : to ? spot : eye), zoom: wide(level) }); say() };
 
   // hands
@@ -108,8 +111,8 @@
   let known = "";
   const frame = (t) => {
     requestAnimationFrame(frame); const dt = Math.min(.1, (t - before) / 1000 || 0); before = t;
-    if (goal && !drag) { const k = 1 - Math.exp(-dt * 3.2), turn = ((goal.lng - eye.lng) % 360 + 540) % 360 - 180, aim = Math.min(1, eye.zoom < goal.zoom ? k * 2.4 : k); eye.lat += (goal.lat - eye.lat) * aim; eye.lng += turn * aim; eye.zoom *= (goal.zoom / eye.zoom) ** k; dirty = true; if (Math.abs(Math.log(goal.zoom / eye.zoom)) < .004 && Math.hypot(goal.lat - eye.lat, turn) * eye.zoom < .05) { eye = { ...goal }; goal = null } }
-    else if (spin && !drag && eye.zoom < 1.2) { eye.lng += dt * 4; dirty = true }
+    if (goal && !drag) { const k = 1 - Math.exp(-dt * 3.2), turn = ((goal.lng - eye.lng) % 360 + 540) % 360 - 180, high = Math.min(goal.zoom, Math.max(1, 57 / Math.hypot(goal.lat - eye.lat, turn * Math.cos(eye.lat * DEG)))), aim = Math.min(1, (eye.zoom < goal.zoom ? k * 2.4 : k) * Math.min(1, high / eye.zoom)); eye.lat += (goal.lat - eye.lat) * aim; eye.lng += turn * aim; eye.zoom *= (high / eye.zoom) ** k; dirty = true; if (Math.abs(Math.log(goal.zoom / eye.zoom)) < .004 && Math.hypot(goal.lat - eye.lat, turn) * eye.zoom < .05) { eye = { ...goal }; goal = null } }
+    else if (spin && !drag && eye.zoom < 1.2) { eye.lng += dt * 4 * (voronoi ? 1 : Math.cos(t / 9000)); dirty = true }
     if (voronoi && even) { u += dt / 1.15; dirty = true; if (u >= 1) { S = next; n++; u = 0; count(); sayNear() } }
     D = Math.min(devicePixelRatio || 1, 2); const w = Math.round(canvas.clientWidth * D); if (w !== W) dirty = true; if (!dirty || !w) return; dirty = false;
     W = w; if (canvas.width !== w) canvas.width = canvas.height = w; basis(); if (paint) paint(w); pen.clearRect(0, 0, w, w); if (voronoi) drawNear(); else { drawFour(); const l = shown(); if (known !== l) { known = l; $("level").textContent = "Level " + l } }

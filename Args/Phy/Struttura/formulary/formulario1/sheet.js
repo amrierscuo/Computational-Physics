@@ -43,8 +43,9 @@
   const develop = (e, on = !e.classList.contains('sviluppata')) => { e.classList.toggle('sviluppata', on); e.setAttribute('aria-pressed', on); e.setAttribute('aria-label', on ? 'Copri la formula' : 'Formula coperta: sviluppa'); seen = seen.filter(x => x !== e); if (on) seen.push(e) };
   function cover() { formulas.forEach(e => { e.tabIndex = 0; e.setAttribute('role', 'button'); develop(e, false) }) }
   function light(l) {
-    const was = red(); root.dataset.luce = l; store('formulario1-luce', l === 'rossa' ? store('formulario1-luce') || 'tavolo' : l); lamp.setAttribute('aria-pressed', l === 'rossa'); dark.textContent = l === 'buio' ? 'Fondo chiaro' : 'Fondo scuro';
+    const was = red(), turns = was !== (l === 'rossa'), e = turns && scrollY > 40 && $$('.f,p,li,tr,h2,h3,figure', content).find(e => e.getBoundingClientRect().bottom > innerHeight * .45), y = e && e.getBoundingClientRect().top; if (e) root.style.overflowAnchor = 'none'; root.dataset.luce = l; store('formulario1-luce', l === 'rossa' ? store('formulario1-luce') || 'tavolo' : l); lamp.setAttribute('aria-pressed', l === 'rossa'); dark.textContent = l === 'buio' ? 'Fondo chiaro' : 'Fondo scuro';
     stop(); if (l === 'rossa') cover(); else if (was) { formulas.forEach(e => { ['role', 'aria-pressed', 'aria-label', 'tabindex'].forEach(a => e.removeAttribute(a)); e.classList.remove('sviluppata') }); seen = []; again() }
+    if (e) { scrollBy({ top: e.getBoundingClientRect().top - y, behavior: 'instant' }); setTimeout(() => { if (!root.classList.contains('attesa')) root.style.overflowAnchor = '' }, 60) } // covered formulas are taller: what is in the middle of the screen stays there
   }
   const back = () => store('formulario1-luce') || 'tavolo';
   lamp.addEventListener('click', () => light(red() ? back() : 'rossa')); dark.addEventListener('click', () => light(root.dataset.luce === 'buio' ? 'tavolo' : 'buio'));
