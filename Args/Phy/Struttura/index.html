@@ -1032,12 +1032,16 @@
     button.setAttribute('aria-pressed', String(active));
     button.addEventListener('click', () => {
       const next = button.dataset.language;
-      if(next === lang) return;
+      if(next === lang) { try { localStorage.setItem(storageKey, next); } catch(error) {} return; }
       try { localStorage.setItem(storageKey, next); } catch(error) { location.search = 'lang=' + next; return; }
       location.reload();
     });
   });
   window.CP_LANGUAGE = lang;
+  // the Back button may bring this page back as it was left: follow a language chosen in the meantime
+  window.addEventListener('pageshow', event => {
+    try { if(event.persisted && (localStorage.getItem(storageKey) || lang) !== lang) location.reload(); } catch(error) {}
+  });
 })();
 </script>
   <script>

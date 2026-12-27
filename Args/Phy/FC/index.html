@@ -152,8 +152,8 @@ r_next = r + <b>v_next</b> * dt</code></pre><p>The same two lines, the other way
 (function(){
   const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
   const storageKey = 'cp-language-v1';
-  let lang = data.source;
-  try { lang = localStorage.getItem(storageKey) || 'en'; } catch(error) { lang = data.source; }
+  let lang = /[?&]lang=it\b/.test(location.search) ? 'it' : 'en';
+  try { lang = localStorage.getItem(storageKey) || lang; } catch(error) {}
   if(lang !== 'it' && lang !== 'en') lang = data.source;
   document.documentElement.lang = lang;
   const targetActive = lang === data.target;
@@ -187,12 +187,16 @@ r_next = r + <b>v_next</b> * dt</code></pre><p>The same two lines, the other way
     button.setAttribute('aria-pressed', String(active));
     button.addEventListener('click', () => {
       const next = button.dataset.language;
-      if(next === lang) return;
-      try { localStorage.setItem(storageKey, next); } catch(error) {}
+      if(next === lang) { try { localStorage.setItem(storageKey, next); } catch(error) {} return; }
+      try { localStorage.setItem(storageKey, next); } catch(error) { location.replace('?lang=' + next + location.hash); return; }
       location.reload();
     });
   });
   window.CP_LANGUAGE = lang;
+  // the Back button may bring this page back as it was left: follow a language chosen in the meantime
+  window.addEventListener('pageshow', event => {
+    try { if(event.persisted && (localStorage.getItem(storageKey) || lang) !== lang) location.reload(); } catch(error) {}
+  });
 })();
 </script>
 <script src="film/player.js"></script>

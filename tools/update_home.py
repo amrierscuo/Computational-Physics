@@ -66,18 +66,29 @@ MATTER = [
     (115, "Semiconductors: electrons, holes, direct and indirect gap", "Semiconduttori: elettroni, buche, gap diretto e indiretto"),
     (117, "Doped semiconductors: donors, acceptors, optical absorption", "Semiconduttori drogati: donatori, accettori, assorbimento ottico"),
 ]
+SUBJECTS = [  # the list of the home page itself, with the words written beside each name
+    ("ph1", "Physics I: exercises on mechanics, waves and thermodynamics, solved one by one", "Fisica I: esercizi di meccanica, onde e termodinamica, risolti uno per uno", "Args/Phy/PhI/index.html"),
+    ("ph2", "Physics II: electricity, magnetism and optics. Handwritten notes with a summary for every page, and questions for the oral exam", "Fisica II: elettricità, magnetismo e ottica. Appunti a mano con un riassunto per ogni pagina e domande per l'orale", "Args/Phy/PhII/index.html"),
+    ("rel", "Special relativity: exercise sheets with full solutions", "Relatività ristretta: fogli di esercizi con le soluzioni complete", "Args/Phy/Relativity/index.html"),
+    ("qm", "Quantum mechanics: lessons from black-body radiation to Fermi's golden rule", "Meccanica quantistica: lezioni dalla radiazione di corpo nero alla regola d'oro di Fermi", "Args/Phy/MQ/index.html"),
+    ("sm", "Structure of matter: atoms, molecules and solids. Handwritten notes, in Italian", "Struttura della materia: atomi, molecole e solidi. Appunti a mano", "Args/Phy/Struttura/index.html"),
+    ("fc", "Computational physics: two bodies and three bodies, step by step in Python, with films", "Fisica computazionale: due corpi e tre corpi, passo dopo passo in Python, con i filmati", "Args/Phy/FC/index.html"),
+    ("math", "Fractal Atlas: the Mandelbrot set and cells on a sphere, drawn live", "Atlante dei frattali: l'insieme di Mandelbrot e le celle su una sfera, disegnati dal vivo", "Args/Math/Fractals/index.html"),
+    ("math", "Prime Root Lab: square roots of prime numbers, worked out one digit at a time", "Laboratorio delle radici dei primi: radici quadrate dei numeri primi, calcolate una cifra alla volta", "Args/Math/Prime-Root-Lab/index.html"),
+]
 OTHER = [
+    ("qe", "Solved exams", "Esami risolti", "Args/Phy/MQ/index.html#esami-scritti"),
     ("fc", "Two bodies: Venus by the Euler, Euler-Cromer and Verlet methods, time step, Kepler's third law", "Due corpi: Venere con i metodi di Eulero, Eulero-Cromer e Verlet, passo temporale, terza legge di Keplero", "Args/Phy/FC/index.html"),
     ("fc", "Three bodies: Lagrange's triangle, Euler's line, gravitational sling, figure of eight", "Tre corpi: triangolo di Lagrange, linea di Eulero, fionda gravitazionale, orbita a otto", "Args/Phy/FC/index.html#three"),
-    ("l96", "Lorenz-96 and neural networks: chaos and machine learning", "Lorenz-96 e reti neurali: caos e apprendimento automatico", "Args/Phy/Lorenz96/index.html"),
+    ("l96", "Lorenz-96 and neural networks: chaos and machine learning. Can a small neural network imitate a chaotic system?", "Lorenz-96 e reti neurali: caos e apprendimento automatico. Una piccola rete neurale sa imitare un sistema caotico?", "Args/Phy/Lorenz96/index.html"),
     ("l96", "3D showroom", "Vetrina 3D", "Args/Phy/Lorenz96/showroom/index.html"),
     ("rel", "Lorentz transformations, Michelson-Morley, relativistic dynamics", "Trasformazioni di Lorentz, Michelson-Morley, dinamica relativistica", "Args/Phy/Relativity/index.html"),
-    ("sm", "Formula sheet 1: theory", "Formulario 1: teoria", "Args/Phy/Struttura/formulary/Formulario1_V7.1.html"),
-    ("sm", "Formula sheet 2: exercises, constants and units", "Formulario 2: esercizi, costanti e unità", "Args/Phy/Struttura/formulary/Formulario2_V7.1.html"),
+    ("sm", "Formula sheet 1: theory, formulas and figures", "Formulario 1: teoria, formule e figure", "Args/Phy/Struttura/formulary/Formulario1_V7.1.html"),
+    ("sm", "Formula sheet 2: working formulas, exercises, constants and units", "Formulario 2: formule operative, esercizi, costanti e unità", "Args/Phy/Struttura/formulary/Formulario2_V7.1.html"),
+    ("sm", "WikiMap: Wikipedia links picked by hand", "Wiki-Map Struttura: link Wikipedia selezionati manualmente", "Args/Phy/Struttura/formulary/Struttura_WikiMap.html"),
     ("math", "Mandelbrot set", "Insieme di Mandelbrot", "Args/Math/Fractals/mandelbrot.html"),
     ("math", "Sphere divided into cells", "Sfera divisa in celle", "Args/Math/Fractals/S2cells/globe_levels.html"),
     ("math", "S2 cells on the map", "Celle S2 sulla mappa", "Args/Math/Fractals/S2cells/map.html"),
-    ("math", "Square roots of prime numbers", "Radici quadrate dei numeri primi", "Args/Math/Prime-Root-Lab/index.html"),
     ("math", "Prime roots: charts and geometry", "Radici dei primi: grafici e geometria", "Args/Math/Prime-Root-Lab/geometry.html"),
     ("math", "Gravitational waves: a 2D analogy", "Onde gravitazionali: un'analogia in 2D", "Args/Math/Prime-Root-Lab/gw.html"),
     ("math", "Finding a gravitational-wave signal in noise", "Trovare un segnale di onde gravitazionali nel rumore", "Args/Math/Prime-Root-Lab/search.html"),
@@ -137,7 +148,7 @@ def physics_2():
 
 
 def topics():
-    out = list(quantum("lessons", "qm")) + list(quantum("exercises", "qx")) + list(quantum("exams", "qe"))
+    out = [list(row) for row in SUBJECTS] + list(quantum("lessons", "qm")) + list(quantum("exercises", "qx")) + list(quantum("exams", "qe"))
     out += list(physics_2())
     out += [["ph1", en, it, f"Args/Phy/PhI/index.html#p{page:03}"] for page, en, it in PHYSICS_1]
     out += [["sm", en, it, f"Args/Phy/Struttura/index.html#page-{page}"] for page, en, it in MATTER]

@@ -22,4 +22,4 @@ Lessons, exercises and notes from a physics degree, with simulations that run in
 git clone https://github.com/amrierscuo/Computational-Physics.git
 ```
 
-The pages are plain HTML: open `index.html` in a browser. After adding or renaming a page, run `python tools/update_home.py` to refresh the search on the home page. To publish Math and Physics separately, see [tools/SCOPED_PUBLISHING.md](tools/SCOPED_PUBLISHING.md).
+The pages are plain HTML: open `index.html` in a browser. Some of them load their code or data from other files, which a browser does not allow from disk: for those, run `python -m http.server` in this folder and open http://localhost:8000. After adding or renaming a page, run `python tools/update_home.py` to refresh the search on the home page. To publish Math and Physics separately, see [tools/SCOPED_PUBLISHING.md](tools/SCOPED_PUBLISHING.md).
