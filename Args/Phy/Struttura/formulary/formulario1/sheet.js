@@ -11,29 +11,49 @@
   const units = $$('.f,p,li,td,h2,h3', content).filter(e => /\\\(|\$/.test(e.textContent) && !e.querySelector('.f')), formulas = $$('.f');
   const rules = { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }, { left: '$', right: '$', display: false }], throwOnError: false, preProcess: s => s.replace(/\\qquad/g, '\\allowbreak\\qquad ') };
   const lines = u => $$('.base>.allowbreak', u).forEach(s => s.parentNode.after(make('br'))); // where the author left a wide space a narrow page starts a new line
-  let anchor = null, done = 0;
+  // a full stop or a comma never starts a line by itself after a formula
+  const stick = u => $$(':not(.katex-display)>.katex', u).forEach(k => {
+    let n = k; while (n !== u && !n.nextSibling) n = n.parentNode; const t = n !== u && !k.closest('.unito') && n.nextSibling, m = t && t.nodeType === 3 && /^[.,;:!?)]+/.exec(t.data); if (!m) return;
+    if (t.data.length > m[0].length) t.splitText(m[0].length); const s = make('span', 'unito'); n.before(s); s.append(n, t); $$('.katex-html>.base+.base', k).forEach(b => b.before(make('i', '', '\u200b')));
+  });
+  const block = units.map(u => cards.indexOf(u.closest('.card'))), todo = units.map((_, i) => i);
+  const take = () => { const b = cards.indexOf(on); return units[todo.splice(todo.findIndex(i => block[i] >= b), 1)[0]] }; // first what is in front of the reader and after it, then what is before
   const widths = l => { // a formula wider than the page is drawn a little smaller, then goes on a second line, then slides
     const k = l.map(f => [f, $('.katex-display', f)]).filter(x => x[1]), size = l => l.map(([f, e]) => [f, e, f.clientWidth, f.scrollWidth]);
     k.forEach(([f, e]) => { e.style.fontSize = ''; f.classList.remove('va'); if (!red()) f.removeAttribute('tabindex') });
     const wide = size(k).filter(([, , c, s]) => s > c + 1); wide.forEach(([f, e, c, s]) => { if (c / s > .84) e.style.fontSize = c / s * .985 + 'em'; else f.classList.add('va') });
     size(wide).forEach(([f, , c, s]) => { if (s > c + 1) f.classList.add('va') });
-    size(wide.filter(([f]) => f.classList.contains('va'))).forEach(([f, e, c, s]) => { if (s > c + 1) e.style.fontSize = Math.max(.7, c / s * .985) + 'em'; if (s * .7 > c) f.tabIndex = 0 });
+    size(wide.filter(([f]) => f.classList.contains('va'))).forEach(([f, e, c, s]) => { if (s > c + 1) e.style.fontSize = Math.max(.66, c / s * .985) + 'em'; if (s * .66 > c) f.tabIndex = 0 });
   };
   const target = () => { try { return location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))) } catch { return null } };
   const first = () => $$('.capitolo,.card,.banco').find(e => e.getBoundingClientRect().bottom > 0);
+  // the line being read stays where it is while formulas and letters arrive; whoever scrolls takes another line
+  const high = e => e.getBoundingClientRect().top, low = e => e.getBoundingClientRect().bottom, spots = c => $$('.f,p,li,tr,h2,h3,summary', c).filter(e => !e.closest('.figure-panel-body'));
+  function reading() { const l = innerHeight * .12; if (scrollY < 40 || high(cards[0]) > l) return null; const k = spots(cards.find(c => low(c) > l) || cards.at(-1)), i = k.findIndex(e => low(e) > l); return k[i] && high(k[i]) < innerHeight ? k[i] : k.at(i < 0 ? i : i - 1) }
+  let held = null, want = 0, was = 0, mine = false, moving = false; const grip = (e, y) => { held = e; want = y; was = scrollY };
+  function hold(same) { // same: nobody had the time to scroll since the last look, only the browser when the page became shorter
+    if (!moving) return; const end = root.scrollHeight - root.clientHeight; if (held && (!held.getClientRects().length || !mine && same !== true && Math.abs(scrollY - was) > .1 && (was < end || scrollY < end - 1))) held = null;
+    if (!held) { const e = reading(); if (e) grip(e, high(e)) } if (held) { const d = high(held) - want; if (Math.abs(d) >= 1) scrollBy({ top: d, behavior: 'instant' }) } was = scrollY;
+  }
+  // a reload, or Back, returns to that line and not to a number of pixels: the formulas have no height yet
+  let key, kept = null; try { const id = history.state?.visita || Date.now().toString(36); key = 'formulario1-' + id; kept = JSON.parse(sessionStorage.getItem(key)); history.replaceState({ ...history.state, visita: id }, '') } catch { }
+  const save = () => { const e = reading(), c = e && e.closest('.card'); try { sessionStorage.setItem(key, JSON.stringify(e ? [cards.indexOf(c), spots(c).indexOf(e), low(e) < 0 ? 14 : Math.round(high(e))] : 0)) } catch { } };
+  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save() });
+
+  let most = 8, end = 0;
   function slice() {
-    const t0 = performance.now(), ref = scrollY > 40 ? anchor || first() : null, y = ref?.getBoundingClientRect().top, now = [];
-    while (done < units.length && performance.now() - t0 < 8) { const u = units[done++]; renderMathInElement(u, rules); u.classList.add('r'); if (u.classList.contains('f')) { lines(u); now.push(u) } }
-    widths(now);
-    if (ref) { const d = ref.getBoundingClientRect().top - y; if (Math.abs(d) > .5) scrollBy({ top: d, behavior: 'instant' }) }
-    if (done < units.length) return setTimeout(slice, 0);
-    root.classList.remove('attesa'); root.style.overflowAnchor = ''; anchor = null; if (red()) cover(); setTimeout(again, 1500);
+    const t0 = performance.now(), now = []; if (end) most = Math.min(40, Math.max(8, t0 - end)); hold(); // as long as the last picture took: a slow phone makes fewer pictures
+    while (todo.length && performance.now() - t0 < most) { const u = take(); if (u.dataset.stretto && innerWidth < 480) u.textContent = u.dataset.stretto; renderMathInElement(u, rules); u.classList.add('r'); if (u.classList.contains('f')) { lines(u); now.push(u) } else stick(u) }
+    widths(now); hold(true); end = performance.now(); if (todo.length) return setTimeout(slice, 0);
+    root.classList.remove('attesa'); if (red()) cover(); setTimeout(again, 1500);
   }
   if (window.renderMathInElement) {
-    root.classList.add('attesa'); root.style.overflowAnchor = 'none'; anchor = target(); if (anchor) anchor.scrollIntoView({ behavior: 'instant' });
-    ['wheel', 'touchmove', 'keydown'].forEach(e => addEventListener(e, () => { anchor = null }, { once: true, passive: true })); setTimeout(slice, 0);
+    root.classList.add('attesa'); root.style.overflowAnchor = 'none'; moving = true; const e = kept ? spots(cards[kept[0]])[kept[1]] : kept === null && target(), free = () => { mine = false };
+    if (e) { grip(e, kept ? kept[2] : 18); mine = true; if (kept) history.scrollRestoration = 'manual'; hold() } ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(e => addEventListener(e, free, { once: true, passive: true })); addEventListener('load', () => setTimeout(free, 200));
+    addEventListener('click', e => { if (moving && content.contains(e.target)) grip(e.target, high(e.target)) }, true); document.fonts?.forEach(f => f.loaded.then(() => requestAnimationFrame(hold), () => { })); // what is touched stays under the finger
+    setTimeout(slice, 0); for (const f of ['Main', 'Size1', 'Size2', 'Size3', 'Size4', 'Caligraphic']) document.fonts?.load(`1em KaTeX_${f}`); document.fonts?.load('italic 1em KaTeX_Math'); // all the letters at once, not one after the other
   }
-  let w = innerWidth, wait; const again = () => { let i = 0; (function part() { widths(formulas.slice(i, i += 40)); if (i < formulas.length) setTimeout(part, 0) })() };
+  let w = innerWidth, wait; const again = () => { let i = 0; (function part() { hold(); widths(formulas.slice(i, i += 40)); hold(true); if (i < formulas.length) return setTimeout(part, 0); if (moving && !todo.length && document.fonts?.status !== 'loading') { moving = false; root.style.overflowAnchor = ''; if (kept) history.scrollRestoration = 'auto' } })() };
   document.fonts?.addEventListener('loadingdone', () => { clearTimeout(wait); wait = setTimeout(again, 120) }); // measured again with the real letters
   if ('IntersectionObserver' in window) { const near = new IntersectionObserver(l => { const k = l.filter(e => e.isIntersecting && e.target.scrollWidth > e.target.clientWidth + 1).map(e => e.target); if (k.length) widths(k) }, { rootMargin: '300px 0px' }); formulas.forEach(f => near.observe(f)) } // and once more when it comes near, if the letters arrived late
   addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(wait); wait = setTimeout(again, 250) });
@@ -45,7 +65,7 @@
   function light(l) {
     const was = red(), turns = was !== (l === 'rossa'), e = turns && scrollY > 40 && $$('.f,p,li,tr,h2,h3,figure', content).find(e => e.getBoundingClientRect().bottom > innerHeight * .45), y = e && e.getBoundingClientRect().top; if (e) root.style.overflowAnchor = 'none'; root.dataset.luce = l; store('formulario1-luce', l === 'rossa' ? store('formulario1-luce') || 'tavolo' : l); lamp.setAttribute('aria-pressed', l === 'rossa'); dark.textContent = l === 'buio' ? 'Fondo chiaro' : 'Fondo scuro';
     stop(); if (l === 'rossa') cover(); else if (was) { formulas.forEach(e => { ['role', 'aria-pressed', 'aria-label', 'tabindex'].forEach(a => e.removeAttribute(a)); e.classList.remove('sviluppata') }); seen = []; again() }
-    if (e) { scrollBy({ top: e.getBoundingClientRect().top - y, behavior: 'instant' }); setTimeout(() => { if (!root.classList.contains('attesa')) root.style.overflowAnchor = '' }, 60) } // covered formulas are taller: what is in the middle of the screen stays there
+    if (e) { scrollBy({ top: e.getBoundingClientRect().top - y, behavior: 'instant' }); setTimeout(() => { if (!moving) root.style.overflowAnchor = '' }, 60) } // covered formulas are taller: what is in the middle of the screen stays there
   }
   const back = () => store('formulario1-luce') || 'tavolo';
   lamp.addEventListener('click', () => light(red() ? back() : 'rossa')); dark.addEventListener('click', () => light(root.dataset.luce === 'buio' ? 'tavolo' : 'buio'));
@@ -57,7 +77,7 @@
   const say = t => { word.textContent = t; word.classList.add('su'); clearTimeout(gone); gone = setTimeout(() => word.classList.remove('su'), 900) };
   const place = () => { const c = first() || cards[0]; return { c, d: c.getBoundingClientRect().top } };
   function roll(goal, then) { // goal() may move while the formulas are being drawn
-    cancelAnimationFrame(run); anchor = null; const from = scrollY, t0 = performance.now(), T = quiet ? 0 : 650;
+    cancelAnimationFrame(run); held = null; mine = false; const from = scrollY, t0 = performance.now(), T = quiet ? 0 : 650;
     (function step(now) { const k = T ? Math.min(1, Math.max(0, now - t0) / T) : 1, s = k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; scrollTo({ top: from + (goal() - from) * s, behavior: 'instant' }); if (k < 1) run = requestAnimationFrame(step); else then?.() })(t0);
   }
   const top = e => () => scrollY + e.getBoundingClientRect().top - (e.matches('.capitolo,#toc') ? 0 : 14);
@@ -104,7 +124,7 @@
   function make(tag, cls, text) { return Object.assign(document.createElement(tag), cls && { className: cls }, text != null && { textContent: text }) }
   const path = it => mode === 'ricreate' ? `${FIGURE_ROOTS.ricreate}/${it.recreatedRel}` : `${FIGURE_ROOTS.originali}/${it.originalRel}`;
   const source = it => `${it.book} · ${it.type} ${it.number} · cap. ${it.chapter} · PDF p. ${it.pdfPage} · libro p. ${it.bookPage}`;
-  const copy = t => navigator.clipboard && isSecureContext ? navigator.clipboard.writeText(t) : prompt('Copia il percorso:', t);
+  const copy = (t, b) => { if (!navigator.clipboard || !isSecureContext) return prompt('Copia il percorso:', t); navigator.clipboard.writeText(t).then(() => { b.style.minWidth = b.offsetWidth + 'px'; b.textContent = 'Copiato'; clearTimeout(b.wait); b.wait = setTimeout(() => { b.textContent = 'Copia percorso'; b.style.minWidth = '' }, 1200) }) };
   function card(it) {
     const c = make('article', 'figure-card'); c.dataset.key = it.key; let photo = !!it.foto;
     const wrap = make('button', 'figure-img-wrap'), img = make('img'), h = make('h4', '', `${it.type === 'Table' ? 'Tabella' : 'Figura'} ${it.number} `), kind = make('em'), cap = make('p', 'fig-caption'), err = make('div', 'figure-error');
@@ -116,7 +136,7 @@
       kind.textContent = f ? 'fotografia' : mode === 'originali' ? 'originale del libro' : it.type === 'Table' ? 'rifatta' : 'disegno'; cap.textContent = f ? `${f.testo} ${f.chi}.` : it.it; img.alt = f ? f.nome : `${it.type} ${it.number}: ${it.it}`; swap.textContent = photo ? 'Vedi il disegno' : 'Vedi la fotografia'; swap.hidden = mode !== 'ricreate'; img.src = u; file.href = u;
     };
     img.onerror = () => { img.hidden = true; err.textContent = 'Immagine non trovata: ' + path(it); err.hidden = false };
-    swap.addEventListener('click', () => { photo = !photo; c.paint() }); cp.addEventListener('click', () => copy(path(it))); wrap.addEventListener('click', () => { if (!img.hidden) enlarge(img.src, `${cap.textContent}  ${source(it)}`, c.classList.contains('foto')) });
+    swap.addEventListener('click', () => { photo = !photo; c.paint() }); cp.addEventListener('click', () => copy(path(it), cp)); wrap.addEventListener('click', () => { if (!img.hidden) enlarge(img.src, `${cap.textContent}  ${source(it)}`, c.classList.contains('foto')) });
     c.append(wrap, err, h, cap); if (it.controlla) c.append(make('p', 'fig-controlla', 'Da controllare sul libro: ' + it.controlla)); c.append(make('p', 'fig-meta', source(it)), book, make('code', 'fig-path', it.originalRel), act); c.paint(); return c;
   }
   const fill = (g, l) => g.replaceChildren(...l.map(card)), selects = $$('[data-figure-mode]');
@@ -157,11 +177,11 @@
     play: () => { hide(); if (!playing) does.play() }, pausa: () => { stop(); hide() }, rew: () => { hide(); does.rew() }, ff: () => { hide(); does.ff() },
     rossa: () => { hide(); light(red() ? back() : 'rossa') }, chiaro: () => { light('tavolo') }, scuro: () => { light('buio') }, colonne: () => { toggle.click() },
     formulario2: () => { location.href = 'Formulario2_V7.1.html' }, wikimap: () => { location.href = 'Struttura_WikiMap.html' }, hub: () => { location.href = '../index.html#formulari' }, clear: () => { out.replaceChildren() },
-  }, also = { '?': 'help', go: 'vai', goto: 'vai', find: 'cerca', search: 'cerca', lesson: 'lezione', index: 'indice', constants: 'costanti', atlas: 'atlante', top: 'su', bottom: 'giu', 'giù': 'giu', pause: 'pausa', red: 'rossa', luce: 'rossa', light: 'chiaro', dark: 'scuro', exit: 'hub', back: 'hub', sheet2: 'formulario2', columns: 'colonne' };
+  }, also = { '?': 'help', go: 'vai', goto: 'vai', find: 'cerca', search: 'cerca', lesson: 'lezione', index: 'indice', constants: 'costanti', atlas: 'atlante', top: 'su', bottom: 'giu', 'giù': 'giu', pause: 'pausa', red: 'rossa', luce: 'rossa', light: 'chiaro', dark: 'scuro', exit: 'hub', back: 'hub', fdsdm: 'hub', sheet2: 'formulario2', sheet1: 'su', formulario1: 'su', wiki: 'wikimap', columns: 'colonne' };
   con.addEventListener('submit', e => {
-    e.preventDefault(); const v = cmd.value.trim(); cmd.value = ''; if (!v) return hide(); typedBefore.push(v); at = typedBefore.length; print(v, true); let [c, ...a] = v.split(/\s+/), k = c.toLowerCase();
+    e.preventDefault(); const v = cmd.value.trim(); cmd.value = ''; if (!v) return hide(); typedBefore.push(v); at = typedBefore.length; print(v, true); let [c, ...a] = v.replace(/^(sheet|formulario)\s+(?=[12]$)/i, '$1').split(/\s+/), k = c.toLowerCase();
     if (/^(\d+|[a-d])$/.test(k) && !a.length) { a = [k]; k = 'vai' } else if (/^l\d+$/.test(k)) { a = [k]; k = 'lezione' } if (Object.hasOwn(also, k)) k = also[k];
-    const r = Object.hasOwn(does2, k) ? does2[k](...a) : `fdsdm: command not found: ${c}`; if (r) print(r);
+    const r = Object.hasOwn(does2, k) ? does2[k](...a) : pages.some(p => plain(p.text).includes(plain(v))) ? does2.cerca(v) : `fdsdm: command not found: ${c}`; if (r) print(r); // a bare word is looked for
   });
   cmd.addEventListener('keydown', e => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); at = Math.max(0, Math.min(typedBefore.length, at + (e.key === 'ArrowUp' ? -1 : 1))); cmd.value = typedBefore[at] || '' }
