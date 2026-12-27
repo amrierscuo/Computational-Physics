@@ -186,7 +186,8 @@
   const svela = () => { const t = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null, d = t?.closest('details'); if (d) { d.open = true; t.scrollIntoView() } };
   addEventListener('hashchange', svela);
 
-  addEventListener('click', e => { const b = e.target.closest('[data-lingua]'); if (!b) return; const l = b.dataset.lingua || (R.lang === 'en' ? 'it' : 'en'); if (l === R.lang) return; suona('interruttore', .4); metti('cp-language-v1', l); lingua(l); poi() });
+  addEventListener('click', e => { const b = e.target.closest('[data-lingua]'); if (!b) return; const l = b.dataset.lingua || (R.lang === 'en' ? 'it' : 'en'); if (l === R.lang) return metti('cp-language-v1', l); suona('interruttore', .4); metti('cp-language-v1', l); lingua(l); poi() });
+  addEventListener('pageshow', e => { let l; try { l = e.persisted && localStorage.getItem('cp-language-v1') } catch {} if (l && l !== R.lang) { lingua(l === 'it' ? 'it' : 'en'); poi() } }); // back with the browser's button: the language may have changed elsewhere
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || e.target.closest?.('[role=slider]')) return;
     if (lente.open) { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { const a = fogli[fogli.indexOf(sotto_lente) + n]; if (a) guarda(a) } return }

@@ -14,6 +14,7 @@
   }
   const speak = l => { store.set('cp-language-v1', l); location.reload(); };
   $$('[data-language]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.language === lang); b.onclick = () => speak(b.dataset.language); });
+  addEventListener('pageshow', e => { if (e.persisted && (store.get('cp-language-v1') || lang) !== lang) location.reload(); }); // back with the browser's button: the language may have changed elsewhere
 
   // the lines
   const lines = $$('.line').map(el => ({ el, n: +el.dataset.n, a: el.querySelector('.strip'), name: el.querySelector('.strip span').textContent, topic: el.closest('.topic')?.querySelector('h4').textContent || '', mod: +el.closest('.modulo-card').dataset.modulo }));

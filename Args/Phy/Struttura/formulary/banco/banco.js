@@ -7,7 +7,8 @@
   const T = (en, it) => lang === 'it' ? it : en;
   if (lang === 'en') $$('[data-en]').forEach(e => { e.textContent = e.dataset.en; e.lang = 'en' }); else { $$('[data-aria]').forEach(e => e.setAttribute('aria-label', e.dataset.aria)); $$('[data-ph]').forEach(e => { e.placeholder = e.dataset.ph }) }
   if (innerWidth < 480) $('#cmd').placeholder = T('search or help', 'cerca o help'); // the long one does not fit beside rew and index
-  $$('[data-language]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.language === lang); b.onclick = () => { if (b.dataset.language === lang) return; try { localStorage.setItem('cp-language-v1', b.dataset.language); location.reload() } catch { location.search = 'lang=' + b.dataset.language } } });
+  $$('[data-language]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.language === lang); b.onclick = () => { if (b.dataset.language === lang) return mem.set('cp-language-v1', lang); try { localStorage.setItem('cp-language-v1', b.dataset.language); location.reload() } catch { location.search = 'lang=' + b.dataset.language } } });
+  addEventListener('pageshow', e => { if (e.persisted && (mem.get('cp-language-v1') || lang) !== lang) location.reload() }); // back with the browser's button: the language may have changed elsewhere
 
   // ---- search index, taken before the formulas are drawn
   const main = $('main'), nav = $('#indice'), secs = $$('main>section'), entries = [];

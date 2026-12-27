@@ -1269,7 +1269,7 @@ import { createSheet } from "./map.js";
     // the game open in a second tab: go on from what the other one has written, not from the copy read at the start
     const reread = () => { save = loadSave(); again(); if(route === "level"){ updateTaskChecklist(); updateLevelObjects(); } };
     addEventListener("storage", e => { if(!e.key || e.key === SAVE_KEY) reread(); });
-    addEventListener("pageshow", e => { if(e.persisted) reread(); });
+    addEventListener("pageshow", e => { if(!e.persisted) return; const l = store.get(langStore); if(l && l !== lang){ lang = l === "it" ? "it" : "en"; applyLang(); } reread(); });
     $("#cheatUnlockAll").onclick = () => { DATA.lessons.forEach(l=>save.unlocked[l.id]=true); persist(); again(); setTerminal("cheat · all levels unlocked"); };
     $("#cheatCompleteAll").onclick = () => { DATA.lessons.forEach(l=>{ save.unlocked[l.id]=true; save.completed[l.id]={at:new Date().toISOString(), cheat:true}; }); persist(); again(); setTerminal("cheat · all levels completed"); };
     $("#cheatCompleteCurrent").onclick = () => route === "level" && currentLesson && completeLevel();
