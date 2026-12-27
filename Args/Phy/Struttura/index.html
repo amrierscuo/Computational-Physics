@@ -204,7 +204,7 @@
       margin:0;
       position:relative;
       z-index:1;
-      font-size:clamp(34px, 7vw, 82px);
+      font-size:clamp(34px, 7vw, min(82px, 161.2px - 9ch));
       line-height:.92;
       letter-spacing:-.06em;
       text-transform:uppercase;
@@ -369,8 +369,15 @@
       transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
       isolation:isolate;
       transform:translateZ(0);
-      animation:wikimapIdle 4.8s ease-in-out infinite;
+      animation:wikimapIdle 4.8s ease-in-out infinite var(--go);
+      overflow:visible;
     }
+    .wikimap-card::before{border-radius:inherit}
+
+    /* the light around the card: two still shadows, one fades into the other */
+    .wikimap-card .wikimap-glow{position:absolute;inset:-1px;z-index:-1;border-radius:inherit;pointer-events:none}
+    .wikimap-glow::before,.wikimap-glow::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--shadow);animation:wikimapDim 4.8s ease-in-out infinite var(--go)}
+    .wikimap-glow::after{box-shadow:0 0 18px var(--glow), 0 0 38px rgba(255,43,191,.13);animation-name:wikimapLit}
 
     .wikimap-card::after{
       content:"";
@@ -394,11 +401,14 @@
       background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)), var(--panel);
       animation-play-state:paused;
     }
+    .wikimap-card:hover .wikimap-glow::before,.wikimap-card:hover .wikimap-glow::after{animation-play-state:paused}
 
     .wikimap-card h2{
       display:inline-block;
-      animation:wikimapTitle 3.6s ease-in-out infinite;
+      position:relative;
+      animation:wikimapTitle 3.6s ease-in-out infinite var(--go);
     }
+    .wikimap-card h2::after{content:"WikiMap";content:"WikiMap" / "";position:absolute;inset:0;z-index:-1;color:transparent;text-shadow:0 0 12px var(--glow),0 0 22px var(--glow);animation:wikimapHalo 3.6s ease-in-out infinite var(--go)}
 
     .wikimap-card p{
       transition:filter .2s ease, opacity .2s ease;
@@ -423,7 +433,7 @@
       z-index:1;
       overflow:hidden;
       transform-origin:center;
-      animation:wikimapArrow 2.45s cubic-bezier(.34,1.56,.64,1) infinite;
+      animation:wikimapArrow 2.45s cubic-bezier(.34,1.56,.64,1) infinite var(--go);
     }
 
     .wikimap-arrow::before{
@@ -432,7 +442,7 @@
       inset:-40%;
       background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.52) 48%, transparent 66%);
       transform:translateX(-80%) rotate(8deg);
-      animation:wikimapArrowShine 2.8s ease-in-out infinite;
+      animation:wikimapArrowShine 2.8s ease-in-out infinite var(--go);
     }
 
     .wikimap-arrow::after{
@@ -445,10 +455,12 @@
     }
 
     @keyframes wikimapIdle{
-      0%,100%{box-shadow:var(--shadow);filter:brightness(1)}
-      45%{box-shadow:0 0 18px var(--glow), 0 0 38px rgba(255,43,191,.13);filter:brightness(1.045)}
+      0%,100%{filter:brightness(1)}
+      45%{filter:brightness(1.045)}
       52%{transform:translateY(-1px)}
     }
+    @keyframes wikimapDim{0%,100%{opacity:1}45%{opacity:0}}
+    @keyframes wikimapLit{0%,100%{opacity:0}45%{opacity:1}}
 
     @keyframes wikimapSheen{
       0%{background-position:220% 0, 0 0;opacity:.38}
@@ -468,9 +480,10 @@
     }
 
     @keyframes wikimapTitle{
-      0%,100%{text-shadow:0 0 8px var(--glow);filter:brightness(1)}
-      50%{text-shadow:0 0 12px var(--glow-strong),0 0 22px var(--glow);filter:brightness(1.16)}
+      0%,100%{filter:brightness(1)}
+      50%{filter:brightness(1.16)}
     }
+    @keyframes wikimapHalo{0%,100%{opacity:0}50%{opacity:1}}
 
     .carousel-section{
       padding:18px;
@@ -663,26 +676,27 @@
 
 
     /* ===== WOW layer: motion, glow, CRT, interactions ===== */
-    :root{--mx:50vw;--my:30vh;--tilt-x:0deg;--tilt-y:0deg;--glare-x:50%}
-    #fxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.44;mix-blend-mode:screen}
+    :root{--go:running;--mx:50vw;--my:30vh;--tilt-x:0deg;--tilt-y:0deg;--glare-x:50%}
+    #fxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.44;mix-blend-mode:screen}@media(max-width:640px){#fxCanvas{display:none}}
     .cursor-glow{position:fixed;left:var(--mx);top:var(--my);width:430px;height:430px;transform:translate(-50%,-50%);pointer-events:none;z-index:0;background:radial-gradient(circle,var(--accent-soft),transparent 64%);filter:blur(14px);opacity:.75;transition:opacity .25s ease}
     body::before{content:"";position:fixed;inset:-18%;pointer-events:none;z-index:0;opacity:.18;background:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);background-size:56px 56px;transform:perspective(700px) rotateX(62deg) translateY(18%);transform-origin:center bottom;mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 72%)}
     .panel{isolation:isolate;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,filter .22s ease}
-    .panel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;background:linear-gradient(120deg,transparent,var(--accent),transparent 45%,var(--line-soft),transparent 75%);background-size:220% 220%;opacity:0;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:borderFlow 5.6s linear infinite}
-    .panel:hover::after{opacity:.55}@keyframes borderFlow{from{background-position:0% 50%}to{background-position:220% 50%}}
-    @keyframes pulseDot{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.55);filter:brightness(1.65)}}.brand-mark{animation:pulseDot 2.6s ease-in-out infinite}
+    .panel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;background:linear-gradient(120deg,transparent,var(--accent),transparent 45%,var(--line-soft),transparent 75%);background-size:220% 220%;opacity:0;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:borderFlow 5.6s linear infinite paused}.far{--go:paused}
+    .panel:hover::after{opacity:.55;animation-play-state:var(--go)}@keyframes borderFlow{from{background-position:0% 50%}to{background-position:220% 50%}}
+    @keyframes pulseDot{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.55);filter:brightness(1.65)}}.brand-mark{animation:pulseDot 2.6s ease-in-out infinite var(--go)}
     button,.btn{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;transform:translateZ(0)}
     button::after,.btn::after{content:"";position:absolute;inset:0;opacity:0;background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.22) 38%,transparent 60%);transform:translateX(-130%);transition:opacity .2s ease}
     button:hover::after,.btn:hover::after{opacity:.8;animation:sheen .86s ease both}button:active,.btn:active{transform:translateY(1px) scale(.965)}@keyframes sheen{to{transform:translateX(135%)}}
     .ripple{position:absolute;border-radius:999px;pointer-events:none;background:currentColor;opacity:.26;transform:translate(-50%,-50%) scale(0);animation:ripple .62s ease-out forwards;mix-blend-mode:screen}@keyframes ripple{to{transform:translate(-50%,-50%) scale(4.8);opacity:0}}
-    .hero-copy::after{content:"";position:absolute;inset:auto -8% -28% 8%;height:52%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,var(--glow-strong),transparent 64%);filter:blur(18px);opacity:.36;animation:breath 5.2s ease-in-out infinite}@keyframes breath{0%,100%{transform:scale(.96);opacity:.22}50%{transform:scale(1.06);opacity:.44}}
+    .hero-copy::after{content:"";position:absolute;inset:auto -8% -28% 8%;height:52%;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,var(--glow-strong),transparent 64%);filter:blur(18px);opacity:.36;animation:none}
     h1{transform:translateZ(0)}h1::before,h1::after{content:attr(data-glitch);position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}h1::before{color:var(--accent);transform:translate(2px,0)}h1::after{color:#fff;transform:translate(-2px,0)}body.glitching h1::before{animation:glitchA .36s steps(2,end) both;opacity:.58}body.glitching h1::after{animation:glitchB .36s steps(2,end) both;opacity:.38}
     @keyframes glitchA{0%{clip-path:inset(0 0 86% 0)}20%{clip-path:inset(24% 0 56% 0)}40%{clip-path:inset(62% 0 20% 0)}60%{clip-path:inset(12% 0 68% 0)}100%{clip-path:inset(94% 0 0 0)}}@keyframes glitchB{0%{clip-path:inset(90% 0 0 0)}20%{clip-path:inset(58% 0 28% 0)}40%{clip-path:inset(18% 0 64% 0)}60%{clip-path:inset(72% 0 10% 0)}100%{clip-path:inset(0 0 92% 0)}}
     .cover-card{perspective:950px}.cover-frame{transform-style:preserve-3d;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;will-change:transform}.cover-frame.tilt-on{transform:rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 32px var(--glow)}.cover-frame::before{content:"";position:absolute;inset:-40%;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.22) 48%,transparent 58%);transform:translateX(calc(var(--glare-x) - 50%));opacity:0;transition:opacity .18s ease;mix-blend-mode:screen}.cover-frame.tilt-on::before{opacity:.42}.cover-frame img{transition:transform .5s ease,filter .5s ease}.cover-frame:hover img{transform:scale(1.035);filter:contrast(1.09) saturate(1.02)}
-    .carousel-window{position:relative;touch-action:pan-y}.carousel-progress{position:absolute;left:12px;right:12px;bottom:7px;height:2px;z-index:3;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}.carousel-progress span{display:block;height:100%;width:0%;background:var(--accent);box-shadow:0 0 12px var(--glow-strong);border-radius:inherit}.page-card{transition:transform .28s ease,opacity .28s ease,filter .28s ease,box-shadow .28s ease;cursor:zoom-in}.page-card:hover{transform:translateY(-4px) scale(1.025);box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 22px var(--glow);filter:brightness(1.08)}.is-dragging .carousel-track{transition:none!important;cursor:grabbing}
-    .lightbox{position:fixed;inset:0;z-index:1200;display:none;place-items:center;padding:22px;background:rgba(0,0,0,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.lightbox.open{display:grid;animation:fadeIn .18s ease both}@keyframes fadeIn{from{opacity:0}to{opacity:1}}.lightbox img{max-width:min(96vw,1180px);max-height:90vh;object-fit:contain;border:1px solid var(--line);border-radius:16px;box-shadow:0 0 28px var(--glow-strong),0 24px 70px rgba(0,0,0,.72);background:#000}.lightbox button{position:fixed;z-index:1201;width:46px;height:46px;display:grid;place-items:center;padding:0;font-size:24px;line-height:1}.lightbox-close{top:18px;right:18px}.lightbox-prev{left:18px;top:50%;transform:translateY(-50%)}.lightbox-next{right:18px;top:50%;transform:translateY(-50%)}.lightbox-prev:active,.lightbox-next:active{transform:translateY(-50%) scale(.96)}
-    .status-line::after{content:"▌";margin-left:4px;color:var(--text);animation:cursorBlink 1s steps(1) infinite}@keyframes cursorBlink{50%{opacity:0}}.fx-pop{animation:fxPop .42s ease both}@keyframes fxPop{0%{filter:brightness(1)}38%{filter:brightness(1.65) drop-shadow(0 0 16px var(--accent))}100%{filter:brightness(1)}}
-    @media (prefers-reduced-motion:reduce){#fxCanvas,.cursor-glow{display:none}body::before{display:none}.brand-mark,.hero-copy::after,.panel::after,.status-line::after,.wikimap-card,.wikimap-card::after,.wikimap-card h2,.wikimap-arrow,.wikimap-arrow::before{animation:none!important}h1::before,h1::after{display:none}}
+    .carousel-window{position:relative;touch-action:pan-y}.carousel-progress{position:absolute;left:12px;right:12px;bottom:7px;height:2px;z-index:3;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}.carousel-progress span{display:block;height:100%;transform:translateX(-100%);background:var(--accent);box-shadow:0 0 12px var(--glow-strong);border-radius:inherit}.page-card{transition:transform .28s ease,opacity .28s ease,filter .28s ease,box-shadow .28s ease;cursor:zoom-in}.page-card:hover{transform:translateY(-4px) scale(1.025);box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 22px var(--glow);filter:brightness(1.08)}.is-dragging .carousel-track{transition:none!important;cursor:grabbing}
+    .lightbox{position:fixed;inset:0;z-index:1200;display:none;place-items:center;padding:22px 2vw;background:rgba(0,0,0,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.lightbox.open{display:grid;animation:fadeIn .18s ease both}@keyframes fadeIn{from{opacity:0}to{opacity:1}}.lightbox img{max-width:min(96vw,1180px);max-height:90vh;object-fit:contain;border:1px solid var(--line);border-radius:16px;box-shadow:0 0 28px var(--glow-strong),0 24px 70px rgba(0,0,0,.72);background:#000}.lightbox button{position:fixed;z-index:1201;width:46px;height:46px;display:grid;place-items:center;padding:0;font-size:24px;line-height:1}.lightbox-close{top:18px;right:18px}.lightbox-prev{left:18px;top:50%;transform:translateY(-50%)}.lightbox-next{right:18px;top:50%;transform:translateY(-50%)}.lightbox-prev:active,.lightbox-next:active{transform:translateY(-50%) scale(.96)}
+    .status-line::after{content:"▌";margin-left:4px;color:var(--text);animation:cursorBlink 1s steps(1) infinite var(--go)}@keyframes cursorBlink{50%{opacity:0}}.fx-pop{animation:fxPop .42s ease both}@keyframes fxPop{0%{filter:brightness(1)}38%{filter:brightness(1.65) drop-shadow(0 0 16px var(--accent))}100%{filter:brightness(1)}}
+    @media (prefers-reduced-motion:reduce){#fxCanvas,.cursor-glow{display:none}body::before{display:none}.brand-mark,.hero-copy::after,.panel::after,.status-line::after,.wikimap-card,.wikimap-card::after,.wikimap-card h2,.wikimap-arrow,.wikimap-arrow::before{animation:none!important}h1::before,h1::after,.wikimap-glow,.wikimap-card h2::after{display:none}}
+    @media (prefers-reduced-motion:no-preference){.panel.wikimap-card{box-shadow:none}}
 
   
     /* ===== Collegamenti bidirezionali FDSDM ↔ Formulari V7.1 ===== */
@@ -730,6 +744,7 @@
     .formulari-tag{
       display:inline-flex;
       width:max-content;
+      max-width:100%;
       align-items:center;
       gap:8px;
       padding:5px 9px;
@@ -761,7 +776,7 @@
       line-height:1.5;
     }
     @media(max-width:760px){
-      .formulari-grid{grid-template-columns:1fr}
+      .formulari-grid{grid-template-columns:minmax(0,1fr)}
     }
 
   </style>
@@ -808,10 +823,10 @@
           <figure class="cover-frame" id="coverCarousel" role="button" tabindex="0" aria-pressed="false" aria-label="Copertine degli appunti. Clicca per mettere in pausa o riprendere lo scorrimento automatico.">
             <div class="cover-track" id="coverTrack">
               <div class="cover-slide">
-                <img src="notes/cover-fondamenti.jpg" alt="Prima copertina fotografata degli appunti di Fondamenti di Struttura della Materia" loading="eager" />
+                <img src="notes/cover-fondamenti-1100.webp" srcset="notes/cover-fondamenti-720.webp 720w, notes/cover-fondamenti-1100.webp 1100w" sizes="(max-width:640px) 350px, (max-width:980px) 494px, 600px" alt="Prima copertina fotografata degli appunti di Fondamenti di Struttura della Materia" fetchpriority="high" />
               </div>
               <div class="cover-slide">
-                <img src="notes/cover-fondamenti2.jpg" alt="Seconda copertina fotografata degli appunti di Fondamenti di Struttura della Materia" loading="eager" />
+                <img loading="lazy" src="notes/cover-fondamenti2-1100.webp" srcset="notes/cover-fondamenti2-720.webp 720w, notes/cover-fondamenti2-1100.webp 1100w" sizes="(max-width:640px) 350px, (max-width:980px) 494px, 600px" alt="Seconda copertina fotografata degli appunti di Fondamenti di Struttura della Materia" />
               </div>
             </div>
             <div class="cover-pager" aria-hidden="true">
@@ -839,6 +854,7 @@
       </section>
 
       <a class="panel section wikimap-card" href="https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/formulary/Struttura_WikiMap.html" target="_blank" rel="noopener noreferrer" aria-label="Apri WikiMap degli argomenti">
+        <span class="wikimap-glow" aria-hidden="true"></span>
         <div>
           <h2>WikiMap</h2>
           <p>Decorazione: meglio in Inglese(select ENG). Link Wikipedia selezionati manualmente, incompleti e non adatti allo studio.</p>
@@ -985,7 +1001,7 @@
     </div>
   </dialog>
 
-  <div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxImg" aria-hidden="true">
     <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Chiudi">×</button>
     <button class="lightbox-prev" id="lightboxPrev" type="button" aria-label="Precedente">‹</button>
     <img id="lightboxImg" alt="" />
@@ -1067,7 +1083,7 @@
         const rows=indiceInLingua(await leggiIndice(vista),vista);if(!rows.length)throw new Error('Il file non contiene righe di lezione');
         if(vista==='notazione'){indiceContenuto.innerHTML=rows.map(row=>`<a href="#page-${/\s{2,}(\d+)[^ ]*(?: [\d;-]+)*(?: *\[.*\])?\s*$/.exec(row)[1]}">${row.trim().replace(/&/g,'&amp;').replace(/</g,'&lt;')}</a>`).join('');const draw=()=>window.renderMathInElement?.(indiceContenuto,{delimiters:[{left:'\\(',right:'\\)',display:false}],throwOnError:false});draw();if(document.readyState!=='complete')addEventListener('load',draw,{once:true})}
         else document.getElementById('indiceAsciiText').textContent=rows.join('\n');
-        indiceStato.textContent=T('36 lezioni · trascrizione basata sull’indice manoscritto · ogni riga apre la sua pagina','36 lessons · translated from the handwritten index · '+(vista==='ascii'?'text to select or copy':'each line opens its page of the notes, in Italian'));
+        indiceStato.textContent=T('36 lezioni · trascrizione basata sull’indice manoscritto · '+(vista==='ascii'?'testo da selezionare o copiare':'ogni riga apre la sua pagina'),'36 lessons · translated from the handwritten index · '+(vista==='ascii'?'text to select or copy':'each line opens its page of the notes, in Italian'));
       }catch(error){indiceStato.textContent=T('Non riesco a caricare il file dell’indice. Riprova quando la pagina è online.','The file of the index does not load. Try again when the page is online.');indiceContenuto.textContent='';document.getElementById('indiceAsciiText').textContent='';console.error('Caricamento indice FdSdM fallito:',error)}
     }
     async function copiaIndice(parte){
@@ -1077,10 +1093,10 @@
         indiceStato.textContent=T('Copiato negli appunti: ','Copied to the clipboard: ')+(parte==='parte1'?T('lezioni 1-18','lessons 1-18'):parte==='parte2'?T('lezioni 19-36','lessons 19-36'):T('tutte le 36 lezioni','all 36 lessons'))+'.';
       }catch(error){indiceStato.textContent=T('Copia automatica non disponibile: seleziona il testo e copialo manualmente.','Automatic copy is not available: select the text and copy it by hand.');console.error('Copia indice FdSdM fallita:',error)}
     }
-    indiceTrigger.addEventListener('click',()=>{indiceDialog.showModal();caricaIndice(indiceVista)});
+    indiceTrigger.addEventListener('click',()=>{indiceDialog.showModal();cover(true);caricaIndice(indiceVista)});
     document.getElementById('chiudiIndice').addEventListener('click',()=>indiceDialog.close());
     indiceDialog.addEventListener('click',event=>{if(event.target===indiceDialog)indiceDialog.close()});
-    indiceDialog.addEventListener('close',()=>indiceTrigger.focus());
+    indiceDialog.addEventListener('close',()=>{cover(lightbox.classList.contains('open'));indiceTrigger.focus()});
     indiceContenuto.addEventListener('click',ev=>{const line=ev.target.closest('a');if(!line||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;ev.preventDefault();indiceDialog.close();openPage(+line.hash.slice(6))});
     document.querySelectorAll('[data-indice-vista]').forEach(button=>button.addEventListener('click',()=>caricaIndice(button.dataset.indiceVista)));
     document.querySelectorAll('[data-copia-indice]').forEach(button=>button.addEventListener('click',()=>copiaIndice(button.dataset.copiaIndice)));
@@ -1091,9 +1107,13 @@
     document.addEventListener('click',ev=>{const target=ev.target.closest('button,.btn');if(!target)return;addRipple(target,ev);audio.click()},{capture:true});
     document.querySelectorAll('.theme-btn').forEach(btn=>btn.addEventListener('click',()=>applyTheme(btn.dataset.theme,true)));
     scanBtn.addEventListener('click',()=>{const on=document.body.classList.toggle('scanlines');scanBtn.textContent=on?'Scanlines ON':'Scanlines OFF';setTerminal(`<span class="prompt">[ready]</span> scanlines=${on?'on':'off'} · palette=${currentTheme}`);audio.scan()});
-    document.querySelectorAll('h1').forEach(h=>h.dataset.glitch=h.innerText);if(!reduceMotion){window.setInterval(()=>{document.body.classList.add('glitching');window.setTimeout(()=>document.body.classList.remove('glitching'),380)},5200)}
+    document.querySelectorAll('h1').forEach(h=>h.dataset.glitch=h.innerText);if(!reduceMotion){window.setInterval(()=>{if(unseen(document.querySelector('h1')))return;document.body.classList.add('glitching');window.setTimeout(()=>document.body.classList.remove('glitching'),380)},5200)}
     window.addEventListener('pointermove',ev=>{root.style.setProperty('--mx',`${ev.clientX}px`);root.style.setProperty('--my',`${ev.clientY}px`)},{passive:true});
     const coverFrame=document.querySelector('.cover-frame');if(coverFrame&&!reduceMotion){coverFrame.addEventListener('pointermove',ev=>{const rect=coverFrame.getBoundingClientRect(),px=(ev.clientX-rect.left)/rect.width,py=(ev.clientY-rect.top)/rect.height;root.style.setProperty('--tilt-y',`${(px-.5)*9}deg`);root.style.setProperty('--tilt-x',`${-(py-.5)*9}deg`);root.style.setProperty('--glare-x',`${px*100}%`);coverFrame.classList.add('tilt-on')},{passive:true});coverFrame.addEventListener('pointerleave',()=>{root.style.setProperty('--tilt-y','0deg');root.style.setProperty('--tilt-x','0deg');coverFrame.classList.remove('tilt-on')})}
+
+    // what nobody sees stands still: a panel out of sight, or behind the index or an open page
+    const panels=[...document.querySelectorAll('.panel')],away=new Set();let covered=false;function unseen(e){return document.hidden||covered||away.has(e.closest('.panel'))}function rest(){panels.forEach(p=>p.classList.toggle('far',covered||away.has(p)))}function cover(on){covered=on;rest()}
+    {const sight=new IntersectionObserver(seen=>{seen.forEach(e=>away[e.isIntersecting?'delete':'add'](e.target));rest()},{rootMargin:'40px'});panels.forEach(p=>sight.observe(p))}
 
     const coverTrack=document.getElementById('coverTrack');
     const coverPlaybackState=document.getElementById('coverPlaybackState');
@@ -1117,7 +1137,7 @@
     }
 
     function advanceCover(){
-      if(coverPaused||document.hidden)return;
+      if(coverPaused||unseen(coverFrame))return;
       coverIndex=(coverIndex+1)%2;
       renderCover();
     }
@@ -1131,6 +1151,7 @@
 
     if(coverFrame&&coverTrack){
       renderCover();
+      {const [first,second]=coverTrack.querySelectorAll('img'),call=()=>{second.loading='eager'};first.complete?call():first.addEventListener('load',call,{once:true})} // the second cover leaves the line to the first
       coverTimer=window.setInterval(advanceCover,coverInterval);
       coverFrame.addEventListener('click',toggleCoverPlayback);
       coverFrame.addEventListener('keydown',ev=>{
@@ -1148,12 +1169,12 @@
     function setupCarousel({trackId,windowId,counterId,progressId,total,folder,altPrefix}){
       const track=document.getElementById(trackId),win=document.getElementById(windowId),counter=document.getElementById(counterId),progress=document.getElementById(progressId);
       const state={index:0,timer:null,paused:false,drag:{active:false,startX:0,dx:0}};
-      function build(){if(!track||track.childElementCount)return;const frag=document.createDocumentFragment();for(let i=1;i<=total;i++){const card=document.createElement('figure');card.className='page-card';card.dataset.page=`${T('pag.','p.')} ${i}`;card.style.backgroundPosition=`${(i-1)%12/11*100}% ${Math.floor((i-1)/12)/(Math.ceil(total/12)-1)*100}%`;card.dataset.carousel=trackId;card.dataset.localIndex=i-1;const img=document.createElement('img');img.src=`${folder}/${i}.webp`;img.alt=`${altPrefix} ${i}`;img.loading=i<=5?'eager':'lazy';img.decoding='async';img.onerror=()=>{img.style.opacity=0};card.appendChild(img);frag.appendChild(card)}track.appendChild(frag)}
+      function build(){if(!track||track.childElementCount)return;const frag=document.createDocumentFragment();for(let i=1;i<=total;i++){const card=document.createElement('figure');card.className='page-card';card.dataset.page=`${T('pag.','p.')} ${i}`;card.style.backgroundPosition=`${(i-1)%12/11*100}% ${Math.floor((i-1)/12)/(Math.ceil(total/12)-1)*100}%`;card.dataset.carousel=trackId;card.dataset.localIndex=i-1;const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.srcset=`${folder}/s/${i}.webp`;img.src=`${folder}/${i}.webp`;img.alt=`${altPrefix} ${i}`;img.onerror=()=>{if(img.srcset)img.removeAttribute('srcset');else img.style.opacity=0};card.appendChild(img);frag.appendChild(card)}track.appendChild(frag)}
       function stepSize(){const first=track?.querySelector('.page-card');if(!first)return 0;const gap=parseFloat(getComputedStyle(track).gap||'0');return first.getBoundingClientRect().width+gap}
       function maxIndex(){const cards=track?.querySelectorAll('.page-card')||[];return Math.max(0,cards.length-visibleCards())}
       function render(extra=0){const cards=track?.querySelectorAll('.page-card')||[];if(!track||!cards.length)return;state.index=Math.max(0,Math.min(state.index,maxIndex()));const step=stepSize(),room=cards[cards.length-1].getBoundingClientRect().right-cards[0].getBoundingClientRect().left-win.clientWidth+2*parseFloat(getComputedStyle(win).paddingLeft);track.style.transform=`translateX(${extra-(state.index<maxIndex()?Math.min(room,state.index*step):room)}px)`;if(counter){const start=Math.round(state.index)+1,end=Math.min(cards.length,start+visibleCards()-1);counter.textContent=`${start<end?start+'-':''}${end} / ${cards.length}`}state.moved?.()}
-      function restartProgress(){if(!progress||reduceMotion)return;progress.style.transition='none';progress.style.width='0%';void progress.offsetWidth;progress.style.transition='width 2800ms linear';progress.style.width=state.paused?'0%':'100%'}
-      function next(){if(state.paused||state.held||!state.seen||state.drag.active)return;const m=maxIndex();state.index=state.index>=m?0:state.index+1;render();restartProgress()}
+      function restartProgress(){if(!progress||reduceMotion)return;progress.style.transition='none';progress.style.transform='translateX(-100%)';void progress.offsetWidth;progress.style.transition='transform 2800ms linear';progress.style.transform=state.paused?'translateX(-100%)':'translateX(0)'}
+      function next(){if(state.paused||state.held||!state.seen||unseen(win)||state.drag.active)return;const m=maxIndex();state.index=state.index>=m?0:state.index+1;render();restartProgress()}
       function pause(on){state.paused=on;if(progress)progress.style.transition='none';if(!on)restartProgress()}
       win?.addEventListener('pointerenter',()=>pause(true));win?.addEventListener('pointerleave',()=>pause(false));
       win?.addEventListener('pointerdown',ev=>{if(ev.button)return;state.drag.active=true;state.drag.startX=ev.clientX;state.drag.dx=0;win.classList.add('is-dragging');pause(true)});win?.addEventListener('dragstart',ev=>ev.preventDefault());
@@ -1165,11 +1186,14 @@
     window.addEventListener('resize',()=>{window.clearTimeout(window.__carouselResize);window.__carouselResize=window.setTimeout(()=>carouselControllers.forEach(c=>c.render()),180)});
     const notesController=setupCarousel({trackId:'pageCarousel',windowId:'notesCarouselWindow',counterId:'carouselCounter',progressId:'carouselProgress',total:120,folder:'./notes',altPrefix:T('Pagina appunti','Page of the notes')});
     const exerciseController=setupCarousel({trackId:'exerciseCarousel',windowId:'exerciseCarouselWindow',counterId:'exerciseCarouselCounter',progressId:'exerciseCarouselProgress',total:51,folder:'./exercises',altPrefix:T('Pagina esercizi svolti','Page of the solved exercises')});
-    const lightbox=document.getElementById('lightbox'),lightboxImg=document.getElementById('lightboxImg'),lightboxClose=document.getElementById('lightboxClose'),lightboxPrev=document.getElementById('lightboxPrev'),lightboxNext=document.getElementById('lightboxNext');let lightboxIndex=0;function lightboxCards(){return[...document.querySelectorAll('.page-card img')]}function openLightboxFromImg(img){const imgs=lightboxCards();const index=imgs.indexOf(img);if(index<0)return;lightboxIndex=index;lightboxImg.src=img.src;lightboxImg.alt=img.alt;lightbox.classList.add('open');lightbox.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';carouselControllers.forEach(c=>c.pause(true));audio.open()}function closeLightbox(){if(/^#page-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);lightbox.classList.remove('open','near');lightbox.setAttribute('aria-hidden','true');document.body.style.overflow='';carouselControllers.forEach(c=>c.pause(false))}function moveLightbox(dir){const imgs=lightboxCards();lightboxIndex=(lightboxIndex+dir+imgs.length)%imgs.length;lightboxImg.src=imgs[lightboxIndex].src;lightboxImg.alt=imgs[lightboxIndex].alt;audio.click()}
+    const lightbox=document.getElementById('lightbox'),lightboxImg=document.getElementById('lightboxImg'),lightboxClose=document.getElementById('lightboxClose'),lightboxPrev=document.getElementById('lightboxPrev'),lightboxNext=document.getElementById('lightboxNext');let lightboxIndex=0,lightboxBack=null;const behind=document.querySelector('.app');function lightboxCards(){return[...document.querySelectorAll('.page-card img')]}function openLightboxFromImg(img){const imgs=lightboxCards();const index=imgs.indexOf(img);if(index<0)return;lightboxIndex=index;lightboxImg.src=img.src;lightboxImg.alt=img.alt;if(!behind.inert)lightboxBack=document.activeElement;behind.inert=true;cover(true);lightbox.classList.add('open');lightbox.setAttribute('aria-hidden','false');lightboxClose.focus({preventScroll:true});document.body.style.overflow='hidden';carouselControllers.forEach(c=>c.pause(true));audio.open()}function closeLightbox(){if(/^#page-/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);lightbox.classList.remove('open','near');lightbox.setAttribute('aria-hidden','true');behind.inert=false;cover(false);lightboxBack?.focus({preventScroll:true});lightboxBack=null;document.body.style.overflow='';carouselControllers.forEach(c=>c.pause(false))}function moveLightbox(dir){const imgs=lightboxCards();lightboxIndex=(lightboxIndex+dir+imgs.length)%imgs.length;lightboxImg.src=imgs[lightboxIndex].src;lightboxImg.alt=imgs[lightboxIndex].alt;audio.click()}
     document.querySelectorAll('.carousel-window').forEach(win=>win.addEventListener('click',ev=>{const card=ev.target.closest('.page-card');if(!card)return;const controller=card.dataset.carousel==='exerciseCarousel'?exerciseController:notesController;if(Math.abs(controller?.drag?.dx||0)>8)return;const img=card.querySelector('img');if(img)openLightboxFromImg(img)}));lightboxClose?.addEventListener('click',closeLightbox);lightboxPrev?.addEventListener('click',()=>moveLightbox(-1));lightboxNext?.addEventListener('click',()=>moveLightbox(1));lightbox?.addEventListener('click',ev=>{if(ev.target===lightbox)closeLightbox()});lightboxImg.addEventListener('click',ev=>{const r=lightboxImg.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;if(lightbox.classList.toggle('near'))lightbox.scrollTo(lightboxImg.offsetWidth*x-innerWidth/2,lightboxImg.offsetHeight*y-innerHeight/2)});window.addEventListener('keydown',ev=>{if(!lightbox?.classList.contains('open'))return;if(ev.key==='Escape')closeLightbox();if(ev.key==='ArrowLeft')moveLightbox(-1);if(ev.key==='ArrowRight')moveLightbox(1)});
     function openPage(n){const img=document.querySelectorAll('#pageCarousel .page-card img')[n-1];if(img)openLightboxFromImg(img)}
     function openPageFromHash(){const m=/^#page-(\d+)$/.exec(location.hash);if(m)openPage(+m[1])}window.addEventListener('hashchange',openPageFromHash);openPageFromHash();
-    function initParticles(){if(reduceMotion)return;const canvas=document.getElementById('fxCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');let w=0,h=0,dpr=1,particles=[];const count=Math.min(88,Math.floor(window.innerWidth/18));function color(){return getComputedStyle(root).getPropertyValue('--accent').trim()||'#ff2bbf'}function resize(){dpr=Math.min(2,window.devicePixelRatio||1);w=canvas.width=Math.floor(innerWidth*dpr);h=canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';particles=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.18*dpr,vy:(Math.random()-.5)*.18*dpr,r:(Math.random()*1.4+.4)*dpr,a:Math.random()*.45+.15}))}function draw(){ctx.clearRect(0,0,w,h);ctx.fillStyle=color();ctx.strokeStyle=color();for(const p of particles){p.x+=p.vx*tempo;p.y+=p.vy*tempo;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;ctx.globalAlpha=p.a;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const a=particles[i],b=particles[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy);if(dist<120*dpr){ctx.globalAlpha=(1-dist/(120*dpr))*.08;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}ctx.globalAlpha=1;requestAnimationFrame(draw)}resize();window.addEventListener('resize',resize);draw()}
+    function initParticles(){if(reduceMotion)return;const canvas=document.getElementById('fxCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');let w=0,h=0,dpr=1,particles=[];const count=Math.min(88,Math.floor(window.innerWidth/18));let ink,last=0,beat=0,owed=true;const wide=window.matchMedia('(min-width:641px)'),color=()=>{ink=getComputedStyle(root).getPropertyValue('--accent').trim()||'#ff2bbf';owed=true};function resize(){if(!wide.matches)return;owed=true;dpr=Math.min(2,window.devicePixelRatio||1);w=canvas.width=Math.floor(innerWidth*dpr);h=canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';particles=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.18*dpr,vy:(Math.random()-.5)*.18*dpr,r:(Math.random()*1.4+.4)*dpr,a:Math.random()*.45+.15}))}function draw(now){const go=tempo*Math.min(12,Math.max(1,(now-last)/beat));last=now;owed=false;ctx.clearRect(0,0,w,h);ctx.fillStyle=ink;ctx.strokeStyle=ink;for(const p of particles){p.x+=p.vx*go;p.y+=p.vy*go;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;ctx.globalAlpha=p.a;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const a=particles[i],b=particles[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy);if(dist<120*dpr){ctx.globalAlpha=(1-dist/(120*dpr))*.08;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}ctx.globalAlpha=1;setTimeout(next,20)}
+      // the pace is that of the screen, as before; no picture is made while the page is covered or the tape stands still
+      function next(){if(!wide.matches)wide.addEventListener('change',()=>{resize();next()},{once:true});else if(owed||tempo&&!covered)requestAnimationFrame(draw);else setTimeout(next,200)}
+      color();window.addEventListener('palette',color);resize();window.addEventListener('resize',resize);let n=0;requestAnimationFrame(function pace(t){if(n)beat=Math.min(beat||99,Math.max(4,t-last));last=t;if(++n<9)requestAnimationFrame(pace);else next()})}
     const wikimapCard=document.querySelector('.wikimap-card');if(wikimapCard&&!reduceMotion){wikimapCard.addEventListener('pointermove',ev=>{const r=wikimapCard.getBoundingClientRect();wikimapCard.style.setProperty('--wiki-x',`${((ev.clientX-r.left)/r.width)*100}%`);wikimapCard.style.setProperty('--wiki-y',`${((ev.clientY-r.top)/r.height)*100}%`)},{passive:true});wikimapCard.addEventListener('pointerleave',()=>{wikimapCard.style.setProperty('--wiki-x','18%');wikimapCard.style.setProperty('--wiki-y','50%')})}
     document.querySelectorAll('.hero-actions .btn[download]').forEach(btn=>btn.addEventListener('click',()=>setTerminal(`<span class="prompt">[ready]</span> download=pdf · palette=${currentTheme}`)));wikimapCard?.addEventListener('click',()=>setTerminal(`<span class="prompt">[ready]</span> wikimap=open · palette=${currentTheme}`));
     applyTheme(currentTheme,false);initParticles();

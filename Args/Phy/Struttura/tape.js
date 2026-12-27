@@ -26,7 +26,7 @@
     t.set = (mode, goal = 0, then = 'pause', word = SAY[mode] || '') => {
       Object.assign(t, { mode, goal, then, word, wait: 0, told: 0, speed: goal ? Math.max(FAST, Math.abs(goal - t.p) / .9) : FAST });
       if (!t.fast()) t.p = t.page();
-      t.paint(); t.changed?.(); wake();
+      t.paint(); t.changed?.(); wake(true);
     };
     t.go = (n, then = 'pause', word) => n === t.page() ? t.set(then) : t.set(n > t.p ? 'ff' : 'rew', n, then, word && word + (n > t.p ? ' >>' : ' <<'));
     t.step = dt => {
@@ -47,13 +47,18 @@
     };
     tapes.push(t); return t;
   }
-  let last = 0, running = false;
+  let last = 0, running = false, nap = 0, slack = .25;
   function frame(now) {
-    const dt = Math.min(.25, (now - last) / 1000); last = now; tapes.forEach(t => t.step(dt)); if (!notes.held()) screen(now);
+    const dt = Math.min(slack, (now - last) / 1000); last = now; slack = .25; tapes.forEach(t => t.step(dt)); if (!notes.held()) screen(now);
     running = tapes.some(t => t.mode !== 'auto' && t.mode !== 'pause') || notes.mode === 'pause' && seen && (!sharp || !clean || !reduceMotion);
-    if (running) requestAnimationFrame(frame);
+    if (!running) return;
+    // a page that stands still has nothing to draw until it turns, a paused one only a little noise thirteen times a second: until shortly before that the tape sleeps, then it goes on frame by frame
+    const held = notes.held(), calm = (notes.mode === 'auto' || !seen || held || sharp && now > flash && (clean || notes.mode === 'pause')) && !tapes.some(t => (t.fast() || t.mode === 'seek') && !t.held()),
+      rest = calm ? Math.min(notes.mode === 'pause' && !held ? 40 - (now - beat) : 200, ...tapes.map(t => PACE[t.mode] && !t.held() ? (PACE[t.mode] - t.wait) * 1000 - 100 : 200)) : 0;
+    if (rest < 5) return requestAnimationFrame(frame);
+    slack = 1.5; /* a late alarm is still time that has passed */ nap = setTimeout(() => { nap = 0; requestAnimationFrame(frame); }, rest);
   }
-  function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+  function wake(fresh) { if (nap) { clearTimeout(nap); nap = 0; if (fresh) last = performance.now(); requestAnimationFrame(frame); } else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   const notes = Tape(notesController.total), works = Tape(exerciseController.total);
   try { notes.mark = Math.min(notes.total, +localStorage.getItem('fdsdm-rec') || 0); } catch {}
 
