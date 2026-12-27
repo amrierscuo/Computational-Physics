@@ -263,14 +263,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .google-gallery-counts { display: flex; gap: 8px; }
 .google-gallery-counts span { min-width: 82px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 0.64rem; text-align: center; text-transform: uppercase; }
 .google-gallery-counts strong { display: block; margin-bottom: 2px; color: var(--google-photo); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; }
-.google-gallery-toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(135px, 0.35fr)); gap: 10px; }
+.google-gallery-toolbar { display: grid; grid-template-columns: minmax(90px, 1fr) repeat(2, minmax(max-content, 0.35fr)); gap: 10px; }
 .google-gallery-toolbar label { display: grid; gap: 4px; color: var(--muted); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
 .google-gallery-toolbar input, .google-gallery-toolbar select { width: 100%; min-height: 39px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; outline: none; background: #111c1a; color: var(--text); font-size: 0.78rem; font-weight: 400; }
 .google-gallery-toolbar input:focus, .google-gallery-toolbar select:focus { border-color: var(--google-photo); }
 .google-photo-sheet.has-viewer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
 .google-photo-grid { padding-right: 4px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 10px; }
 .google-photo-card { position: relative; padding: 12px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.035); }
-.google-photo-card:hover, .google-photo-card:focus-within { border-color: rgba(255, 211, 92, 0.6); }
+.google-photo-card:hover, .google-photo-card:focus-within, .google-photo-card.is-open { border-color: rgba(255, 211, 92, 0.6); }
+/* The list gets narrower when a photo opens, and another card slides under the pointer */
+.has-viewer .google-photo-card:hover:not(.is-open, :focus-within) { border-color: var(--line); }
 .google-photo-card img { width: calc(100% + 24px); height: 126px; margin: -12px -12px 4px; display: block; object-fit: cover; background: #17231f; }
 .google-photo-card h3 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 0.98rem; font-weight: 400; line-height: 1.2; }
 .google-photo-card h3 button { padding: 0; border: 0; outline: none; background: none; color: var(--text); cursor: pointer; text-align: left; }
@@ -278,6 +280,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .google-photo-card p { margin: 0; color: var(--muted); font-size: 0.68rem; line-height: 1.35; }
 .google-photo-card .google-photo-card__meta { color: var(--google-photo); font-weight: 800; }
 .google-photo-card__actions { position: relative; margin-top: auto; padding-top: 4px; display: flex; gap: 6px; }
+.google-photo-card__actions:empty { display: none; }
 .google-photo-card__actions a, .google-photo-card__actions button { min-height: 34px; padding: 6px 8px; flex: 1; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: var(--text); cursor: pointer; font-size: 0.68rem; text-align: center; text-decoration: none; }
 .google-photo-card__actions button { border-color: rgba(255, 211, 92, 0.5); color: var(--google-photo); }
 .google-gallery-viewer { grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; display: none; }
@@ -318,7 +321,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .google-gallery-heading { padding-right: 0; display: grid; gap: 8px; }
   .google-gallery-heading h2 { font-size: 1.15rem; }
   .google-gallery-counts { display: none; }
-  .google-gallery-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .google-gallery-toolbar { column-gap: 8px; grid-template-columns: minmax(min(178px, 100% - 139px), 1fr) minmax(0, 1fr); }
   .google-gallery-toolbar label:first-child { grid-column: 1 / -1; }
   .google-photo-grid { grid-template-columns: 1fr; }
   .leaflet-control-scale { margin-bottom: 8px !important; }
@@ -345,6 +348,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse) {
   .google-gallery-toolbar input, .google-gallery-toolbar select { font-size: 16px; }
   .sheet-close { width: 40px; height: 40px; top: 6px; right: 6px; }
+}
+
+/* 40 px for the finger, the same for the eye */
+@media (pointer: coarse) {
+  .map-brand, .map-header nav a, .google-photo-card__actions > *, .google-popup-action, .media-viewer__bar > * { position: relative; }
+  .map-brand::after, .map-header nav a::after, .google-photo-card__actions > ::after, .google-popup-action::after, .media-viewer__bar > ::after { content: ""; position: absolute; inset: -5px 0; }
+  .map-brand::after { inset: -11px; }
 }
 
 /* A telephone on its side: seven tools do not fit in one column */

@@ -1,6 +1,14 @@
 (() => {
   "use strict";
 
+  // Leaflet comes from another site. If it does not arrive there is no map, and the page says so
+  if (!window.L) {
+    document.querySelectorAll(".map-first, #mapStatus").forEach((line) => {
+      line.textContent = "The map could not load. Reload to try again.";
+    });
+    return;
+  }
+
   const DEFAULT_VIEW = { lat: 41.9028, lng: 12.4964, zoom: 17 };
   const DISPLAY_LEVELS = {
     14: { minZoom: 12, color: "#ffd166", pane: "s2L14Pane", weight: 2.8, edge: true },
@@ -41,6 +49,7 @@
   // Grid and points are ready for a third of a window beyond every side, to be there while the map is dragged
   const MARGIN = 0.35;
 
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const viewParams = new URLSearchParams(window.location.search);
   const controls = collectControls();
   const start = readView(
@@ -54,6 +63,9 @@
     preferCanvas: true,
     minZoom: 3,
     maxZoom: 20,
+    zoomAnimation: !still,
+    fadeAnimation: !still,
+    markerZoomAnimation: !still,
     worldCopyJump: true
   }).setView([start.lat, start.lng], start.zoom);
 
@@ -95,7 +107,7 @@
       datasets: Object.fromEntries(Object.keys(DATASETS).map((name) => [name, { status: "idle", records: [], allRecords: [] }])),
       markers: new Map()
     },
-    gallery: { limit: GALLERY_PAGE, search: "", mediaType: "all", location: "all", previews: null, opener: null }
+    gallery: { limit: GALLERY_PAGE, search: "", mediaType: "all", location: "all", previews: null, open: null, opener: null }
   };
 
   basemaps[state.basemap].addTo(map);
@@ -594,7 +606,7 @@
   function showWholePopup() {
     state.popupWhole = true;
     const distances = popupShift();
-    if (distances.some(Boolean)) map.panBy(distances);
+    if (distances.some(Boolean)) map.panBy(distances, still ? { animate: false } : {});
   }
 
   function popupShift() {
@@ -661,7 +673,7 @@
       element("p", "poi-popup__meta", mediaSummary(records)),
       mediaViewer(records),
       element("p", "poi-popup__address", placeAddress(first)),
-      outsideLink("google-popup-action", "Open place in Google Maps", googlePlaceUrl(first)),
+      ...(hasName(first) ? [outsideLink("google-popup-action", "Open place in Google Maps", googlePlaceUrl(first))] : []),
       browse
     ];
   }
@@ -696,7 +708,7 @@
     const bar = element("div", "media-viewer__bar");
     const caption = element("span");
     const link = outsideLink("", "Open panorama", "#");
-    const note = element("p", "poi-popup__meta", "Google may not show here a photo without a position. It stays on its page in Google Maps.");
+    const note = element("p", "poi-popup__meta");
     let index = 0;
     const show = (step) => {
       index = (index + step + records.length) % records.length;
@@ -711,7 +723,9 @@
       ].filter(Boolean).join(" - ");
       link.hidden = !record.shareLink;
       link.href = record.shareLink || "#";
-      note.hidden = isVideo(record) || Boolean(record.position);
+      // The page cannot see inside the frame, and nothing in the data tells which photos Google leaves black
+      note.hidden = isVideo(record) || panorama;
+      note.textContent = `If it stays black, Google does not show this photo here.${hasName(record) ? " It stays on its page in Google Maps." : ""}`;
     };
     const turn = (text, label, step) => {
       const button = element("button", "", text);
@@ -744,6 +758,11 @@
   // The label of a place begins with its name, which is already in the title
   function placeAddress({ title, placeLabel }) {
     return placeLabel?.startsWith(title) ? placeLabel.slice(title.length).trim() : placeLabel || "";
+  }
+
+  // Where the export found no name Google has nothing to show: its page for that place opens empty
+  function hasName({ title }) {
+    return title !== "Unknown place";
   }
 
   function googlePlaceUrl({ placeUrl, placeLabel, placeId }) {
@@ -831,7 +850,7 @@
 
   function galleryCard(records) {
     const [first] = records;
-    const card = element("article", "google-photo-card");
+    const card = element("article", `google-photo-card${first === state.gallery.open ? " is-open" : ""}`);
     if (state.gallery.previews && first.thumbnailUrl) {
       const image = element("img");
       image.alt = "";
@@ -853,7 +872,7 @@
   function placeActions(records) {
     const [first] = records;
     const actions = element("div", "google-photo-card__actions");
-    actions.append(outsideLink("", "Google Maps", googlePlaceUrl(first)));
+    if (hasName(first)) actions.append(outsideLink("", "Google Maps", googlePlaceUrl(first)));
     if (first.position) {
       const show = element("button", "", "Show on map");
       show.type = "button";
@@ -876,6 +895,9 @@
   function showInGallery(records, opener = null) {
     const { googlePhotoSheet: sheet, googleGalleryViewer: viewer } = controls;
     sheet.classList.toggle("has-viewer", Boolean(records));
+    sheet.querySelector(".is-open")?.classList.remove("is-open");
+    opener?.closest(".google-photo-card").classList.add("is-open");
+    state.gallery.open = records && records[0];
     if (!records) {
       viewer.replaceChildren();
       state.gallery.opener?.focus();
@@ -951,7 +973,7 @@
     if (to.y - from.y <= above) ways.push([0, to.y - above]);
     if (to.x - from.x <= controls.toolRail.getBoundingClientRect().left - view.left - beside) ways.push([from.x - beside, 0]);
     ways.sort((one, other) => Math.abs(one[0] + one[1]) - Math.abs(other[0] + other[1]));
-    if (ways.length) map.panBy(ways[0], { animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+    if (ways.length) map.panBy(ways[0], { animate: !still });
   }
 
   function describeSelection() {
