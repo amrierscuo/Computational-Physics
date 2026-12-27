@@ -11,7 +11,7 @@ Lessons, exercises and notes from a physics degree, with simulations that run in
 | [Special relativity](https://amrierscuo.github.io/Computational-Physics/Args/Phy/Relativity/index.html) | 3 exercise sheets with full solutions |
 | [Quantum mechanics](https://amrierscuo.github.io/Computational-Physics/Args/Phy/MQ/index.html) | 90 lessons, exercise sets, 25 solved exams, questions for the oral exam |
 | [Structure of matter](https://amrierscuo.github.io/Computational-Physics/Args/Phy/Struttura/index.html) | Notes from 36 lessons and two formula sheets, in Italian |
-| [Computational physics](https://amrierscuo.github.io/Computational-Physics/Args/Phy/FC/index.html) | Planets, three bodies and heat in Python |
+| [Computational physics](https://amrierscuo.github.io/Computational-Physics/Args/Phy/FC/index.html) | Two bodies and three bodies in Python, with films |
 | [Lorenz-96](https://amrierscuo.github.io/Computational-Physics/Args/Phy/Lorenz96/index.html) | Neural networks that imitate a chaotic system |
 | [Fractal Atlas](https://amrierscuo.github.io/Computational-Physics/Args/Math/Fractals/index.html) | Mandelbrot set, sphere cells and the S2 map |
 | [Prime Root Lab](https://amrierscuo.github.io/Computational-Physics/Args/Math/Prime-Root-Lab/index.html) | Square roots of prime numbers, one digit at a time |

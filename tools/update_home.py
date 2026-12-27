@@ -67,9 +67,8 @@ MATTER = [
     (117, "Doped semiconductors: donors, acceptors, optical absorption", "Semiconduttori drogati: donatori, accettori, assorbimento ottico"),
 ]
 OTHER = [
-    ("fc", "Two bodies: orbits, Euler, Euler-Cromer and Verlet methods", "Due corpi: orbite, metodi di Eulero, Eulero-Cromer e Verlet", "Args/Phy/FC/index.html"),
-    ("fc", "Three bodies: an animated gravitational system", "Tre corpi: un sistema gravitazionale animato", "Args/Phy/FC/index.html"),
-    ("fc", "Heat equation with finite differences", "Equazione del calore con differenze finite", "Args/Phy/FC/index.html"),
+    ("fc", "Two bodies: Venus by the Euler, Euler-Cromer and Verlet methods, time step, Kepler's third law", "Due corpi: Venere con i metodi di Eulero, Eulero-Cromer e Verlet, passo temporale, terza legge di Keplero", "Args/Phy/FC/index.html"),
+    ("fc", "Three bodies: Lagrange's triangle, Euler's line, gravitational sling, figure of eight", "Tre corpi: triangolo di Lagrange, linea di Eulero, fionda gravitazionale, orbita a otto", "Args/Phy/FC/index.html#three"),
     ("l96", "Lorenz-96 and neural networks: chaos and machine learning", "Lorenz-96 e reti neurali: caos e apprendimento automatico", "Args/Phy/Lorenz96/index.html"),
     ("l96", "3D showroom", "Vetrina 3D", "Args/Phy/Lorenz96/showroom/index.html"),
     ("rel", "Lorentz transformations, Michelson-Morley, relativistic dynamics", "Trasformazioni di Lorentz, Michelson-Morley, dinamica relativistica", "Args/Phy/Relativity/index.html"),

@@ -1,112 +1,133 @@
-/* Draws the three exercises: Venus on the paper of the printer, three bodies on the dark glass, the bar in the lamps. The numbers come from calc.js. */
+/* The film on the left follows the program on the right: every block of the program calls its own film. */
 (function () {
   'use strict';
-  var it = window.CP_LANGUAGE === 'it', C = window.Calc, $ = function (i) { return document.getElementById(i); }, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  function t(en, ita) { return it ? ita : en; }
-  function num(v, d) { return v.toLocaleString(it ? 'it-IT' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }); }
-  function fit(c) { var r = c.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * k), h = Math.round(c.clientHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } var g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return { g: g, w: c.clientWidth, h: c.clientHeight, k: k }; }
-  function pick(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); fn(b.dataset.v); }); }
-  var seen = {}, eye = new IntersectionObserver(function (l) { l.forEach(function (x) { seen[x.target.id] = x.isIntersecting; }); wake(); }, { rootMargin: '-12% 0px' });
-  ['paper', 'sky', 'curve'].forEach(function (i) { eye.observe($(i)); });
-  var parts = [], on = false, last = 0;
-  function wake() { if (!on && !document.hidden) { on = true; last = 0; requestAnimationFrame(tick); } }
-  function tick(now) { var s = last ? Math.min(0.05, (now - last) / 1000) : 0.016, go = false; last = now; parts.forEach(function (p) { if (seen[p.id] && p.run(s)) go = true; }); if (go && !document.hidden) requestAnimationFrame(tick); else on = false; }
+  var $ = function (i) { return document.getElementById(i); }, all = function (q, e) { return [].slice.call((e || document).querySelectorAll(q)); };
+  var it = window.CP_LANGUAGE === 'it', two = window.TwoBodies, calm = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width:900px) and (orientation:portrait),(max-width:600px)'), stage = $('stage'), NB = '\u00a0';
+  function say(en, i) { return it ? i : en; }
+  function num(x, d) { var p = x.toFixed(d).split('.'); if (p[0].length > 4) p[0] = p[0].replace(/\B(?=(\d{3})+$)/g, NB); return p.join(it ? ',' : '.'); }
+  function share(e) { var x = e * 100; return (x < .0001 ? say('less than ', 'meno di ') + num(.0001, 4) : num(x, x >= 9.95 ? 0 : x >= .095 ? 1 : x >= .0095 ? 2 : x >= .00095 ? 3 : 4)) + NB + '%'; }
+
+  /* ---- the films and their words ---- */
+  var stars = { 1: 'r1', 2: 'r2', 3: 'r3' }, WORDS = {
+    venus: { label: say('Venus goes around the Sun, computed with three methods. The Euler orbit drifts outwards.', 'Venere gira attorno al Sole, calcolata con tre metodi. L’orbita di Eulero scivola verso l’esterno.') },
+    steps: { n100: say('100 steps', '100 passi'), n50: '50', n37: '37', n24: '24', n12: '12', n8: '8', n6: '6', label: say('One turn of Venus with Verlet, seven times, each time with a larger step. The end no longer meets the start.', 'Un giro di Venere con Verlet, sette volte, ogni volta con un passo più grande. La fine non incontra più l’inizio.') },
+    kepler: { label: say('Venus, the Earth and Mars go around the Sun: the farther, the slower.', 'Venere, la Terra e Marte girano attorno al Sole: più lontano, più piano.'), venus: say('Venus', 'Venere'), earth: say('Earth', 'Terra'), mars: say('Mars', 'Marte'), venus1: say('Venus, one turn', 'Venere, un giro'), earth1: say('Earth', 'Terra'), mars1: say('Mars', 'Marte') },
+    lagrange: { label: say('Three stars turn at the corners of a triangle with equal sides, until it breaks.', 'Tre stelle girano ai vertici di un triangolo con i lati uguali, finché si rompe.'), 'break': say('the triangle breaks', 'il triangolo si rompe') },
+    euler: { label: say('Three stars in a row. The middle one stays still, the other two turn around it.', 'Tre stelle in fila. Quella centrale resta ferma, le altre due le girano attorno.') },
+    'euler-off': { label: say('The same row with the middle star moved a little: after one turn the row breaks.', 'La stessa fila con la stella centrale spostata di poco: dopo un giro la fila si rompe.'), 'break': say('the line breaks', 'la fila si rompe') },
+    alpha: { label: say('Three stars pull one another until one is thrown out and two stay close.', 'Tre stelle si attraggono finché una viene lanciata via e due restano strette.'), closest: say('the closest pass', 'il passaggio più stretto'), thrown: say('one is thrown out', 'una viene lanciata via') },
+    mirror: { label: say('Three stars change partner several times, then one is thrown out.', 'Tre stelle si scambiano più volte, poi una viene lanciata via.'), closest: say('the closest pass', 'il passaggio più stretto'), thrown: say('one is thrown out', 'una viene lanciata via') },
+    slower: { label: say('Two stars stay close, the third makes a wide loop and comes back.', 'Due stelle restano strette, la terza fa un giro largo e torna.'), farthest: say('farthest', 'lontanissima'), back: say('back', 'di ritorno') },
+    isosceles: { label: say('Three stars with no regular motion and close passes.', 'Tre stelle senza un moto regolare, con passaggi ravvicinati.'), closest: say('the closest pass', 'il passaggio più stretto') },
+    rest: { label: say('Three stars start at rest and fall to the centre.', 'Tre stelle partono da ferme e cadono al centro.'), meet: say('they meet', 'si scontrano') },
+    inwards: { label: say('Three stars pushed inwards fall to the centre sooner.', 'Tre stelle spinte verso il centro cadono prima.'), meet: say('they meet', 'si scontrano') },
+    twins: { label: say('The same start twice, solid and hollow. For a while they move together, then each goes its own way.', 'La stessa partenza due volte, piena e vuota. Per un po’ si muovono insieme, poi ognuna va per conto suo.'), apart: say('5 billion km apart', 'distanti 5 miliardi di km'), cap: say('Hollow: star 1 moved by 5326 km', 'Vuote: stella 1 spostata di 5326 km') },
+    sling: { cap: say('Alpha Centauri, slowed down', 'Alpha Centauri, rallentato'), label: say('Slowed down: three stars pass close and one is thrown out.', 'Rallentato: tre stelle passano vicine e una viene lanciata via.'), closest: say('all three close', 'tutte e tre vicine'), thrown: say('one is thrown out', 'una viene lanciata via') },
+    eight: { cap: say('Figure of eight', 'Figura a otto'), label: say('Three stars follow one another along a figure of eight.', 'Tre stelle si inseguono lungo un otto.') }
+  };
+  ['lagrange', 'euler', 'euler-off', 'alpha', 'mirror', 'slower', 'isosceles', 'rest', 'inwards', 'twins', 'sling', 'eight'].forEach(function (k) { Object.assign(WORDS[k], stars); });
+  var three = '<span class="e">' + say('Euler', 'Eulero') + '</span><span class="c">' + say('Euler-Cromer', 'Eulero-Cromer') + '</span><span class="v">Verlet</span>';
+  var film = Film($('film'), { folder: 'film/', lang: it ? 'it' : 'en', turn: true, square: true }), shown = '', stopped = false, asked = false;
+  film.on('state', function (wants) { if (!asked) stopped = !wants; });
+  function show(name, start) { /* a film the reader stopped stays stopped when the page moves on; choosing a start plays it */
+    if (name === shown) { if (start && !calm.matches) film.play(); return; } var hold = stopped && !start; shown = name; asked = true; film.show(name, WORDS[name]); if (hold || calm.matches) film.pause(); asked = false; stopped = hold; caption(); broken.hidden = true;
+  }
+  function caption() {
+    var c = $('cap'); if (shown === 'venus' || shown === '') c.innerHTML = three; else if (shown === 'steps') c.innerHTML = '<span class="v">Verlet</span>'; else { var b = $('starts').querySelector('[data-v="' + shown + '"] strong'); c.textContent = b ? b.textContent : WORDS[shown].cap || ''; }
+  }
+  /* a film that does not come: its picture stays, and a line says so */
+  var broken = document.createElement('p'); broken.className = 'lost'; broken.hidden = true; broken.textContent = say('The film did not load.', 'Il film non si è caricato.'); $('film').appendChild(broken);
+  film.on('state', function () { if (film.failed) { if (shown === 'venus') live(true); else broken.hidden = false; } });
+
+  /* ---- which block is being read ---- */
+  var blocks = all('[data-film]'), active = null, held = null, wait, due;
+  function take(b, start) { clearTimeout(wait); active = b; if (b.dataset.film !== 'venus') live(false); show(b.dataset.film, start); if (b.dataset.film === 'venus' && +dt.value !== HOME) live(true); }
+  function read() {
+    due = 0; var line = phone.matches ? stage.getBoundingClientRect().bottom + innerHeight * .22 : innerHeight * .5, b = blocks[0]; blocks.forEach(function (x) { if (x.getBoundingClientRect().top <= line) b = x; });
+    if (held && Math.abs(scrollY - held.y) < innerHeight * .25) return; held = null; clearTimeout(wait); if (b !== active) wait = setTimeout(function () { take(b); }, active ? 130 : 0);
+  }
+  function soon() { if (!due) due = requestAnimationFrame(read); }
+  addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
+  blocks.forEach(function (b) { ['pointerup', 'focusin'].forEach(function (k) { b.addEventListener(k, function () { held = { y: scrollY }; if (b !== active) take(b); }); }); });
+
+  /* ---- 1a: dt, the orbit computed at once, and its numbers ---- */
+  var hours = [1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 36, 48, 60, 72, 96, 120, 144], HOME = 9, dt = $('dt'), exact = two.ellipse(), DAYS = 1124, run, box = $('live'), cv = $('orbit'), on = false;
+  function name(h) { if (h < 24) return h === 1 ? say('One hour', 'Un’ora') : h + say(' hours', ' ore'); var d = h / 24; return d === 1 ? say('One day', 'Un giorno') : num(d, d % 1 ? 1 : 0) + say(' days', ' giorni'); }
+  function venus() {
+    var h = hours[+dt.value], s = h * 3600, n = two.steps(s), x = exact.aphelion / 1e9, far = {}; run = two.venus(s, Math.ceil(DAYS * 86400 / s)); run.year = n;
+    $('dt-n').textContent = s; $('dt-c').textContent = '  # ' + name(h) + say(' in seconds', ' in secondi'); dt.setAttribute('aria-valuetext', name(h));
+    ['euler', 'cromer', 'verlet'].forEach(function (k, i) { far[k] = two.farthest(run[k], n) / 1e9; $(['f-e', 'f-c', 'f-v'][i]).textContent = num(far[k], 1) + say(' million km', ' milioni di km'); });
+    var v = far.verlet - x, little = v < .1;
+    $('so').innerHTML = it ? 'Dopo ' + n + ' passi, un anno di Venere, Eulero è <b>' + num(far.euler - x, 1) + NB + 'milioni' + NB + 'di' + NB + 'km</b> troppo lontano dal Sole, Verlet ' + (little ? 'meno di 0,1' : num(v, 1)) + '.' : 'After ' + n + ' steps, one Venus year, Euler is <b>' + num(far.euler - x, 1) + NB + 'million' + NB + 'km</b> too far from the Sun, Verlet ' + (little ? 'less than 0.1' : num(v, 1)) + '.';
+    var e = {}; ['euler', 'cromer', 'verlet'].forEach(function (k) { var t = 0; e[k] = two.energy(run, k); e[k].top = e[k].map(function (q) { return t = Math.max(t, q); }); }); run.energy = e; var last = function (k) { return share(e[k].top[run.n]); };
+    $('en').innerHTML = it ? 'Dopo tre anni l’energia di Eulero è sbagliata del <b class="e">' + last('euler') + '</b>. Quella di Eulero-Cromer non sbaglia mai di più del <b class="c">' + last('cromer') + '</b>, quella di Verlet dello <b class="v">' + last('verlet') + '</b>.' : 'After three years Euler’s energy is wrong by <b class="e">' + last('euler') + '</b>. Euler-Cromer’s is never off by more than <b class="c">' + last('cromer') + '</b>, Verlet’s by <b class="v">' + last('verlet') + '</b>.';
+    chart();
+  }
+  var INK = { euler: '#4b9eff', cromer: '#ff962e', verlet: '#46dd62' }, wide = 0, clock = 0, was = 0, raf = 0, HOLD = 1.7, PACE = 60; /* days in a second, as in the film */
+  var A = -48 * Math.PI / 180, E = 46 * Math.PI / 180, R = [-Math.sin(A), Math.cos(A)], U = [-Math.sin(E) * Math.cos(A), -Math.sin(E) * Math.sin(A)], N = [Math.cos(E) * Math.cos(A), Math.cos(E) * Math.sin(A)];
+  function live(yes) { if (yes === on) return; on = yes; box.hidden = !yes; $('film').classList.toggle('away', yes); $('cap').hidden = false; if (yes) { asked = true; film.pause(); asked = false; caption(); wide = 0; clock = 0; draw(); wake(); } else if (!stopped && !calm.matches) film.play(); }
+  function wake() { if (!raf && on && !document.hidden) { was = 0; raf = requestAnimationFrame(tick); } }
+  function tick(t) { raf = 0; if (!on || document.hidden) return; var d = was ? Math.min(.1, (t - was) / 1000) : 0; was = t; clock += d; draw(); if (!calm.matches || Math.abs(draw.goal / wide - 1) > .002) wake2(); }
+  function wake2() { if (!raf) raf = requestAnimationFrame(tick); }
+  function draw() {
+    var w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio || 1, 2), g = cv.getContext('2d'); if (!w || !run) return; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    g.setTransform(r, 0, 0, r, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, w, h);
+    var keys = ['euler', 'cromer', 'verlet'], n = run.year, X = w / 2, Y = h * .5, top = Math.max(two.farthest(run.euler, n), exact.aphelion) / 1e9, k = Math.min(w * .43 / top, h * .42 / (top * .8)); draw.goal = k; wide = wide && !calm.matches ? wide + (k - wide) * .16 : k; k = wide; var D = 620;
+    function P(q) { var x = q[0] / 1e9, y = q[1] / 1e9, z = D / (D - (N[0] * x + N[1] * y)); return [X + k * z * (R[0] * x + R[1] * y), Y - k * z * (U[0] * x + U[1] * y)]; }
+    function trace(p, a, b, first) { g.beginPath(); for (var i = a; i <= b; i++) { var q = P(p[i]); g[i === a && !first ? 'moveTo' : 'lineTo'](q[0], q[1]); } }
+    /* the true orbit, a thin pale line as in the film */
+    g.lineCap = 'round'; g.lineWidth = 1.3; g.strokeStyle = 'rgba(201,210,220,.5)'; g.beginPath(); for (var i = 0; i <= 180; i++) { var f = i / 90 * Math.PI, q = P([exact.a * (Math.cos(f) - exact.e), exact.b * Math.sin(f)]); g[i ? 'lineTo' : 'moveTo'](q[0], q[1]); } g.stroke(); g.lineJoin = 'round';
+    /* once drawn whole, then again step by step at the pace of the film */
+    var year = n * run.dt / 86400, go = year / PACE, c = clock < HOLD || calm.matches ? 1 : Math.min(1, ((clock - HOLD) % (go + HOLD)) / go), at = c * n, m = Math.min(n - 1, Math.floor(at)), u = at - m, gap = 2 * Math.PI * 108 * k / n;
+    g.globalCompositeOperation = 'lighter'; keys.forEach(function (key) { var p = run[key], a = P(p[m]), z = P(p[m + 1]), e = [a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u]; g.strokeStyle = INK[key];
+      if (c < 1) { g.globalAlpha = .3; g.lineWidth = 1.4; trace(p, m, n); g.stroke(); } trace(p, 0, m); g.lineTo(e[0], e[1]); g.globalAlpha = .13; g.lineWidth = 9; g.stroke(); g.globalAlpha = .92; g.lineWidth = 2.2; g.stroke();
+      if (gap > 5) { g.fillStyle = INK[key]; g.globalAlpha = 1; for (i = 0; i <= m; i++) { q = P(p[i]); g.beginPath(); g.arc(q[0], q[1], Math.min(4, gap * .3), 0, 7); g.fill(); } }
+      ball(g, e[0], e[1], Math.max(6, h * .0115), INK[key], 4); });
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; sun(g, X, Y, Math.max(13, Math.min(w, h) * .038));
+  }
+  function sun(g, x, y, r) { var s = g.createRadialGradient(x, y, r * .8, x, y, r * 4); s.addColorStop(0, 'rgba(255,178,62,.42)'); s.addColorStop(.3, 'rgba(255,170,60,.13)'); s.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = s; g.beginPath(); g.arc(x, y, r * 4, 0, 7); g.fill(); s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, '#fff6dc'); s.addColorStop(.55, '#ffe9a8'); s.addColorStop(.86, '#ffcf6a'); s.addColorStop(1, '#f3ac40'); g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  function ball(g, x, y, r, colour, glow) { g.globalAlpha = 1; var s = g.createRadialGradient(x, y, r * .5, x, y, r * glow); s.addColorStop(0, colour + '80'); s.addColorStop(.35, colour + '2a'); s.addColorStop(1, colour + '00'); g.fillStyle = s; g.beginPath(); g.arc(x, y, r * glow, 0, 7); g.fill(); s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, '#ffffff'); s.addColorStop(.45, '#ffffff'); s.addColorStop(1, colour); g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  $('livenow').textContent = say('One Venus year', 'Un anno di Venere');
+  dt.addEventListener('input', function () { venus(); if (shown !== 'venus') take(blocks[0]); live(true); clock = 0; draw(); wake(); });
+  dt.addEventListener('change', function () { if (+dt.value === HOME && !film.failed) live(false); });
+  $('back').addEventListener('click', function () { dt.value = HOME; venus(); if (film.failed) shown = ''; live(false); show('venus', true); if (!calm.matches) film.play(); });
   document.addEventListener('visibilitychange', wake);
-  var worker = null, wait = {}, held = {}, id = 0; function here(q) { setTimeout(function () { var f = wait[q.id]; delete wait[q.id]; if (f) f(q.what === 'heat' ? C.heat(q.alpha, q.lambda, q.part, q.frames) : C.solve(q.name)); }, 30); } try { worker = new Worker('room/calc.js'); worker.onmessage = function (m) { var f = wait[m.data.id]; delete wait[m.data.id]; delete held[m.data.id]; if (f) f(m.data); }; worker.onerror = function () { worker = null; Object.keys(held).forEach(function (k) { here(held[k]); }); held = {}; }; } catch (e) { worker = null; }
-  function ask(q, fn) { q.id = ++id; wait[id] = fn; if (worker) { held[id] = q; worker.postMessage(q); } else here(q); return q.id; }
 
-  /* ---------- Venus ---------- */
-  /* the edges of the hanging paper, measured on the photograph (fractions of the picture): v, left x y, right x y */
-  var edge = [[0, 410, 965, 1497, 935], [.34, 380, 1345, 1455, 1405], [.505, 325, 1515, 1427, 1600], [.67, 262, 1700, 1385, 1804], [.835, 197, 1890, 1338, 2010], [1, 138, 2040, 1281, 2203], [1.14, 134, 2190, 1277, 2300], [1.28, 150, 2357, 1277, 2380]].map(function (r) { var X = function (x) { return (406.1 + x / 4.053 - 320) / 920; }, Y = function (y) { return (288.7 + y / 4.053 - 345) / 620; }; return [r[0], X(r[1]), Y(r[2]), X(r[3]), Y(r[4])]; });
-  function onPaper(u, v, w, h) { var i = 1; while (i < edge.length - 1 && v > edge[i][0]) i++; var a = edge[i - 1], b = edge[i], k = (v - a[0]) / (b[0] - a[0]), m = function (j) { return a[j] + (b[j] - a[j]) * k; }; return [(m(1) + (m(3) - m(1)) * u) * w, (m(2) + (m(4) - m(2)) * u) * h]; }
-  var steps = [3600, 10800, 21600, 43200, 86400, 172800, 259200, 432000, 604800, 2592000], ink = { euler: '#a8201a', cromer: '#1d4a94', verlet: '#141414' }, V = { id: 'paper', at: 0, dt: 86400, years: 1, data: null };
-  function stepName(s) { return s < 86400 ? (s === 3600 ? t('1 hour', '1 ora') : s / 3600 + t(' hours', ' ore')) : (s === 86400 ? t('1 day', '1 giorno') : s / 86400 + t(' days', ' giorni')); }
-  var U = 1.7e11, CU = .52, CV = .59, HALF = .45;
-  function place(p, f) { return onPaper(CU + p[0] / U * HALF, CV - p[1] / U * HALF, f.w, f.h); }
-  function write(f, s, u, v, size, align, color) { var a = onPaper(u, v, f.w, f.h), b = onPaper(u + .1, v, f.w, f.h), c = onPaper(u, v + .05, f.w, f.h), g = f.g, wide = Math.hypot(onPaper(1, .5, f.w, f.h)[0] - onPaper(0, .5, f.w, f.h)[0], 0), q = size * wide / 432, bx = (b[0] - a[0]) / (.1 * wide), by = (b[1] - a[1]) / (.1 * wide), cx = (c[0] - a[0]) / (.05 * wide * 1.06), cy = (c[1] - a[1]) / (.05 * wide * 1.06); g.save(); g.transform(bx, by, cx, cy, a[0], a[1]); g.font = q + 'px Tabulato, "Courier New", monospace'; g.textAlign = align || 'left'; g.fillStyle = color || '#26241f'; g.fillText(s, 0, 0); g.restore(); }
-  function outline(f) { var g = f.g, i, p, E = [.1, .34, .505, .67, .835, 1, 1.065]; g.beginPath(); for (i = 0; i < E.length; i++) { p = onPaper(.03, E[i], f.w, f.h); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } for (i = E.length - 1; i >= 0; i--) { p = onPaper(.965, E[i], f.w, f.h); g.lineTo(p[0], p[1]); } g.closePath(); }
-  function dash(k, z) { return k === 'euler' ? [6 * z, 4 * z] : k === 'cromer' ? [8 * z, 3 * z, 1.5 * z, 3 * z] : []; }
-  function sheet() {
-    var f = fit($('paper')), g = f.g, z = f.w / 1440; V.f = f; g.clearRect(0, 0, f.w, f.h);
-    write(f, t('VENUS  STEP ', 'VENERE  PASSO ') + V.dt + ' S', .1, .08, 16); var a = onPaper(CU, CV, f.w, f.h); g.fillStyle = '#141414'; g.beginPath(); g.arc(a[0], a[1], 4.5 * z, 0, 7); g.fill();
-    [['euler', t('EULER', 'EULERO'), .08], ['cromer', t('EULER-CROMER', 'EULERO-CROMER'), .32], ['verlet', 'VERLET', .75]].forEach(function (k) { var p = onPaper(k[2], 1.09, f.w, f.h), q = onPaper(k[2] + .14, 1.09, f.w, f.h); g.strokeStyle = ink[k[0]]; g.lineWidth = 1.8 * z; g.setLineDash(dash(k[0], z)); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]); write(f, k[1], k[2], 1.15, 15, 'left', ink[k[0]]); });
-    V.drawn = 0;
+  /* ---- 1a: the error in the energy, in step with the film ---- */
+  var paper = $('chart'), marks = null, NS = 'http://www.w3.org/2000/svg';
+  function chart() {
+    var W = paper.clientWidth, H = paper.clientHeight, em = parseFloat(getComputedStyle(paper).fontSize); if (!W) return; var x0 = em * 4.95, x1 = W - em * 5, y0 = em * .8, y1 = H - em * 1.7, lo = -7, n = run.n;
+    var Y = function (e) { return y1 - (Math.max(lo, Math.log10(e || 1e-99)) - lo) / -lo * (y1 - y0); }, s = '', at = function (days) { return x0 + days / DAYS * (x1 - x0); };
+    [1, 1e-2, 1e-4, 1e-6].forEach(function (g) { s += '<path class="grid" d="M' + x0 + ' ' + Y(g).toFixed(1) + 'H' + x1.toFixed(1) + '"/><text x="' + (x0 - em * .55).toFixed(1) + '" y="' + (Y(g) + em * .34).toFixed(1) + '" text-anchor="end">' + num(g * 100, g < 1e-5 ? 4 : g < 1e-3 ? 2 : 0) + NB + '%</text>'; });
+    [1, 2, 3].forEach(function (a) { s += '<path class="grid" d="M' + at(a * 365).toFixed(1) + ' ' + y1.toFixed(1) + 'v6"/><text x="' + at(a * 365).toFixed(1) + '" y="' + (H - em * .3).toFixed(1) + '" text-anchor="middle">' + a + (a === 3 ? say(' years', ' anni') : '') + '</text>'; });
+    s += '<path class="grid" d="M' + x0 + ' ' + y1.toFixed(1) + 'H' + x1.toFixed(1) + '"/>'; marks = [];
+    ['euler', 'cromer', 'verlet'].forEach(function (k, j) {
+      var e = run.energy[k], b = '', hop = Math.max(1, Math.floor(n / 600)), end = Y(e.top[n]); for (var i = 1; i <= n; i += hop) b += (b ? 'L' : 'M') + (x0 + i / n * (x1 - x0)).toFixed(1) + ' ' + Y(e.top[i]).toFixed(1);
+      s += '<g class="' + 'ecv'[j] + '"><path d="' + b + '" stroke-width="1" opacity=".5"/><path clip-path="url(#till)" d="' + b + '" stroke-width="3"/><circle r="5"/><text class="n" x="' + (x0 + em * 3).toFixed(1) + '" y="' + (Math.max(end, y0) + em * (end < em * 2.4 ? 1.9 : -.6)).toFixed(1) + '">' + [say('Euler', 'Eulero'), say('Euler-Cromer', 'Eulero-Cromer'), 'Verlet'][j] + '</text><text class="n val" x="' + W + '" text-anchor="end"></text></g>'; marks.push({ top: e.top, Y: Y });
+    });
+    paper.innerHTML = '<svg xmlns="' + NS + '" aria-hidden="true"><defs><clipPath id="till"><rect x="0" y="0" height="' + H + '" width="0"/></clipPath></defs>' + s + '</svg>'; marks.x0 = x0; marks.x1 = x1; marks.em = em; marks.rect = paper.querySelector('rect'); marks.dots = all('circle', paper); marks.vals = all('.val', paper); marks.said = [];
+    now(on || calm.matches || shown !== 'venus' ? 1e9 : film.time);
   }
-  function draw(to) { /* from what is already on the paper up to the share "to" of the run */
-    var f = V.f, g = f.g, z = f.w / 1440, n = V.data.euler.length; to = Math.min(n - 1, Math.floor(to * (n - 1))); if (to <= V.drawn) return; g.save(); outline(f); g.clip(); g.lineJoin = 'round';
-    ['euler', 'cromer', 'verlet'].forEach(function (k) { var d = V.data[k], i = V.drawn, m = Math.min(to, d.length - 1), p; if (i >= m) return; g.strokeStyle = ink[k]; g.lineWidth = (V.years > 1 ? 1.1 : 1.8) * z; g.setLineDash(dash(k, z)); g.lineDashOffset = V.off[k]; g.beginPath(); p = place(d[i], f); g.moveTo(p[0], p[1]); for (i++; i <= m; i++) { var q = place(d[i], f); g.lineTo(q[0], q[1]); V.off[k] += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; } g.stroke(); });
-    g.restore(); V.drawn = to;
-  }
-  function newVenus() { V.data = C.venus(V.dt, V.years); V.at = still ? 1 : 0; V.off = { euler: 0, cromer: 0, verlet: 0 };
-    var s = stepName(V.dt); $('step-v').textContent = s; $('step').setAttribute('aria-valuetext', s); [['far-e', 'euler'], ['far-c', 'cromer'], ['far-v', 'verlet']].forEach(function (x) { $(x[0]).textContent = num(C.farthest(V.data[x[1]]) / 1e9, 1); }); sheet(); if (V.at) draw(1); wake(); }
-  V.run = function (s) { if (V.at >= 1) return false; V.at = Math.min(1, V.at + s / (V.years > 1 ? 14 : 7)); draw(V.at); return V.at < 1; };
-  $('far-t').textContent = num(C.ellipse().aphelion / 1e9, 1); Object.keys(C.kepler).forEach(function (p) { var k = C.kepler[p]; $('k-' + p).textContent = num(k.T * k.T / Math.pow(k.a, 3), 5); });
-  $('step').addEventListener('input', function () { V.dt = steps[+this.value]; newVenus(); }); pick('years', function (v) { V.years = +v; newVenus(); }); parts.push(V);
+  function now(years) { if (!marks) return; var p = Math.min(1, years * 365 / DAYS), i = Math.max(1, Math.round(p * run.n)), x = marks.x0 + i / run.n * (marks.x1 - marks.x0); marks.rect.setAttribute('width', x.toFixed(1)); marks.forEach(function (m, j) { var e = m.top[i], y = m.Y(e), t = share(e).replace(/^\D+/, '< '); marks.dots[j].setAttribute('cx', x.toFixed(1)); marks.dots[j].setAttribute('cy', y.toFixed(1)); if (marks.said[j] !== t) { marks.said[j] = t; marks.vals[j].textContent = t; } marks.vals[j].setAttribute('y', (Math.max(y, marks.em * .7) + marks.em * .34).toFixed(1)); }); }
 
-  /* ---------- three bodies ---------- */
-  var B = { id: 'sky', name: 'lagrange', at: 0, go: true, az: -60 * Math.PI / 180, el: 52 * Math.PI / 180, size: 1.25, layer: document.createElement('canvas') }, tint = ['255,214,160', '236,120,84', '196,214,236'], unit = C.t_end / (C.points - 1) * C.t_nd / 31536000;
-  function side(i, a, b) { var x = B.d.xyz, p = 9 * i + 3 * a, q = 9 * i + 3 * b; return Math.hypot(x[p] - x[q], x[p + 1] - x[q + 1], x[p + 2] - x[q + 2]); }
-  function broken(i) { return Math.max(Math.abs(side(i, 0, 1) / B.s0[0] - 1), Math.abs(side(i, 0, 2) / B.s0[1] - 1), Math.abs(side(i, 1, 2) / B.s0[2] - 1)) > .1; }
-  function story() {
-    var s = B.name, years = function (n) { return num(Math.round(n * unit), 0); }, i = 1, turn;
-    if (s === 'lagrange' || s === 'nudged') while (i < B.d.count && !broken(i)) i++;
-    if (s === 'lagrange') { turn = 2 * Math.PI / (C.K2 * C.starts.lagrange[10]) / (C.t_end / (C.points - 1)); return t('It turns as one piece, but it is unstable: with each turn a small error grows about 85 times. Here the triangle gives way after ' + num(i / turn, 1) + ' turns.', 'Ruota tutto d’un pezzo, ma è instabile: a ogni giro un piccolo errore cresce circa 85 volte. Qui il triangolo cede dopo ' + num(i / turn, 1) + ' giri.'); }
-    if (s === 'euler') return t('The middle star stays still and the other two go round it. It lasts only because the symmetry is exact.', 'La stella al centro sta ferma e le altre due le girano intorno. Dura solo perché la simmetria è esatta.');
-    if (s === 'nudged') { turn = 2 * Math.PI / (C.K2 * C.starts.euler[10]) / (C.t_end / (C.points - 1)); return t('The middle star starts one millionth of the distance off centre. The line breaks after ' + num(i / turn, 1) + ' turns.', 'La stella centrale parte spostata di un milionesimo della distanza. La fila si rompe dopo ' + num(i / turn, 1) + ' giri.'); }
-    if (s === 'alpha') return t('Chaotic. Two stars stay in a tight orbit and the third leaves alone.', 'Moto caotico. Due stelle restano in orbita stretta e la terza se ne va da sola.');
-    if (s === 'mirrored') return t('Knots and exchanges first, then two stars leave together and one alone.', 'Prima nodi e scambi, poi due stelle se ne vanno insieme e una da sola.');
-    if (s === 'slower') return t('The first two stay in a tight orbit. The third makes a wide turn and comes back.', 'Le prime due restano in orbita stretta. La terza fa un giro largo e poi torna.');
-    if (s === 'isosceles') return t('Not one of Lagrange’s solutions: chaotic, with very close encounters.', 'Non è una soluzione di Lagrange: moto caotico, con incontri molto ravvicinati.');
-    if (s === 'rest') return t('With no speed they fall straight in and all meet at the centre after ' + years(B.d.count - 1) + ' years. The calculation stops there.', 'Senza velocità cadono dritte e si scontrano tutte al centro dopo ' + years(B.d.count - 1) + ' anni. Il calcolo si ferma lì.');
-    return t('Already moving towards the centre, they all meet there after ' + years(B.d.count - 1) + ' years. The calculation stops there.', 'Già dirette verso il centro, si scontrano tutte lì dopo ' + years(B.d.count - 1) + ' anni. Il calcolo si ferma lì.');
-  }
-  function where(f) { return f.w > 820 ? [f.w * .65, f.h * .39, Math.min(f.h * .36, f.w * .3)] : [f.w / 2, f.h / 2, Math.min(f.h, f.w) * .46]; }
-  function eyeOf(i, b, f, o) { var x = B.d.xyz, j = 9 * i + 3 * b, X = x[j], Y = x[j + 1], Z = x[j + 2], s = Math.sin(B.az), c = Math.cos(B.az), k = o[2] / B.size; return [o[0] + (-X * s + Y * c) * k, o[1] - (-(X * c + Y * s) * Math.sin(B.el) + Z * Math.cos(B.el)) * k]; }
-  function trail(g, f, o, from, to, w, jump) { for (var b = 0; b < 3; b++) { g.strokeStyle = 'rgba(' + tint[b] + ',.62)'; g.lineWidth = w; g.beginPath(); for (var i = from; i < to; i += jump) { var p = eyeOf(i, b, f, o); i === from ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]); } p = eyeOf(to, b, f, o); g.lineTo(p[0], p[1]); g.stroke(); } }
-  function paintSky() {
-    var f = fit($('sky')), g = f.g, i = Math.floor(B.at), o = where(f), x = B.d.xyz, need = 1.25, cap = B.name === 'slower' ? 14 : 4, key; g.clearRect(0, 0, f.w, f.h);
-    for (var q = 0; q < 9; q++) need = Math.max(need, Math.min(cap, Math.abs(x[9 * i + q]) * 1.12)); if (need > B.size) B.size = Math.min(cap, Math.max(B.size * 1.012, B.size + (need - B.size) * .2));
-    key = [f.w, f.h, B.az, B.el, B.size, B.name].join(); var L = B.layer, lg = L.getContext('2d');
-    if (key !== B.key || i < B.cut) { if (L.width !== $('sky').width || L.height !== $('sky').height) { L.width = $('sky').width; L.height = $('sky').height; } lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, L.width, L.height); lg.setTransform(f.k, 0, 0, f.k, 0, 0); B.cut = 0; B.key = key; }
-    if (i > B.cut) { trail(lg, f, o, B.cut, i, 1.1, i - B.cut > 4000 ? 2 : 1); B.cut = i; } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L, 0, 0); g.setTransform(f.k, 0, 0, f.k, 0, 0);
-    for (var b = 0; b < 3; b++) { for (var j = Math.max(0, i - 60); j < i; j += 4) { var p = eyeOf(j, b, f, o), r = eyeOf(Math.min(i, j + 4), b, f, o); g.strokeStyle = 'rgba(' + tint[b] + ',' + (1 - (i - j) / 64) + ')'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke(); } p = eyeOf(i, b, f, o); g.fillStyle = 'rgb(' + tint[b] + ')'; g.beginPath(); g.arc(p[0], p[1], 5, 0, 7); g.fill(); }
-    $('year').textContent = t('Year ', 'Anno ') + num(Math.floor(i * unit), 0);
-  }
-  function gone() { var x = B.d.xyz, i = 9 * Math.floor(B.at), b; for (b = 0; b < 3; b++) if (Math.hypot(x[i + 3 * b], x[i + 3 * b + 1], x[i + 3 * b + 2]) < (B.name === 'slower' ? 20 : 7)) return false; return true; }
-  function keys() { $('k-start').classList.toggle('down', B.go); $('k-stop').classList.toggle('down', !B.go); }
-  function newBodies(name) { B.name = name; var mine = ask({ what: 'three', name: name }, function (d) { if (mine !== B.ask) return; B.d = d; B.s0 = [side(0, 0, 1), side(0, 0, 2), side(0, 1, 2)]; B.at = 0; B.size = 1.25; B.key = ''; B.go = !still; if (still) { B.at = Math.min(d.count - 1, 900); B.size = /^(lagrange|euler|rest|inward)$/.test(name) ? 1.25 : 4; } keys(); $('tell').textContent = story(); paintSky(); wake(); }); B.ask = mine; }
-  B.run = function (s) { if (!B.d || !B.go) return false; var pace = B.d.met ? 30 : B.name === 'isosceles' ? 90 : 240; B.at = Math.min(B.d.count - 1, B.at + s * pace); paintSky(); if (B.at >= B.d.count - 1 || gone()) { B.go = false; keys(); } return B.go; };
-  parts.push(B); pick('starts', newBodies);
-  $('k-start').addEventListener('click', function () { if (!B.d) return; if (B.at >= B.d.count - 1 || gone()) { B.at = 0; B.size = 1.25; } B.go = true; keys(); wake(); });
-  $('k-stop').addEventListener('click', function () { B.go = false; keys(); });
-  $('k-reset').addEventListener('click', function () { if (!B.d) return; B.at = 0; B.size = 1.25; B.go = false; keys(); paintSky(); });
-  var hand = null, sky = $('sky'); sky.addEventListener('pointerdown', function (e) { hand = [e.clientX, e.clientY]; sky.setPointerCapture(e.pointerId); });
-  function turn(a, b) { B.az += a; B.el = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, B.el + b)); if (B.d) paintSky(); }
-  sky.addEventListener('pointermove', function (e) { if (!hand) return; turn(-(e.clientX - hand[0]) * .008, (e.clientY - hand[1]) * .008); hand = [e.clientX, e.clientY]; });
-  ['pointerup', 'pointercancel'].forEach(function (n) { sky.addEventListener(n, function () { hand = null; }); });
-  sky.addEventListener('keydown', function (e) { var k = { ArrowLeft: [.1, 0], ArrowRight: [-.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[e.key]; if (k) { e.preventDefault(); turn(k[0], k[1]); } });
+  /* ---- numbers that run with the film ---- */
+  var APART = [3.73,3.73,3.75,3.79,3.86,4.04,4.03,4.27,4.46,4.6,4.7,4.77,4.83,4.92,5.18,4.89,4.85,4.92,4.99,5.06,5.16,5.5,5.13,5.04,5.09,5.16,5.24,5.34,5.7,5.39,5.56,5.77,5.95,5.87,6.04,6.27,6.32,6.1,6.14,6.17,6.2,6.32,6.5,6.44,6.3,6.31,6.33,6.35,6.48,6.69,6.47,6.43,6.45,6.48,6.52,6.59,6.78,6.71,6.87,6.97,7.02,7.06,7.14,7.23,7.3,7.38,7.48,7.59,7.69,7.79,7.89,8.01,8.15,8.15,8.28,8.36,8.47,8.66,8.77,8.85,8.94,9.04,9.11,9.17,9.21,9.28,9.46,9.52,9.47,9.48,9.42,9.51,9.63,9.69,9.74,9.78,9.82,9.84,9.86,9.87,9.88,9.88,9.89,9.95,9.98,9.97,9.96,9.97,9.98,9.99,10,10,10,10.01,10,9.99,9.93,9.9,9.89,9.88,9.88,9.89,9.91,9.92,9.92,9.91,9.88,9.83,9.78,9.71,9.64,9.63,9.64,9.63,9.61,9.54,9.64,9.65,9.62,9.67,9.7,9.71,9.7,9.75,9.76,9.71,9.7,9.73,9.77,9.82,9.87,9.92,9.96,10,10.02,10.02,10.01,9.97,9.92,9.86,9.9,9.93,9.94,9.95,9.95,9.94,9.92,9.89,9.84,9.76,9.64,9.46,9.44,9.36,9.17,9.37,9.49,9.61,9.68,9.76,9.85,9.86,9.89,9.92,9.95,9.98,10,10.03,10.07,10.1,10.11], FAR = 4, apart = $('apart');
+  function gap(years) { if (!APART.length) return; var k = Math.max(0, Math.min(APART.length - 1.001, years / APART.step)), i = Math.floor(k), km = Math.pow(10, APART[i] + (APART[i + 1] - APART[i]) * (k - i)), d = Math.pow(10, Math.max(0, Math.floor(Math.log10(km)) - (km < 1e4 ? 3 : 1))), t = num(Math.round(km / d) * d, 0) + NB + 'km'; if (apart.textContent !== t) apart.textContent = t; }
+  APART.step = 4.0758;
+  film.on('time', function (t) { if (shown === 'venus') now(calm.matches && !film.playing ? 1e9 : t); else if (shown === 'twins') gap(t); });
 
-  /* ---------- heat ---------- */
-  var H = { id: 'curve', alpha: 5, lambda: 25, part: 1, at: 0, strip: document.createElement('canvas') };
-  function paintHeat() {
-    var d = H.d, n = d.N, i = Math.min(d.frames - 1, Math.round(H.at * (d.frames - 1))), T = d.film.subarray(n * i, n * (i + 1)), f = fit($('curve')), g = f.g, pad = f.w > 820 ? f.w * .06 : 20, top = 26, low = f.h - 22, y = function (v) { return low - (v - 480) / 40 * (low - top); }, k;
-    g.clearRect(0, 0, f.w, f.h); g.strokeStyle = 'rgba(185,183,174,.35)'; g.lineWidth = 1; [480, 500, 520].forEach(function (v) { g.beginPath(); g.moveTo(0, Math.round(y(v)) + .5); g.lineTo(f.w, Math.round(y(v)) + .5); g.stroke(); });
-    g.save(); g.beginPath(); g.rect(0, 0, f.w, f.h); g.clip(); g.strokeStyle = '#f3c994'; g.lineWidth = 2; g.beginPath(); for (k = 0; k < n; k++) { var X = k / (n - 1) * f.w, Y = Math.max(-40, Math.min(f.h + 40, y(T[k]))); k ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.stroke(); g.restore();
-    g.fillStyle = '#ecebe6'; g.strokeStyle = '#111'; g.lineWidth = 5; g.lineJoin = 'round'; g.font = '15px Tabulato, "Courier New", monospace'; g.textAlign = 'left'; g.strokeText('520 K', pad, y(520) - 7); g.fillText('520 K', pad, y(520) - 7); g.strokeText('480 K', pad, y(480) + 17); g.fillText('480 K', pad, y(480) + 17); g.textAlign = 'right'; g.strokeText('100 m', f.w - pad, y(480) + 17); g.fillText('100 m', f.w - pad, y(480) + 17);
-    var s = H.strip, sg; s.width = n; s.height = 1; sg = s.getContext('2d'); var m = sg.createImageData(n, 1), hi = -1e9, lo = 1e9; for (k = 0; k < n; k++) { var b = Math.max(0, Math.min(1, (T[k] - 480) / 40)); m.data[4 * k] = 12; m.data[4 * k + 1] = 11; m.data[4 * k + 2] = 9; m.data[4 * k + 3] = 247 * (1 - b); hi = Math.max(hi, T[k]); lo = Math.min(lo, T[k]); } sg.putImageData(m, 0, 0);
-    var l = fit($('dim')); l.g.clearRect(0, 0, l.w, l.h); l.g.imageSmoothingEnabled = true; l.g.drawImage(s, 0, 0, n, 1, 0, 0, l.w, l.h);
-    var sec = d.at[i], dig = d.theory < 1 ? 3 : d.theory < 10 ? 2 : 1; $('h-time').textContent = num(sec, dig) + ' s'; $('h-amp').textContent = '± ' + num((hi - lo) / 2, 1) + ' K';
-    if (H.at >= 1 && !H.told) { H.told = true; $('h-tell').textContent = d.below ? t('At step ' + num(d.done, 0) + ' of ' + num(d.steps, 0) + ' a point of the bar falls below absolute zero. Past the limit every small error grows at each step, here from the ends inwards.', 'Al passo ' + num(d.done, 0) + ' di ' + num(d.steps, 0) + ' un punto della barra scende sotto lo zero assoluto. Oltre il limite ogni piccolo errore cresce a ogni passo, qui a partire dagli estremi.') : t('Down to 1/e in ' + num(d.tau, d.tau < 1 ? 4 : d.tau < 10 ? 3 : 2) + ' s. The formula gives ' + num(d.theory, d.theory < 1 ? 4 : d.theory < 10 ? 3 : 2) + ' s.', 'Scende a 1/e in ' + num(d.tau, d.tau < 1 ? 4 : d.tau < 10 ? 3 : 2) + ' s. La formula dà ' + num(d.theory, d.theory < 1 ? 4 : d.theory < 10 ? 3 : 2) + ' s.'); }
-  }
-  function limit() { return H.part < 1 ? t('Half the largest stable step.', 'Metà del massimo passo stabile.') : H.part === 1 ? t('The exercise uses the largest stable step.', 'L’esercizio usa il massimo passo stabile.') : t('A little more than the largest stable step.', 'Poco più del massimo passo stabile.'); }
-  function newHeat() { var mine = ask({ what: 'heat', alpha: H.alpha, lambda: H.lambda, part: H.part, frames: 420 }, function (d) { if (mine !== H.ask) return; H.d = d; H.at = still ? 1 : 0; H.told = false; $('h-tell').textContent = limit(); paintHeat(); wake(); }); H.ask = mine; }
-  H.run = function (s) { if (!H.d || H.at >= 1) return false; H.at = Math.min(1, H.at + s / (H.d.below ? 5 : Math.max(5, 7 + 1.6 * Math.log10(H.d.theory / 3)))); paintHeat(); return H.at < 1; };
-  parts.push(H); pick('alpha', function (v) { H.alpha = +v; newHeat(); }); pick('wave', function (v) { H.lambda = +v; newHeat(); }); pick('part', function (v) { H.part = +v; newHeat(); });
-  $('again').addEventListener('click', function () { if (!H.d) return; H.at = 0; H.told = false; $('h-tell').textContent = limit(); paintHeat(); wake(); if (still) { H.at = 1; paintHeat(); } });
+  /* ---- 1b: one line for each step tried; the film knows where each begins ---- */
+  var tries = all('.tries button');
+  tries.forEach(function (b) { b.addEventListener('click', function () { show('steps'); var go = function () { var e = (film.data && film.data.events || []).filter(function (q) { return q.id === b.dataset.at; })[0]; if (e) { film.go(e.frame); if (!calm.matches) film.play(); } else if (!film.data) setTimeout(go, 120); }; go(); }); });
+  film.on('event', function (e) { if (shown === 'steps') tries.forEach(function (b) { var is = !!e && b.dataset.at === e.id; b.classList.toggle('now', is); if (is) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); });
 
-  function all() { V.off = { euler: 0, cromer: 0, verlet: 0 }; sheet(); draw(V.at); if (B.d) paintSky(); if (H.d) paintHeat(); }
-  var wide = innerWidth, later; addEventListener('resize', function () { clearTimeout(later); later = setTimeout(all, 120); });
-  newVenus(); newBodies('lagrange'); newHeat(); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('13px Tabulato'), document.fonts.load('18px Sala')]).then(all, all);
-  window.addEventListener('load', all);
-  window.Room = { V: V, B: B, H: H };
+  /* ---- 2a: the # that switches a start on ---- */
+  var starts = all('.start'), nine = $('nine');
+  function choose(s) { var b = s.querySelector('button'), y = b.getBoundingClientRect().top; starts.forEach(function (o) { var is = o === s; o.classList.toggle('on', is); o.querySelector('button').setAttribute('aria-pressed', String(is)); }); scrollBy(0, b.getBoundingClientRect().top - y); held = { y: scrollY }; nine.dataset.film = s.dataset.v; take(nine, true); }
+  starts.forEach(function (s) { s.querySelector('button').addEventListener('click', function () { choose(s); }); });
+
+  venus(); if (APART.length) gap(300); read(); if (!active) take(blocks[0]);
+  new ResizeObserver(function () { chart(); if (on) draw(); }).observe(paper); new ResizeObserver(function () { if (on) draw(); }).observe(cv); if (document.fonts) document.fonts.ready.then(chart);
+  addEventListener('load', function () { setTimeout(function () { ['steps', 'kepler', 'lagrange'].forEach(function (n) { new Image().src = 'film/' + n + '-q.webp'; }); }, 1500); });
+  window.FC = { film: film, state: function () { return { shown: shown, live: on, playing: film.playing, time: film.time, frame: film.frame, failed: film.failed, active: active && (active.id || 'first') }; } };
 })();

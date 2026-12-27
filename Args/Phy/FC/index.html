@@ -4,89 +4,148 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Computational physics</title>
-<meta name="description" content="The orbit of Venus, three bodies and a cooling bar, computed step by step. Three Python exercises and a report.">
-<meta name="theme-color" content="#242424">
-<link rel="preload" href="room/sala.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="description" content="The two-body and the three-body problem in Python: how large a step Venus stands with Euler, Euler-Cromer and Verlet, and which starts of three equal stars last.">
+<meta name="theme-color" content="#0b0c0f">
+<link rel="preload" href="room/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="film/player.css">
 <link rel="stylesheet" href="room/room.css">
 </head>
 <body>
-<header class="hall">
-<div class="top"><a href="../../../index.html">‹ All subjects</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="it" aria-pressed="false">IT</button></div></div>
-<div class="name"><h1>Computational physics</h1>
-<p>Orbits and heat, solved step by step on a computer.</p></div>
-<nav aria-label="On this page"><a href="#venus">Venus</a><a href="#three">Three bodies</a><a href="#heat">Heat</a><a href="#report">Report</a></nav>
-<img src="room/window.webp" width="1920" height="1712" alt="A computer room at night, seen through its windows from a dark corridor: tape units along the wall, two people at work." fetchpriority="high">
-</header>
 <main>
+<header><nav class="top"><a href="../../../index.html">‹ All subjects</a><div class="lang" data-i18n-skip="true" role="group" aria-label="Language"><button type="button" data-language="en" aria-pressed="true">EN</button><button type="button" data-language="it" aria-pressed="false">IT</button></div></nav>
+<h1>Computational physics</h1></header>
 
-<section id="venus" class="print" aria-labelledby="h-venus">
-<div class="photo"><img src="room/printer.webp" width="1472" height="992" alt="" loading="lazy"><canvas id="paper" role="img" aria-label="The orbit of Venus drawn on the printer paper with three methods"></canvas></div>
-<div class="panel">
-<div class="say"><h2 id="h-venus">Venus</h2>
-<p>The Sun in the middle, Venus at its closest point, moving at 35.26 km/s. Three ways to take the next step.</p></div>
-<div class="do">
-<label class="slide" for="step"><span>Time step</span> <output id="step-v" for="step">1 day</output></label>
-<input id="step" type="range" min="0" max="9" step="1" value="4">
-<div class="pick" id="years" role="group" aria-label="Venus years"><span>Venus years</span><button type="button" data-v="1" aria-pressed="true">1</button><button type="button" data-v="5" aria-pressed="false">5</button><button type="button" data-v="10" aria-pressed="false">10</button></div>
-<table><caption>Farthest from the Sun, million km</caption><tbody>
-<tr><th scope="row">Euler</th><td id="far-e"></td></tr>
-<tr><th scope="row">Euler-Cromer</th><td id="far-c"></td></tr>
-<tr><th scope="row">Verlet</th><td id="far-v"></td></tr>
-<tr class="true"><th scope="row">Exact ellipse</th><td id="far-t"></td></tr></tbody></table>
+<div class="stage" id="stage">
+<div id="film"><img class="still" src="film/venus-q.webp" alt="Venus goes around the Sun, computed with three methods. The Euler orbit drifts outwards."></div>
+<p class="cap" id="cap" data-i18n-skip="true"></p>
+<div class="live" id="live" hidden><canvas id="orbit" role="img" aria-label="The orbit of Venus after one Venus year, with the time step you chose"></canvas><div class="livekeys"><button type="button" id="back">Back to the film</button><p id="livenow"></p></div></div>
 </div>
+
+<div class="program">
+<section id="venus" aria-labelledby="h-venus">
+<div class="block first" data-film="venus">
+<h2 id="h-venus">Two bodies</h2>
+<h3>Where will Venus be tomorrow?</h3>
+<p>The program knows where it is today and takes one step. Then again. Three ways to take that step, and only one drifts away.</p>
+<div class="dt">
+<label for="dt">Change the time step, dt</label>
+<p class="big" translate="no" data-i18n-skip="true"><code>dt = <output id="dt-n" for="dt">86400</output><i id="dt-c">  # One day in seconds</i></code></p>
+<input id="dt" type="range" min="0" max="16" step="1" value="9">
 </div>
-<div class="kepler"><p>Kepler’s third law: the square of the period over the cube of the distance, in years and astronomical units, is the same number for every planet.</p>
-<dl><div><dt>Venus</dt><dd id="k-Venus"></dd></div><div><dt>Earth</dt><dd id="k-Earth"></dd></div><div><dt>Mars</dt><dd id="k-Mars"></dd></div></dl></div>
+<p class="answer" id="so" aria-live="polite" data-i18n-skip="true"></p>
+</div>
+<div class="block ways" id="methods" data-film="venus">
+<p class="sym">r is where Venus is, v its speed, f the pull of the Sun.</p>
+<p class="th"><span>One Venus year</span><span>farthest from the Sun</span></p>
+<div class="way o"><h4>True orbit</h4><p class="far">108.9 million km</p></div>
+<div class="way e"><h4>Euler</h4><p class="far" id="f-e"></p><pre translate="no" data-i18n-skip="true"><code>r_next = r + <b>v</b> * dt
+v_next = v + f / M_venus * dt</code></pre><p>Moves Venus with the old speed, then corrects the speed.</p></div>
+<div class="way c"><h4>Euler-Cromer</h4><p class="far" id="f-c"></p><pre translate="no" data-i18n-skip="true"><code>v_next = v + f / M_venus * dt
+r_next = r + <b>v_next</b> * dt</code></pre><p>The same two lines, the other way round: the speed first.</p></div>
+<div class="way v"><h4>Verlet</h4><p class="far" id="f-v"></p><pre translate="no" data-i18n-skip="true"><code>new_r = 2 * r - <b>old_r</b> + new_acc * dt**2</code></pre><p>No speed at all: the last two positions are enough.</p></div>
+</div>
+
+<div class="block" id="energy" data-film="venus">
+<h3>Does its energy stay the same?</h3>
+<p>It should: Venus neither gains nor loses any.</p>
+<pre translate="no" data-i18n-skip="true"><code><i><span class="n">total_energy = kinetic_energy + potential_energy</span></i></code></pre>
+<figure><figcaption>Error in the energy, the largest so far</figcaption><div class="chart" id="chart" role="img" aria-label="The error in the energy over three years, one line for each method, on a logarithmic scale"></div></figure>
+<p class="answer" id="en" data-i18n-skip="true"></p>
+<p class="note">Verlet has no speed of its own: here it is measured from the point before to the point after.</p>
+</div>
+
+<div class="block" id="steps" data-film="steps">
+<h3>What is the largest time step that still gives the right period?</h3>
+<p>Right, in the program, means within 1 %: it starts from one day and halves the step while the error is larger. The film goes the other way, one turn after another with larger and larger steps.</p>
+<pre translate="no" data-i18n-skip="true"><code><i><span class="n">initial_dt = 86400  <em># One day in seconds</em></span></i><i><span class="n">while relative_error > <b>0.01</b>:</span></i><i class="t1"><span class="n">    …</span></i><i class="t1"><span class="n">    if relative_error > 0.01:</span></i><i class="t2"><span class="n">        <b>timestep /= 2</b></span></i></code></pre>
+<div class="tries" role="group" aria-label="Steps tried with Verlet"><p class="th"><span>One turn, Verlet</span><span>step</span><span>period off by</span></p>
+<button type="button" data-at="n100"><span>100 steps</span><span>2.25 days</span><span>0.13 %</span></button>
+<button type="button" data-at="n50"><span>50 steps</span><span>4.49 days</span><span>0.53 %</span></button>
+<button type="button" data-at="n37"><span>37 steps</span><span>6.07 days</span><span>0.95 %</span></button>
+<p class="limit"><span>the limit, 1 %</span></p>
+<button type="button" data-at="n24"><span>24 steps</span><span>9.36 days</span><span>2.2 %</span></button>
+<button type="button" data-at="n12"><span>12 steps</span><span>18.72 days</span><span>8.3 %</span></button>
+<button type="button" data-at="n8"><span>8 steps</span><span>28.08 days</span><span>19 %</span></button>
+<button type="button" data-at="n6"><span>6 steps</span><span>37.44 days</span><span>38 %</span></button>
+</div>
+<p class="most">The largest step within 1 %</p>
+<dl><div class="v"><dt>Verlet</dt><dd>6.07 days</dd></div><div class="c"><dt>Euler-Cromer</dt><dd>4.16 days</dd></div><div class="e"><dt>Euler</dt><dd>54 minutes</dd></div></dl>
+<p class="answer">For one turn Verlet needs <b>37 steps</b>, Euler-Cromer 54. Euler needs almost <b>6000</b>.</p>
+</div>
+
+<div class="block" id="kepler" data-film="kepler">
+<h3>Is Kepler’s third law true for Venus, the Earth and Mars?</h3>
+<p>The law says that the period squared, divided by the distance from the Sun cubed, is the same for every planet. T is in years, a in astronomical units: for the Earth both are 1.</p>
+<pre translate="no" data-i18n-skip="true"><code><i><span class="n">'Venere': {'T': 0.61519726, 'a': 0.723332},</span></i><i><span class="n">'Terra': {'T': 1.0, 'a': 1.0},</span></i><i><span class="n">'Marte': {'T': 1.8808158, 'a': 1.523662}</span></i></code></pre>
+<p class="most">T² / a³</p>
+<dl><div class="ve"><dt>Venus</dt><dd id="k-Venus">1.0000</dd></div><div class="ea"><dt>Earth</dt><dd id="k-Earth">1.0000</dd></div><div class="ma"><dt>Mars</dt><dd id="k-Mars">1.0001</dd></div></dl>
+<p class="answer">Yes: it is <b>the same number</b>, to less than one part in ten thousand.</p>
+</div>
 </section>
 
-<section id="three" class="glass" aria-labelledby="h-three">
-<canvas id="sky" tabindex="0" role="img" aria-label="Paths of the three stars. Drag, or use the arrow keys, to turn the view."></canvas>
-<div class="side">
+<section id="three" aria-labelledby="h-three">
+<div class="block" id="nine" data-film="lagrange">
 <h2 id="h-three">Three bodies</h2>
-<p>Three stars, each as heavy as the Sun. Only the start changes.</p>
+<h3>Which start lasts?</h3>
+<p>Three stars, each as heavy as the Sun. What happens next depends only on where they start, r, and on their speed, v. In the program each start is a few lines, switched off with a #. Choose one to switch it on.</p>
+<p class="note">In r, 1 is 5.3 billion km; in v, 1 is 30 km/s. K1 and K2 hold gravity and these units.</p>
 <div class="starts" id="starts" role="group" aria-label="Starting positions">
-<button type="button" data-v="lagrange" aria-pressed="true">Lagrange’s triangle</button>
-<button type="button" data-v="euler" aria-pressed="false">Euler’s line</button>
-<button type="button" data-v="nudged" aria-pressed="false">Euler’s line, slightly off</button>
-<button type="button" data-v="alpha" aria-pressed="false">Alpha Centauri and a third star</button>
-<button type="button" data-v="mirrored" aria-pressed="false">Nearly its mirror image</button>
-<button type="button" data-v="slower" aria-pressed="false">The same with a slower star</button>
-<button type="button" data-v="isosceles" aria-pressed="false">Isosceles triangle</button>
-<button type="button" data-v="rest" aria-pressed="false">Triangle at rest</button>
-<button type="button" data-v="inward" aria-pressed="false">Triangle pushed inwards</button>
+<div class="start on" data-v="lagrange"><button type="button" aria-pressed="true"><span><strong>Lagrange’s triangle</strong><span>Holds for almost 8 turns, 2200 years, then breaks.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n">v_L = np.sqrt(K1 * m1 / (K2 * np.sqrt(3)))</span></i><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([1, 0, 0]),</span> <span class="n">np.array([0, v_L, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([-0.5, np.sqrt(3)/2, 0]),</span> <span class="n">np.array([-v_L*np.sqrt(3)/2, -v_L/2, 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([-0.5, -np.sqrt(3)/2, 0]),</span> <span class="n">np.array([v_L*np.sqrt(3)/2, -v_L/2, 0])</span></i></code></pre></div>
+<div class="start" data-v="euler"><button type="button" aria-pressed="false"><span><strong>Euler’s line</strong><span>Holds to the end of the run: 21 turns, 4075 years.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n">v_E = np.sqrt(5 * K1 * m1 / (4 * K2))</span></i><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([1, 0, 0]),</span> <span class="n">np.array([0, v_E, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([0, 0, 0]),</span> <span class="n">np.array([0, 0, 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([-1, 0, 0]),</span> <span class="n">np.array([0, -v_E, 0])</span></i></code></pre></div>
+<div class="start" data-v="euler-off"><button type="button" aria-pressed="false"><span><strong>Euler’s line, middle star moved by 1e-6</strong><span>Only a comment in the file: 5326 km to one side, and it breaks after one turn.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n">v_E = np.sqrt(5 * K1 * m1 / (4 * K2))</span></i><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([1, 0, 0]),</span> <span class="n">np.array([0, v_E, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([<mark>1e-6</mark>, 0, 0]),</span> <span class="n">np.array([0, 0, 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([-1, 0, 0]),</span> <span class="n">np.array([0, -v_E, 0])</span></i></code></pre></div>
+<div class="start" data-v="alpha"><button type="button" aria-pressed="false"><span><strong>Alpha Centauri and a third star</strong><span>In the year 190 one star is thrown out, two stay close.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b2">r2</b>, <b class="b3">r3</b> = np.array([-0.5, 0, 0]),</span> <span class="n">np.array([0.5, 0, 0]),</span> <span class="n">np.array([0, 1, 0])</span></i><i><span class="n"><b class="b1">v1</b>, <b class="b2">v2</b>, <b class="b3">v3</b> = np.array([0.01, 0.01, 0]),</span> <span class="n">np.array([-0.05, 0, -0.1]),</span> <span class="n">np.array([0, -0.01, 0])</span></i></code></pre></div>
+<div class="start" data-v="mirror"><button type="button" aria-pressed="false"><span><strong>Alpha Centauri, nearly mirrored</strong><span>They change partner several times; in the year 710 one is thrown out. Computed with 32 digits, all three stay for 4000 years.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b2">r2</b>, <b class="b3">r3</b> = np.array([0.5, 0, 0]),</span> <span class="n">np.array([-0.5, 0, 0]),</span> <span class="n">np.array([0, -1, 0])</span></i><i><span class="n"><b class="b1">v1</b>, <b class="b2">v2</b>, <b class="b3">v3</b> = np.array([-0.01, 0.01, 0]),</span> <span class="n">np.array([0.05, 0, 0.1]),</span> <span class="n">np.array([0, 0.01, 0])</span></i></code></pre></div>
+<div class="start" data-v="slower"><button type="button" aria-pressed="false"><span><strong>Alpha Centauri, smaller speeds</strong><span>Two stay close; the third goes 90 billion km away and is back after 3000 years.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b2">r2</b>, <b class="b3">r3</b> = np.array([-0.5, 0, 0]),</span> <span class="n">np.array([0.5, 0, 0]),</span> <span class="n">np.array([0, 1, 0])</span></i><i><span class="n"><b class="b1">v1</b>, <b class="b2">v2</b>, <b class="b3">v3</b> = np.array([0.01, 0.01, 0]),</span> <span class="n">np.array([-0.02, 0, -0.04]),</span> <span class="n">np.array([0, -0.01, 0])</span></i></code></pre></div>
+<div class="start" data-v="isosceles"><button type="button" aria-pressed="false"><span><strong>Isosceles triangle</strong><span>No regular motion: in the year 87 two stars pass at 12 million km.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([1, 0, 0]),</span> <span class="n">np.array([0, 0.1, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([0, 1, 0]),</span> <span class="n">np.array([0, 0, 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([0, -1, 0]),</span> <span class="n">np.array([0, -0.1, 0])</span></i></code></pre></div>
+<div class="start" data-v="rest"><button type="button" aria-pressed="false"><span><strong>Triangle at rest</strong><span>All three fall and meet at the centre after 49 years.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([1, 0, 0]),</span> <span class="n">np.array([0, 0, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([-0.5, np.sqrt(3)/2, 0]),</span> <span class="n">np.array([0, 0, 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([-0.5, -np.sqrt(3)/2, 0]),</span> <span class="n">np.array([0, 0, 0])</span></i></code></pre></div>
+<div class="start" data-v="inwards"><button type="button" aria-pressed="false"><span><strong>Triangle pushed inwards</strong><span>The same fall, but they meet after 28 years.</span></span></button><pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([1, 0, 0]),</span> <span class="n">np.array([-0.1, 0, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([-0.5, np.sqrt(3)/2, 0]),</span> <span class="n">np.array([0.05, -0.05*np.sqrt(3), 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([-0.5, -np.sqrt(3)/2, 0]),</span> <span class="n">np.array([0.05, 0.05*np.sqrt(3), 0])</span></i></code></pre></div>
 </div>
+<p class="answer">Of the nine, only <b>Euler’s line</b> keeps its shape to the end of the run, <b>4075 years</b>, and only because the middle star starts exactly in the middle.</p>
+<p>An error grows 85 times at every turn of the triangle, and 59 000 times at every turn of the line.</p>
 </div>
-<div class="note"><p id="tell" aria-live="polite"></p><p class="clock"><span id="year"></span></p></div>
-<div class="desk"><img src="room/keys.webp" width="1100" height="406" alt="" loading="lazy"><button type="button" id="k-start" aria-label="Start">Start</button><button type="button" id="k-reset" aria-label="Back to the beginning">Reset</button><button type="button" id="k-stop" aria-label="Stop">Stop</button></div>
+
+<div class="block" id="change" data-film="twins">
+<h3>What does the smallest change do?</h3>
+<p>The start called “Alpha Centauri, nearly mirrored”, twice. The second time star 1 is moved by 5326 km, less than the radius of the Earth: in the film those are the hollow stars.</p>
+<pre translate="no" data-i18n-skip="true"><code><i><span class="n"><b class="b1">r1</b>, <b class="b2">r2</b>, <b class="b3">r3</b> = np.array([0.5, 0, 0]), …</span></i><i><span class="n"><b class="b1">r1</b>, <b class="b2">r2</b>, <b class="b3">r3</b> = np.array([<mark>0.500001</mark>, 0, 0]), …</span></i></code></pre>
+<p class="run"><span>Between the two, at this point of the film</span> <output id="apart" data-i18n-skip="true"></output></p>
+<p class="answer">For <b>300 years</b> they look the same. In the year 380 the same star is <b>5 billion km</b> from where it would have been.</p>
+</div>
+
+<div class="block" id="sling" data-film="sling">
+<h3>What throws a star out?</h3>
+<p>From the report: <q>most simulations lose stability when a third body enters two stable orbits and acts as a gravitational sling.</q></p>
+<pre translate="no" data-i18n-skip="true"><code>dv1bydt = K1 * m2 * (<b class="b2">r2</b> - <b class="b1">r1</b>) / r12**3
+        + K1 * m3 * (<b class="b3">r3</b> - <b class="b1">r1</b>) / r13**3</code></pre>
+<p>Stars 2 and 3 pull star 1. r12 is the distance between 1 and 2: the smaller it is, the stronger the pull.</p>
+<pre translate="no" data-i18n-skip="true"><code><i><span class="n">odeint(EquazioniTreCorpi, …, <b>rtol=1e-10</b>, …)</span></i></code></pre>
+<p>Nobody writes dt here: odeint chooses it, shorter when two stars pass close. rtol is the error it allows.</p>
+<p class="answer">In the year 190 all three pass close together. Star 2 goes in at <b>1.7 km/s</b> and comes out at <b>11.3 km/s</b>: the other two cannot hold it any more.</p>
+</div>
+
+<div class="block added" id="eight" data-film="eight">
+<p class="plus">Added here</p>
+<h3>Is there a start that does last?</h3>
+<p>Three equal stars can follow one another along a figure of eight. The report shows it as a picture, Figure 11 on page 46. The program has no start for it: these lines are added.</p>
+<pre translate="no" data-i18n-skip="true"><code><i><span class="n">x, y = 0.97000436, -0.24308753</span></i><i><span class="n">a, b = 0.466203685, 0.43236573</span></i><i><span class="n">v_8 = np.sqrt(K1 * m1 / K2)</span></i><i><span class="n"><b class="b1">r1</b>, <b class="b1">v1</b> = np.array([x, y, 0]),</span> <span class="n">v_8 * np.array([a, b, 0])</span></i><i><span class="n"><b class="b2">r2</b>, <b class="b2">v2</b> = np.array([-x, -y, 0]),</span> <span class="n">v_8 * np.array([a, b, 0])</span></i><i><span class="n"><b class="b3">r3</b>, <b class="b3">v3</b> = np.array([0, 0, 0]),</span> <span class="n">v_8 * np.array([-2*a, -2*b, 0])</span></i></code></pre>
+<p class="answer">Yes. One turn takes <b>214 years</b>. Push one star 1 % farther out: after <b>1000 turns</b> the three are still together.</p>
+<p class="note">Cristopher Moore found it in 1993, Alain Chenciner and Richard Montgomery proved it in 2000.</p>
+</div>
 </section>
 
-<section id="heat" class="bar" aria-labelledby="h-heat">
-<div class="head">
-<div><h2 id="h-heat">Heat</h2>
-<p>A bar 100 m long, at 500 K on average, with waves of 20 K above and below. No heat leaves the ends. The lamps are the bar: bright is warm.</p></div>
-<div class="do">
-<div class="pick" id="alpha" role="group" aria-label="Diffusivity, m²/s"><span>Diffusivity, m²/s</span><button type="button" data-v="0.5" aria-pressed="false">0.5</button><button type="button" data-v="5" aria-pressed="true">5</button><button type="button" data-v="50" aria-pressed="false">50</button></div>
-<div class="pick" id="wave" role="group" aria-label="Wavelength, m"><span>Wavelength, m</span><button type="button" data-v="100" aria-pressed="false">100</button><button type="button" data-v="50" aria-pressed="false">50</button><button type="button" data-v="25" aria-pressed="true">25</button></div>
-<div class="pick" id="part" role="group" aria-label="Time step, compared with the stability limit"><span>Time step / limit</span><button type="button" data-v="0.5" aria-pressed="false">0.5</button><button type="button" data-v="1" aria-pressed="true">1</button><button type="button" data-v="1.005" aria-pressed="false">1.005</button><button type="button" data-v="1.02" aria-pressed="false">1.02</button></div>
-</div>
-<div class="read"><p class="clock"><span id="h-time"></span><span id="h-amp"></span></p><p id="h-tell" aria-live="polite"></p><button type="button" id="again">Run again</button></div>
-</div>
-<canvas id="curve" role="img" aria-label="Temperature along the bar"></canvas>
-<div class="lamps"><img src="room/lamps.webp" width="1920" height="712" alt="" loading="lazy"><canvas id="dim" aria-hidden="true"></canvas></div>
-</section>
-
-<footer id="report" aria-labelledby="h-report">
-<h2 id="h-report">Report</h2>
+<footer id="report">
+<h2>The report</h2>
 <ul>
-<li><a href="FFC24_relazione_M.pdf">Full report (PDF, 59 pages, in Italian)</a><small>All the exercises, with code, plots and comments, May 2024. Some starting values and results were corrected afterwards in the files below; this page follows the files.</small></li>
-<li><a href="https://github.com/amrierscuo/Computational-Physics/blob/main/Args/Phy/FC/assignment1abc.ipynb">Two bodies</a><small>The orbit of Venus, a comparison of the Euler, Euler-Cromer and Verlet methods, and Kepler's third law.</small></li>
-<li><a href="https://github.com/amrierscuo/Computational-Physics/blob/main/Args/Phy/FC/assignment2a.py">Three bodies</a><small>An animated gravitational system, with several starting configurations.</small></li>
-<li><a href="https://github.com/amrierscuo/Computational-Physics/blob/main/Args/Phy/FC/3c.ipynb">Heat equation</a><small>Diffusion of heat with explicit finite differences.</small></li>
+<li><a href="FFC24_relazione_M.pdf">The report of May 2024</a> <span>PDF, 59 pages, in Italian</span></li>
+<li><a href="https://github.com/amrierscuo/Computational-Physics/blob/main/Args/Phy/FC/assignment1abc.ipynb" translate="no" data-i18n-skip="true">assignment1abc.ipynb</a> <span>the program for two bodies</span></li>
+<li><a href="https://github.com/amrierscuo/Computational-Physics/blob/main/Args/Phy/FC/assignment2a.py" translate="no" data-i18n-skip="true">assignment2a.py</a> <span>the program for three bodies</span></li>
 </ul>
-<p class="credits"><span>Photographs, cropped and reduced:</span> <a href="https://digitaltmuseum.se/011014706121">Postbanken data centre, Stockholm</a>, <span>Postmuseum, public domain;</span> <a href="https://images.nasa.gov/details/A-31180">IBM 7090 at Ames</a>, <span>NASA, public domain;</span> <a href="https://www.europeana.eu/item/257/https___hetutrechtsarchief_nl_beeld_EBFE278B8AB1547FB7F28E9AE740400F">IBM 1401 panel, Utrecht</a>, <span>Het Utrechts Archief,</span> <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>; <a href="https://digitaltmuseum.se/021016300518">lamps of BESK</a>, <span>Tekniska museet, Stockholm, public domain. Typefaces: reduced from Jost and Courier Prime,</span> <a href="room/OFL.txt">SIL OFL 1.1</a>.</p>
+<p>After May 2024 some starting values were corrected in the two files; the films follow the files. The bodies are drawn far larger than they are.</p>
+<p class="credits"><span>Typeface: Atkinson Hyperlegible Next,</span> <a href="room/OFL.txt">SIL OFL 1.1</a>. <span>Stars in the background: Yale Bright Star Catalogue, 5th edition.</span></p>
 </footer>
+</div>
 </main>
-<script id="cp-i18n-data" type="application/json">{"source": "en", "target": "it", "texts": {"‹ All subjects": "‹ Tutte le materie", "Computational physics": "Fisica computazionale", "Orbits and heat, solved step by step on a computer.": "Orbite e calore, risolti passo dopo passo al computer.", "Venus": "Venere", "Three bodies": "Tre corpi", "Heat": "Calore", "Report": "Relazione", "The Sun in the middle, Venus at its closest point, moving at 35.26 km/s. Three ways to take the next step.": "Il Sole al centro, Venere al perielio, a 35,26 km/s. Tre modi di fare il passo successivo.", "Time step": "Passo temporale", "Venus years": "Anni di Venere", "Farthest from the Sun, million km": "Massima distanza dal Sole, milioni di km", "Euler": "Eulero", "Euler-Cromer": "Eulero-Cromer", "Verlet": "Verlet", "Exact ellipse": "Ellisse esatta", "Kepler’s third law: the square of the period over the cube of the distance, in years and astronomical units, is the same number for every planet.": "Terza legge di Keplero: il quadrato del periodo diviso il cubo della distanza, in anni e unità astronomiche, è lo stesso numero per ogni pianeta.", "Earth": "Terra", "Mars": "Marte", "Three stars, each as heavy as the Sun. Only the start changes.": "Tre stelle, ognuna con la massa del Sole. Cambia solo la partenza.", "Lagrange’s triangle": "Triangolo di Lagrange", "Euler’s line": "Fila di Eulero", "Euler’s line, slightly off": "Fila di Eulero, appena spostata", "Alpha Centauri and a third star": "Alpha Centauri e una terza stella", "Nearly its mirror image": "Quasi la sua immagine allo specchio", "The same with a slower star": "La stessa con una stella più lenta", "Isosceles triangle": "Triangolo isoscele", "Triangle at rest": "Triangolo da fermo", "Triangle pushed inwards": "Triangolo spinto verso il centro", "Start": "Avvia", "Reset": "Da capo", "Stop": "Ferma", "A bar 100 m long, at 500 K on average, with waves of 20 K above and below. No heat leaves the ends. The lamps are the bar: bright is warm.": "Una barra lunga 100 m, in media a 500 K, con onde di 20 K sopra e sotto la media. Dagli estremi non esce calore. Le lampade sono la barra: dove c’è luce è caldo.", "Diffusivity, m²/s": "Diffusività, m²/s", "Wavelength, m": "Lunghezza d’onda, m", "Time step / limit": "Passo / limite", "Run again": "Ripeti", "Full report (PDF, 59 pages, in Italian)": "Relazione completa (PDF, 59 pagine)", "All the exercises, with code, plots and comments, May 2024. Some starting values and results were corrected afterwards in the files below; this page follows the files.": "Tutti gli esercizi, con codice, grafici e commenti, maggio 2024. Alcuni valori iniziali e risultati sono stati corretti dopo, nei file qui sotto; questa pagina segue i file.", "Two bodies": "Due corpi", "The orbit of Venus, a comparison of the Euler, Euler-Cromer and Verlet methods, and Kepler's third law.": "L'orbita di Venere, il confronto fra i metodi di Eulero, Eulero-Cromer e Verlet, e la terza legge di Keplero.", "An animated gravitational system, with several starting configurations.": "Un sistema gravitazionale animato, con diverse configurazioni di partenza.", "Heat equation": "Equazione del calore", "Diffusion of heat with explicit finite differences.": "Diffusione del calore con le differenze finite esplicite.", "Photographs, cropped and reduced:": "Fotografie, ritagliate e ridotte:", "Postbanken data centre, Stockholm": "centro dati di Postbanken, Stoccolma", "Postmuseum, public domain;": "Postmuseum, pubblico dominio;", "IBM 7090 at Ames": "IBM 7090 ad Ames", "NASA, public domain;": "NASA, pubblico dominio;", "IBM 1401 panel, Utrecht": "pannello IBM 1401, Utrecht", "lamps of BESK": "lampade di BESK", "Tekniska museet, Stockholm, public domain. Typefaces: reduced from Jost and Courier Prime,": "Tekniska museet, Stoccolma, pubblico dominio. Caratteri: ridotti da Jost e Courier Prime,", "0.5": "0,5", "1.005": "1,005", "1.02": "1,02"}, "attrs": {"On this page": "In questa pagina", "A computer room at night, seen through its windows from a dark corridor: tape units along the wall, two people at work.": "Una sala calcolatori di notte, vista dai vetri di un corridoio buio: unità a nastro lungo la parete, due persone al lavoro.", "The orbit of Venus drawn on the printer paper with three methods": "L’orbita di Venere disegnata sulla carta della stampante con tre metodi", "Venus years": "Anni di Venere", "Paths of the three stars. Drag, or use the arrow keys, to turn the view.": "Percorsi delle tre stelle. Trascina, o usa le frecce, per girare la vista.", "Starting positions": "Posizioni di partenza", "Start": "Avvia", "Back to the beginning": "Da capo", "Stop": "Ferma", "Diffusivity, m²/s": "Diffusività, m²/s", "Wavelength, m": "Lunghezza d’onda, m", "Time step, compared with the stability limit": "Passo temporale, rispetto al limite di stabilità", "Temperature along the bar": "Temperatura lungo la barra", "0.5": "0,5"}, "title": {"en": "Computational physics", "it": "Fisica computazionale"}}</script>
+<script id="cp-i18n-data" type="application/json">{"source": "en", "target": "it", "texts": {"‹ All subjects": "‹ Tutte le materie", "Computational physics": "Fisica computazionale", "Two bodies": "Due corpi", "Three bodies": "Tre corpi", "Euler": "Eulero", "Euler-Cromer": "Eulero-Cromer", "Verlet": "Verlet", "Back to the film": "Torna al film", "Where will Venus be tomorrow?": "Dove sarà Venere domani?", "The program knows where it is today and takes one step. Then again. Three ways to take that step, and only one drifts away.": "Il programma sa dov’è oggi e fa un passo. Poi un altro. Tre modi di fare quel passo, e solo uno si allontana.", "Change the time step, dt": "Cambia il passo temporale, dt", "One Venus year": "Un anno di Venere", "farthest from the Sun": "più lontano dal Sole", "True orbit": "Orbita vera", "108.9 million km": "108,9 milioni di km", "Moves Venus with the old speed, then corrects the speed.": "Sposta Venere con la velocità vecchia, poi corregge la velocità.", "The same two lines, the other way round: the speed first.": "Le stesse due righe, in ordine inverso: prima la velocità.", "No speed at all: the last two positions are enough.": "Nessuna velocità: bastano le ultime due posizioni.", "r is where Venus is, v its speed, f the pull of the Sun.": "r è dove si trova Venere, v la sua velocità, f l’attrazione del Sole.", "Does its energy stay the same?": "La sua energia resta la stessa?", "It should: Venus neither gains nor loses any.": "Dovrebbe: Venere non ne guadagna e non ne perde.", "Error in the energy, the largest so far": "Errore nell’energia, il più grande finora", "Verlet has no speed of its own: here it is measured from the point before to the point after.": "Verlet non ha una sua velocità: qui è misurata dal punto prima al punto dopo.", "What is the largest time step that still gives the right period?": "Qual è il passo più grande che dà ancora il periodo giusto?", "Right, in the program, means within 1 %: it starts from one day and halves the step while the error is larger. The film goes the other way, one turn after another with larger and larger steps.": "Giusto, nel programma, vuol dire entro l’1 %: parte da un giorno e dimezza il passo finché l’errore è più grande. Il film fa il contrario, un giro dopo l’altro con passi sempre più grandi.", "One turn, Verlet": "Un giro, Verlet", "step": "passo", "period off by": "periodo sbagliato del", "The largest step within 1 %": "Il passo più grande entro l’1 %", "the limit, 1 %": "il limite, 1 %", "For one turn Verlet needs": "Per un giro a Verlet bastano", ", Euler-Cromer 54. Euler needs almost": ", a Eulero-Cromer 54. A Eulero ne servono quasi", "6000": "6000", "Is Kepler’s third law true for Venus, the Earth and Mars?": "La terza legge di Keplero è vera per Venere, la Terra e Marte?", "The law says that the period squared, divided by the distance from the Sun cubed, is the same for every planet. T is in years, a in astronomical units: for the Earth both are 1.": "La legge dice che il periodo al quadrato, diviso la distanza dal Sole al cubo, è lo stesso per ogni pianeta. T è in anni, a in unità astronomiche: per la Terra valgono 1 tutti e due.", "Venus": "Venere", "Earth": "Terra", "Mars": "Marte", "Yes: it is": "Sì: è", "T² / a³": "T² / a³", "the same number": "lo stesso numero", ", to less than one part in ten thousand.": ", a meno di una parte su diecimila.", "Which start lasts?": "Quale partenza dura?", "Three stars, each as heavy as the Sun. What happens next depends only on where they start, r, and on their speed, v. In the program each start is a few lines, switched off with a #. Choose one to switch it on.": "Tre stelle, ognuna con la massa del Sole. Quello che succede dopo dipende solo da dove partono, r, e dalla loro velocità, v. Nel programma ogni partenza è fatta di poche righe, spente con un #. Scegline una per accenderla.", "In r, 1 is 5.3 billion km; in v, 1 is 30 km/s. K1 and K2 hold gravity and these units.": "In r, 1 vale 5,3 miliardi di km; in v, 1 vale 30 km/s. K1 e K2 contengono la gravità e queste unità.", "Of the nine, only": "Delle nove, solo la", "keeps its shape to the end of the run,": "mantiene la sua forma fino alla fine del calcolo,", "4075 years": "4075 anni", ", and only because the middle star starts exactly in the middle.": ", e solo perché la stella centrale parte esattamente al centro.", "An error grows 85 times at every turn of the triangle, and 59 000 times at every turn of the line.": "Un errore cresce di 85 volte a ogni giro del triangolo, e di 59 000 volte a ogni giro della fila.", "What does the smallest change do?": "Che cosa fa il più piccolo cambiamento?", "The start called “Alpha Centauri, nearly mirrored”, twice. The second time star 1 is moved by 5326 km, less than the radius of the Earth: in the film those are the hollow stars.": "La partenza chiamata «Alpha Centauri, quasi allo specchio», due volte. La seconda volta la stella 1 è spostata di 5326 km, meno del raggio della Terra: nel film sono le stelle vuote.", "Between the two, at this point of the film": "Tra le due, in questo punto del film", "For": "Per", "300 years": "300 anni", "they look the same. In the year 380 the same star is": "sembrano uguali. Nell’anno 380 la stessa stella è a", "5 billion km": "5 miliardi di km", "from where it would have been.": "da dove sarebbe stata.", "What throws a star out?": "Che cosa lancia via una stella?", "From the report:": "Dalla relazione:", "most simulations lose stability when a third body enters two stable orbits and acts as a gravitational sling.": "la maggior parte delle simulazioni perde stabilità quando un terzo corpo entra in 2 orbite stabili e funge da fionda gravitazionale", "Stars 2 and 3 pull star 1. r12 is the distance between 1 and 2: the smaller it is, the stronger the pull.": "Le stelle 2 e 3 attirano la stella 1. r12 è la distanza tra la 1 e la 2: più è piccola, più l’attrazione è forte.", "Nobody writes dt here: odeint chooses it, shorter when two stars pass close. rtol is the error it allows.": "Qui nessuno scrive dt: lo sceglie odeint, più corto quando due stelle passano vicine. rtol è l’errore che accetta.", "In the year 190 all three pass close together. Star 2 goes in at": "Nell’anno 190 passano tutte e tre vicine. La stella 2 entra a", "1.7 km/s": "1,7 km/s", "and comes out at": "ed esce a", "11.3 km/s": "11,3 km/s", ": the other two cannot hold it any more.": ": le altre due non possono più trattenerla.", "Added here": "Aggiunta qui", "Three equal stars can follow one another along a figure of eight. The report shows it as a picture, Figure 11 on page 46. The program has no start for it: these lines are added.": "Tre stelle uguali possono inseguirsi lungo un otto. La relazione lo mostra in una figura, la 11 a pagina 46. Nel programma non c’è una partenza per farlo: queste righe sono aggiunte.", "Is there a start that does last?": "C’è una partenza che dura davvero?", "Cristopher Moore found it in 1993, Alain Chenciner and Richard Montgomery proved it in 2000.": "Lo ha trovato Cristopher Moore nel 1993, lo hanno dimostrato Alain Chenciner e Richard Montgomery nel 2000.", "Yes. One turn takes": "Sì. Un giro dura", "214 years": "214 anni", ". Push one star 1 % farther out: after": ". Sposta una stella dell’1 % più in fuori: dopo", "the three are still together.": "le tre sono ancora insieme.", "1000 turns": "1000 giri", "The report": "La relazione", "The report of May 2024": "La relazione di maggio 2024", "PDF, 59 pages, in Italian": "PDF, 59 pagine", "the program for two bodies": "il programma per due corpi", "the program for three bodies": "il programma per tre corpi", "After May 2024 some starting values were corrected in the two files; the films follow the files. The bodies are drawn far larger than they are.": "Dopo maggio 2024 alcuni valori iniziali sono stati corretti nei due file; i film seguono i file. I corpi sono disegnati molto più grandi di quello che sono.", "Typeface: Atkinson Hyperlegible Next,": "Carattere: Atkinson Hyperlegible Next,", "Stars in the background: Yale Bright Star Catalogue, 5th edition.": "Stelle sullo sfondo: Yale Bright Star Catalogue, 5ª edizione.", "Lagrange’s triangle": "Triangolo di Lagrange", "Holds for almost 8 turns, 2200 years, then breaks.": "Regge per quasi 8 giri, 2200 anni, poi si rompe.", "Euler’s line": "Fila di Eulero", "Holds to the end of the run: 21 turns, 4075 years.": "Regge fino alla fine del calcolo: 21 giri, 4075 anni.", "Euler’s line, middle star moved by 1e-6": "Fila di Eulero, stella centrale spostata di 1e-6", "Only a comment in the file: 5326 km to one side, and it breaks after one turn.": "Nel file è solo un commento: 5326 km da un lato, e si rompe dopo un giro.", "Alpha Centauri and a third star": "Alpha Centauri e una terza stella", "In the year 190 one star is thrown out, two stay close.": "Nell’anno 190 una stella viene lanciata via, due restano strette.", "Alpha Centauri, nearly mirrored": "Alpha Centauri, quasi allo specchio", "They change partner several times; in the year 710 one is thrown out. Computed with 32 digits, all three stay for 4000 years.": "Si scambiano più volte; nell’anno 710 una viene lanciata via. Calcolate con 32 cifre, restano tutte e tre per 4000 anni.", "Alpha Centauri, smaller speeds": "Alpha Centauri, velocità più piccole", "Two stay close; the third goes 90 billion km away and is back after 3000 years.": "Due restano strette; la terza va a 90 miliardi di km e torna dopo 3000 anni.", "Isosceles triangle": "Triangolo isoscele", "No regular motion: in the year 87 two stars pass at 12 million km.": "Nessun moto regolare: nell’anno 87 due stelle passano a 12 milioni di km.", "Triangle at rest": "Triangolo da fermo", "All three fall and meet at the centre after 49 years.": "Cadono e si scontrano tutte e tre al centro dopo 49 anni.", "Triangle pushed inwards": "Triangolo spinto verso il centro", "The same fall, but they meet after 28 years.": "La stessa caduta, ma si scontrano dopo 28 anni.", "2.25 days": "2,25 giorni", "0.13 %": "0,13 %", "100 steps": "100 passi", "4.49 days": "4,49 giorni", "0.53 %": "0,53 %", "50 steps": "50 passi", "6.07 days": "6,07 giorni", "0.95 %": "0,95 %", "37 steps": "37 passi", "9.36 days": "9,36 giorni", "2.2 %": "2,2 %", "24 steps": "24 passi", "18.72 days": "18,72 giorni", "8.3 %": "8,3 %", "12 steps": "12 passi", "28.08 days": "28,08 giorni", "19 %": "19 %", "8 steps": "8 passi", "37.44 days": "37,44 giorni", "38 %": "38 %", "6 steps": "6 passi", "4.16 days": "4,16 giorni", "54 minutes": "54 minuti", "1.0000": "1,0000", "1.0001": "1,0001"}, "attrs": {"Venus goes around the Sun, computed with three methods. The Euler orbit drifts outwards.": "Venere gira attorno al Sole, calcolata con tre metodi. L’orbita di Eulero scivola verso l’esterno.", "The orbit of Venus after one Venus year, with the time step you chose": "L’orbita di Venere dopo un anno di Venere, con il passo temporale scelto", "Starting positions": "Posizioni di partenza", "The error in the energy over three years, one line for each method, on a logarithmic scale": "L’errore nell’energia in tre anni, una linea per ogni metodo, su scala logaritmica", "Steps tried with Verlet": "Passi provati con Verlet"}, "title": {"en": "Computational physics", "it": "Fisica computazionale"}}</script>
 <script id="cp-i18n-runtime">
 (function(){
   const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
@@ -134,6 +193,7 @@
   window.CP_LANGUAGE = lang;
 })();
 </script>
+<script src="film/player.js"></script>
 <script src="room/calc.js"></script>
 <script src="room/room.js"></script>
 </body>

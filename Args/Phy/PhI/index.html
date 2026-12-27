@@ -60,8 +60,12 @@
             text-shadow: 0 1px 0 rgba(255, 238, 208, .5);
         }
         .language-switch button.is-active { border-bottom: 2px solid var(--brucio); }
+        /* What the sheets are and what the ruler counts */
+        .legenda { width: 100%; margin: .5rem 0 0; text-align: center; font: 1.06rem/1.5 Georgia, "Times New Roman", serif; color: var(--brucio); text-shadow: 0 1px 0 rgba(255, 238, 208, .5); }
+        .legenda span { display: inline-block; text-wrap: balance; }
+        .capitoli { display: none; }
         /* No sheets: only their writing, in the wood. The white margins are cut and overlap nothing */
-        .image-gallery { display: flex; flex-direction: column; align-items: center; gap: 4.5rem; padding: 2.4rem 0 4rem; overflow-x: hidden; overflow-x: clip; }
+        .image-gallery { display: flex; flex-direction: column; align-items: center; gap: 4.5rem; padding: 0 0 4rem; overflow-x: hidden; overflow-x: clip; }
         .image-gallery img {
             --w: min(1400px, 160%);
             width: var(--w);
@@ -75,6 +79,8 @@
             opacity: .96;
             scroll-margin-top: 1.5rem;
         }
+        /* Without this a hand that drags over the wood turns the sheets dark blue */
+        .image-gallery img::selection { background: transparent; }
         /* A few sheets are wider than the others */
         #p027, #p027 + .tenue, #p085, #p101, #p101 + .tenue, #p111, #p112, #p113, #p114, #p131, #p132, #p133, #p140, #p148 { --w: min(1400px, 92%); }
         #p111, #p112, #p113, #p114 { aspect-ratio: 2000 / 2210; object-position: 50% 53%; }
@@ -105,6 +111,7 @@
             box-shadow: 0 1px 1px rgba(60, 25, 5, .35), 0 9px 16px -6px rgba(60, 25, 5, .5);
             transform: rotate(-.7deg);
             font: 1.06rem/1.5 Georgia, "Times New Roman", serif;
+            font-variant-numeric: lining-nums;
             color: #1c1c1c;
         }
         .foglietto::before {
@@ -132,7 +139,7 @@
             touch-action: pinch-zoom;
         }
         .scala { position: absolute; }
-        .scala b { position: absolute; font: 600 10px/1 Arial, sans-serif; }
+        .scala b { position: absolute; font: 600 11px/1 Arial, sans-serif; }
         .scala a { position: absolute; border: 0; }
         .scala a::after { content: ""; position: absolute; background: #b3261a; opacity: .85; }
         .cartellino, .righello a span {
@@ -142,13 +149,13 @@
             background: #fffdf6;
             color: #1c1c1c;
             font: 15px/1.3 Georgia, "Times New Roman", serif;
+            font-variant-numeric: lining-nums;
             text-shadow: none;
             white-space: nowrap;
             box-shadow: 0 2px 6px rgba(60, 25, 5, .45);
             pointer-events: none;
         }
-        .righello a:hover span, .righello a:focus-visible span, .cartellino.si { opacity: 1; }
-        .righello:has(a:hover) .cartellino.si { opacity: 0; }
+        .foro:hover span, .righello a:focus-visible span, .cartellino.si { opacity: 1; }
         .foro { display: none; }
         .matita { position: absolute; width: 400px; height: 65px; background: url('img/matita.webp') 0 0 / 100% 100%; pointer-events: none; will-change: transform; }
         @media (min-width: 1080px) and (min-height: 480px) {
@@ -179,7 +186,16 @@
             .scala a span { right: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
             .foro span { right: 40px; top: -9px; }
             .cartellino { right: calc(100% + 10px); top: 23px; transform: translateY(calc(var(--qui, 0) * var(--mm) * 188 - 50%)); }
-            .matita { left: calc(100% - 7px); top: -9px; transform: translateY(calc(var(--qui, 0) * var(--mm) * 188)); }
+            .matita { left: calc(100% - 7px); top: -9px; transform: translateY(calc(var(--qui, 0) * var(--mm) * 188)); pointer-events: auto; cursor: grab; }
+        }
+        /* On the first screen the red marks have their names, written in the wood beside them: they go away with it */
+        @media (min-width: 1280px) and (min-height: 480px) {
+            .capitoli { display: block; position: absolute; z-index: 1; top: 48px; right: calc(clamp(50px, 50vw - 590px, 240px) + 56px); }
+            .capitoli a { position: absolute; right: 0; top: calc(var(--mm) * var(--k)); transform: translateY(-50%); box-sizing: content-box; width: max-content; max-width: 152px; padding: 12px 0; border: 0; text-align: right; text-wrap: balance; font: 14px/1.2 Georgia, "Times New Roman", serif; text-shadow: 0 1px 0 rgba(255, 238, 208, .5); }
+            .capitoli a:hover { text-decoration: underline; }
+            /* Statics is two pages long: one name above its line, the next below */
+            .capitoli a[href="#p117"] { transform: translateY(-100%); padding-bottom: 0; }
+            .capitoli a[href="#p119"] { transform: none; padding-top: 0; }
         }
         /* Where there is no room beside the writing the ruler lies along the bottom */
         @media (max-width: 1079.98px), (max-height: 479.98px) {
@@ -206,7 +222,7 @@
             .scala a { left: calc(var(--mm) * var(--k) - 1px); top: 0; width: 3px; height: 100%; pointer-events: none; }
             .scala a::after { left: 0; top: 0; width: 2px; height: 15px; }
             .scala a span { left: 0; bottom: calc(100% + 8px); transform: translateX(calc(var(--k) / 188 * -100%)); }
-            .cartellino { left: 50%; bottom: calc(100% + 34px); transform: translateX(-50%); }
+            .cartellino { left: calc(15px + var(--qui, 0) * var(--mm) * 188); bottom: calc(100% + 34px); transform: translateX(calc(var(--qui, 0) * -100%)); }
             .matita { left: 15px; top: 0; width: 200px; height: 33px; margin: -16.5px 0 0 -3px; transform-origin: 3px 50%; transform: translateX(calc(var(--qui, 0) * var(--mm) * 188)) rotate(90deg); }
             #p027, #p027 + .tenue, #p085, #p101, #p101 + .tenue, #p111, #p112, #p113, #p114, #p131, #p132, #p133, #p140, #p148 { --w: min(1400px, 128%); }
             /* Four sheets with a line that runs past the margin */
@@ -243,6 +259,16 @@
     <div class="language-switch" data-i18n-skip="true" role="group" aria-label="Lingua / Language">
       <button data-language="it" type="button" aria-pressed="false">ITA</button>
       <button data-language="en" type="button" aria-pressed="false">ENG</button>
+    </div>
+    <p class="legenda"><span>Esercizi svolti.</span> <span>Scorri sul righello: un millimetro è una pagina, una riga rossa un capitolo.</span></p>
+    <div class="capitoli" aria-hidden="true">
+        <a href="#p001" style="--k:0" tabindex="-1">Vettori, cinematica, dinamica</a>
+        <a href="#p057" style="--k:56" tabindex="-1">Lavoro ed energia</a>
+        <a href="#p076" style="--k:75" tabindex="-1">Quantità di moto, urti e rotazioni</a>
+        <a href="#p097" style="--k:96" tabindex="-1">Momento angolare dei corpi rigidi</a>
+        <a href="#p117" style="--k:116" tabindex="-1">Statica</a>
+        <a href="#p119" style="--k:118" tabindex="-1">Oscillazioni e onde</a>
+        <a href="#p148" style="--k:147" tabindex="-1">Termodinamica</a>
     </div>
 </header>
 <div class="image-gallery">
@@ -483,7 +509,7 @@
         <br>
         <a href="#top" class="download-button" style="display:inline-block;margin-top:10px;">Torna su</a>
     </footer>
-<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"La domanda chiede l'affermazione sbagliata: è «velocità costante lungo y». Il proiettile cade, quindi lungo y il centro di massa accelera.":"The question asks which statement is wrong: it is “constant velocity along y”. The bullet falls, so along y the centre of mass accelerates.","La domanda chiede l'affermazione non corretta: è «ω non cambia». L'acqua va verso l'esterno, I aumenta, L non cambia: ω diminuisce.":"The question asks which statement is wrong: “ω does not change”. The water moves outwards, I grows, L stays the same: ω decreases.","La domanda chiede l'affermazione sbagliata: è «lavoro negativo». L non cambia, I diminuisce, l'energia cinetica L²/2I aumenta.":"The question asks which statement is wrong: it is “negative work”. L does not change, I decreases, the kinetic energy L²/2I grows.","La differenza di cammino è d₁ = 1,5 λ, non d₂ - d₁: le onde arrivano in opposizione di fase e l'ampiezza è 0.":"The path difference is d₁ = 1.5 λ, not d₂ - d₁: the waves arrive in antiphase and the amplitude is 0.","La pendenza sposta l'equilibrio ma non cambia il periodo, niente cos²θ: T = 2π √(m/k) = 2π √(1,3/191) = 0,518 s.":"The slope shifts the equilibrium but does not change the period, no cos²θ: T = 2π √(m/k) = 2π √(1.3/191) = 0.518 s.","Lungo l'isoterma il lavoro è nRT ln 2 = 11139 J, non 8962; lungo l'isobara se ne restituisce ½ nRT = 8035 J: W = 3104 J.":"Along the isotherm the work is nRT ln 2 = 11139 J, not 8962; along the isobar ½ nRT = 8035 J of it is given back: W = 3104 J.","L'energia cinetica è 30 023 337 J, non 2 992 177 J (pagina 157): da qui 30,45 K, non 3,04.":"The kinetic energy is 30,023,337 J, not 2,992,177 J (page 157): hence 30.45 K, not 3.04.","In b il volume è V₂, non V₁: p = 4630 · (318/200) · (3,4/4,08) = 6135 Pa, L = ½ · 0,68 · (6135 - 4630) = 512 J.":"At b the volume is V₂, not V₁: p = 4630 · (318/200) · (3.4/4.08) = 6135 Pa, L = ½ · 0.68 · (6135 - 4630) = 512 J.","Quell'espressione vale 0,460 m. All'equilibrio la molla bilancia la pressione finale, col gas a h + x e non a 2h: kx = nRT/(h + x), x = 0,487 m.":"That expression gives 0.460 m. At equilibrium the spring balances the final pressure, with the gas at h + x and not at 2h: kx = nRT/(h + x), x = 0.487 m.","BC è adiabatica: il calore entra solo lungo AB. Con γ = 5/3 il rendimento è (113,63 - 22,09) J / 146,77 J = 62,4%, con γ = 1,67 è 62,6%.":"BC is adiabatic: heat enters only along AB. With γ = 5/3 the efficiency is (113.63 - 22.09) J / 146.77 J = 62.4%, with γ = 1.67 it is 62.6%.","Le pressioni in A e in B sono scambiate, nRT ln 2 è 4450 J e manca il calore assorbito lungo AB: η = (ln 2 - ½)/(ln 2 + ¾) = 13,4%.":"The pressures at A and B are swapped, nRT ln 2 is 4450 J and the heat absorbed along AB is missing: η = (ln 2 - ½)/(ln 2 + ¾) = 13.4%.","Una compressione adiabatica scalda il gas: con +597 J viene 289 K. I 257 K del quiz vengono con -597 J, cioè con un'espansione.":"An adiabatic compression heats the gas: with +597 J it ends at 289 K. The quiz's 257 K comes with -597 J, that is, with an expansion.","In A le barrette sono in serie: H = (T₁ - T₂)/2R. In B ognuna porta (T₁ - T₂)/R = 2H, quindi in tutto 4H.":"In A the bars are in series: H = (T₁ - T₂)/2R. In B each one carries (T₁ - T₂)/R = 2H, so 4H in all.","È l'acqua che scalda il termometro, quindi il segno è più: 45,1 + 0,58 ≈ 45,7 °C.":"It is the water that warms the thermometer, so the sign is plus: 45.1 + 0.58 ≈ 45.7 °C.","Tutte le materie":"All subjects","Fisica I (FI)":"Physics I (FI)","Scarica il PDF":"Download PDF","Scorri fino a giù":"Scroll to bottom","Torna all'":"Return to the ","Indice Principale":"main index","Torna su":"Back to top","Vettori, cinematica, dinamica":"Vectors, kinematics, dynamics","Lavoro ed energia":"Work and energy","Quantità di moto, urti e rotazioni":"Momentum, collisions and rotations","Momento angolare dei corpi rigidi":"Angular momentum of rigid bodies","Statica":"Statics","Oscillazioni e onde":"Oscillations and waves","Termodinamica":"Thermodynamics"},"attrs":{"Pagina 1":"Page 1","Pagina 2":"Page 2","Pagina 3":"Page 3","Pagina 4":"Page 4","Pagina 5":"Page 5","Pagina 6":"Page 6","Pagina 7":"Page 7","Pagina 8":"Page 8","Pagina 9":"Page 9","Pagina 10":"Page 10","Pagina 11":"Page 11","Pagina 12":"Page 12","Pagina 13":"Page 13","Pagina 14":"Page 14","Pagina 15":"Page 15","Pagina 16":"Page 16","Pagina 17":"Page 17","Pagina 18":"Page 18","Pagina 19":"Page 19","Pagina 20":"Page 20","Pagina 21":"Page 21","Pagina 22":"Page 22","Pagina 23":"Page 23","Pagina 24":"Page 24","Pagina 25":"Page 25","Pagina 26":"Page 26","Pagina 27":"Page 27","Pagina 28":"Page 28","Pagina 29":"Page 29","Pagina 30":"Page 30","Pagina 31":"Page 31","Pagina 32":"Page 32","Pagina 33":"Page 33","Pagina 34":"Page 34","Pagina 35":"Page 35","Pagina 36":"Page 36","Pagina 37":"Page 37","Pagina 38":"Page 38","Pagina 39":"Page 39","Pagina 40":"Page 40","Pagina 41":"Page 41","Pagina 42":"Page 42","Pagina 43":"Page 43","Pagina 44":"Page 44","Pagina 45":"Page 45","Pagina 46":"Page 46","Pagina 47":"Page 47","Pagina 48":"Page 48","Pagina 49":"Page 49","Pagina 50":"Page 50","Pagina 51":"Page 51","Pagina 52":"Page 52","Pagina 53":"Page 53","Pagina 54":"Page 54","Pagina 55":"Page 55","Pagina 56":"Page 56","Pagina 57":"Page 57","Pagina 58":"Page 58","Pagina 59":"Page 59","Pagina 60":"Page 60","Pagina 61":"Page 61","Pagina 62":"Page 62","Pagina 63":"Page 63","Pagina 64":"Page 64","Pagina 65":"Page 65","Pagina 66":"Page 66","Pagina 67":"Page 67","Pagina 68":"Page 68","Pagina 69":"Page 69","Pagina 70":"Page 70","Pagina 71":"Page 71","Pagina 72":"Page 72","Pagina 73":"Page 73","Pagina 74":"Page 74","Pagina 75":"Page 75","Pagina 76":"Page 76","Pagina 77":"Page 77","Pagina 78":"Page 78","Pagina 79":"Page 79","Pagina 80":"Page 80","Pagina 81":"Page 81","Pagina 82":"Page 82","Pagina 83":"Page 83","Pagina 84":"Page 84","Pagina 85":"Page 85","Pagina 86":"Page 86","Pagina 87":"Page 87","Pagina 88":"Page 88","Pagina 89":"Page 89","Pagina 90":"Page 90","Pagina 91":"Page 91","Pagina 92":"Page 92","Pagina 93":"Page 93","Pagina 94":"Page 94","Pagina 95":"Page 95","Pagina 96":"Page 96","Pagina 97":"Page 97","Pagina 98":"Page 98","Pagina 99":"Page 99","Pagina 100":"Page 100","Pagina 101":"Page 101","Pagina 102":"Page 102","Pagina 103":"Page 103","Pagina 104":"Page 104","Pagina 105":"Page 105","Pagina 106":"Page 106","Pagina 107":"Page 107","Pagina 108":"Page 108","Pagina 109":"Page 109","Pagina 110":"Page 110","Pagina 111":"Page 111","Pagina 112":"Page 112","Pagina 113":"Page 113","Pagina 114":"Page 114","Pagina 115":"Page 115","Pagina 116":"Page 116","Pagina 117":"Page 117","Pagina 118":"Page 118","Pagina 119":"Page 119","Pagina 120":"Page 120","Pagina 121":"Page 121","Pagina 122":"Page 122","Pagina 123":"Page 123","Pagina 124":"Page 124","Pagina 125":"Page 125","Pagina 126":"Page 126","Pagina 127":"Page 127","Pagina 128":"Page 128","Pagina 129":"Page 129","Pagina 130":"Page 130","Pagina 131":"Page 131","Pagina 132":"Page 132","Pagina 133":"Page 133","Pagina 134":"Page 134","Pagina 135":"Page 135","Pagina 136":"Page 136","Pagina 137":"Page 137","Pagina 138":"Page 138","Pagina 139":"Page 139","Pagina 140":"Page 140","Pagina 141":"Page 141","Pagina 142":"Page 142","Pagina 143":"Page 143","Pagina 144":"Page 144","Pagina 145":"Page 145","Pagina 146":"Page 146","Pagina 147":"Page 147","Pagina 148":"Page 148","Pagina 149":"Page 149","Pagina 150":"Page 150","Pagina 151":"Page 151","Pagina 152":"Page 152","Pagina 153":"Page 153","Pagina 154":"Page 154","Pagina 155":"Page 155","Pagina 156":"Page 156","Pagina 157":"Page 157","Pagina 158":"Page 158","Pagina 159":"Page 159","Pagina 160":"Page 160","Pagina 161":"Page 161","Pagina 162":"Page 162","Pagina 163":"Page 163","Pagina 164":"Page 164","Pagina 165":"Page 165","Pagina 166":"Page 166","Pagina 167":"Page 167","Pagina 168":"Page 168","Pagina 169":"Page 169","Pagina 170":"Page 170","Pagina 171":"Page 171","Pagina 172":"Page 172","Pagina 173":"Page 173","Pagina 174":"Page 174","Pagina 175":"Page 175","Pagina 176":"Page 176","Pagina 177":"Page 177","Pagina 178":"Page 178","Pagina 179":"Page 179","Pagina 180":"Page 180","Pagina 181":"Page 181","Pagina 182":"Page 182","Pagina 183":"Page 183","Pagina 184":"Page 184","Pagina 185":"Page 185","Pagina 186":"Page 186","Pagina 187":"Page 187","Pagina 188":"Page 188","Righello delle pagine":"Page ruler"},"title":{"it":"Fisica I (FI)","en":"Physics I (FI)"}}</script>
+<script id="cp-i18n-data" type="application/json">{"source":"it","target":"en","texts":{"La domanda chiede l'affermazione sbagliata: è «velocità costante lungo y». Il proiettile cade, quindi lungo y il centro di massa accelera.":"The question asks which statement is wrong: it is “constant velocity along y”. The bullet falls, so along y the centre of mass accelerates.","La domanda chiede l'affermazione non corretta: è «ω non cambia». L'acqua va verso l'esterno, I aumenta, L non cambia: ω diminuisce.":"The question asks which statement is wrong: “ω does not change”. The water moves outwards, I grows, L stays the same: ω decreases.","La domanda chiede l'affermazione sbagliata: è «lavoro negativo». L non cambia, I diminuisce, l'energia cinetica L²/2I aumenta.":"The question asks which statement is wrong: it is “negative work”. L does not change, I decreases, the kinetic energy L²/2I grows.","La differenza di cammino è d₁ = 1,5 λ, non d₂ - d₁: le onde arrivano in opposizione di fase e l'ampiezza è 0.":"The path difference is d₁ = 1.5 λ, not d₂ - d₁: the waves arrive in antiphase and the amplitude is 0.","La pendenza sposta l'equilibrio ma non cambia il periodo, niente cos²θ: T = 2π √(m/k) = 2π √(1,3/191) = 0,518 s.":"The slope shifts the equilibrium but does not change the period, no cos²θ: T = 2π √(m/k) = 2π √(1.3/191) = 0.518 s.","Lungo l'isoterma il lavoro è nRT ln 2 = 11139 J, non 8962; lungo l'isobara se ne restituisce ½ nRT = 8035 J: W = 3104 J.":"Along the isotherm the work is nRT ln 2 = 11139 J, not 8962; along the isobar ½ nRT = 8035 J of it is given back: W = 3104 J.","L'energia cinetica è 30 023 337 J, non 2 992 177 J (pagina 157): da qui 30,45 K, non 3,04.":"The kinetic energy is 30,023,337 J, not 2,992,177 J (page 157): hence 30.45 K, not 3.04.","In b il volume è V₂, non V₁: p = 4630 · (318/200) · (3,4/4,08) = 6135 Pa, L = ½ · 0,68 · (6135 - 4630) = 512 J.":"At b the volume is V₂, not V₁: p = 4630 · (318/200) · (3.4/4.08) = 6135 Pa, L = ½ · 0.68 · (6135 - 4630) = 512 J.","Quell'espressione vale 0,460 m. All'equilibrio la molla bilancia la pressione finale, col gas a h + x e non a 2h: kx = nRT/(h + x), x = 0,487 m.":"That expression gives 0.460 m. At equilibrium the spring balances the final pressure, with the gas at h + x and not at 2h: kx = nRT/(h + x), x = 0.487 m.","BC è adiabatica: il calore entra solo lungo AB. Con γ = 5/3 il rendimento è (113,63 - 22,09) J / 146,77 J = 62,4%, con γ = 1,67 è 62,6%.":"BC is adiabatic: heat enters only along AB. With γ = 5/3 the efficiency is (113.63 - 22.09) J / 146.77 J = 62.4%, with γ = 1.67 it is 62.6%.","Le pressioni in A e in B sono scambiate, nRT ln 2 è 4450 J e manca il calore assorbito lungo AB: η = (ln 2 - ½)/(ln 2 + ¾) = 13,4%.":"The pressures at A and B are swapped, nRT ln 2 is 4450 J and the heat absorbed along AB is missing: η = (ln 2 - ½)/(ln 2 + ¾) = 13.4%.","Una compressione adiabatica scalda il gas: con +597 J viene 289 K. I 257 K del quiz vengono con -597 J, cioè con un'espansione.":"An adiabatic compression heats the gas: with +597 J it ends at 289 K. The quiz's 257 K comes with -597 J, that is, with an expansion.","In A le barrette sono in serie: H = (T₁ - T₂)/2R. In B ognuna porta (T₁ - T₂)/R = 2H, quindi in tutto 4H.":"In A the bars are in series: H = (T₁ - T₂)/2R. In B each one carries (T₁ - T₂)/R = 2H, so 4H in all.","È l'acqua che scalda il termometro, quindi il segno è più: 45,1 + 0,58 ≈ 45,7 °C.":"It is the water that warms the thermometer, so the sign is plus: 45.1 + 0.58 ≈ 45.7 °C.","Tutte le materie":"All subjects","Fisica I (FI)":"Physics I (FI)","Scarica il PDF":"Download PDF","Scorri fino a giù":"Scroll to bottom","Torna all'":"Return to the ","Indice Principale":"main index","Torna su":"Back to top","Vettori, cinematica, dinamica":"Vectors, kinematics, dynamics","Lavoro ed energia":"Work and energy","Quantità di moto, urti e rotazioni":"Momentum, collisions and rotations","Momento angolare dei corpi rigidi":"Angular momentum of rigid bodies","Statica":"Statics","Oscillazioni e onde":"Oscillations and waves","Termodinamica":"Thermodynamics","Esercizi svolti.":"Solved exercises, in Italian.","Scorri sul righello: un millimetro è una pagina, una riga rossa un capitolo.":"Slide along the ruler: a millimetre is a page, a red line a chapter."},"attrs":{"Pagina 1":"Page 1","Pagina 2":"Page 2","Pagina 3":"Page 3","Pagina 4":"Page 4","Pagina 5":"Page 5","Pagina 6":"Page 6","Pagina 7":"Page 7","Pagina 8":"Page 8","Pagina 9":"Page 9","Pagina 10":"Page 10","Pagina 11":"Page 11","Pagina 12":"Page 12","Pagina 13":"Page 13","Pagina 14":"Page 14","Pagina 15":"Page 15","Pagina 16":"Page 16","Pagina 17":"Page 17","Pagina 18":"Page 18","Pagina 19":"Page 19","Pagina 20":"Page 20","Pagina 21":"Page 21","Pagina 22":"Page 22","Pagina 23":"Page 23","Pagina 24":"Page 24","Pagina 25":"Page 25","Pagina 26":"Page 26","Pagina 27":"Page 27","Pagina 28":"Page 28","Pagina 29":"Page 29","Pagina 30":"Page 30","Pagina 31":"Page 31","Pagina 32":"Page 32","Pagina 33":"Page 33","Pagina 34":"Page 34","Pagina 35":"Page 35","Pagina 36":"Page 36","Pagina 37":"Page 37","Pagina 38":"Page 38","Pagina 39":"Page 39","Pagina 40":"Page 40","Pagina 41":"Page 41","Pagina 42":"Page 42","Pagina 43":"Page 43","Pagina 44":"Page 44","Pagina 45":"Page 45","Pagina 46":"Page 46","Pagina 47":"Page 47","Pagina 48":"Page 48","Pagina 49":"Page 49","Pagina 50":"Page 50","Pagina 51":"Page 51","Pagina 52":"Page 52","Pagina 53":"Page 53","Pagina 54":"Page 54","Pagina 55":"Page 55","Pagina 56":"Page 56","Pagina 57":"Page 57","Pagina 58":"Page 58","Pagina 59":"Page 59","Pagina 60":"Page 60","Pagina 61":"Page 61","Pagina 62":"Page 62","Pagina 63":"Page 63","Pagina 64":"Page 64","Pagina 65":"Page 65","Pagina 66":"Page 66","Pagina 67":"Page 67","Pagina 68":"Page 68","Pagina 69":"Page 69","Pagina 70":"Page 70","Pagina 71":"Page 71","Pagina 72":"Page 72","Pagina 73":"Page 73","Pagina 74":"Page 74","Pagina 75":"Page 75","Pagina 76":"Page 76","Pagina 77":"Page 77","Pagina 78":"Page 78","Pagina 79":"Page 79","Pagina 80":"Page 80","Pagina 81":"Page 81","Pagina 82":"Page 82","Pagina 83":"Page 83","Pagina 84":"Page 84","Pagina 85":"Page 85","Pagina 86":"Page 86","Pagina 87":"Page 87","Pagina 88":"Page 88","Pagina 89":"Page 89","Pagina 90":"Page 90","Pagina 91":"Page 91","Pagina 92":"Page 92","Pagina 93":"Page 93","Pagina 94":"Page 94","Pagina 95":"Page 95","Pagina 96":"Page 96","Pagina 97":"Page 97","Pagina 98":"Page 98","Pagina 99":"Page 99","Pagina 100":"Page 100","Pagina 101":"Page 101","Pagina 102":"Page 102","Pagina 103":"Page 103","Pagina 104":"Page 104","Pagina 105":"Page 105","Pagina 106":"Page 106","Pagina 107":"Page 107","Pagina 108":"Page 108","Pagina 109":"Page 109","Pagina 110":"Page 110","Pagina 111":"Page 111","Pagina 112":"Page 112","Pagina 113":"Page 113","Pagina 114":"Page 114","Pagina 115":"Page 115","Pagina 116":"Page 116","Pagina 117":"Page 117","Pagina 118":"Page 118","Pagina 119":"Page 119","Pagina 120":"Page 120","Pagina 121":"Page 121","Pagina 122":"Page 122","Pagina 123":"Page 123","Pagina 124":"Page 124","Pagina 125":"Page 125","Pagina 126":"Page 126","Pagina 127":"Page 127","Pagina 128":"Page 128","Pagina 129":"Page 129","Pagina 130":"Page 130","Pagina 131":"Page 131","Pagina 132":"Page 132","Pagina 133":"Page 133","Pagina 134":"Page 134","Pagina 135":"Page 135","Pagina 136":"Page 136","Pagina 137":"Page 137","Pagina 138":"Page 138","Pagina 139":"Page 139","Pagina 140":"Page 140","Pagina 141":"Page 141","Pagina 142":"Page 142","Pagina 143":"Page 143","Pagina 144":"Page 144","Pagina 145":"Page 145","Pagina 146":"Page 146","Pagina 147":"Page 147","Pagina 148":"Page 148","Pagina 149":"Page 149","Pagina 150":"Page 150","Pagina 151":"Page 151","Pagina 152":"Page 152","Pagina 153":"Page 153","Pagina 154":"Page 154","Pagina 155":"Page 155","Pagina 156":"Page 156","Pagina 157":"Page 157","Pagina 158":"Page 158","Pagina 159":"Page 159","Pagina 160":"Page 160","Pagina 161":"Page 161","Pagina 162":"Page 162","Pagina 163":"Page 163","Pagina 164":"Page 164","Pagina 165":"Page 165","Pagina 166":"Page 166","Pagina 167":"Page 167","Pagina 168":"Page 168","Pagina 169":"Page 169","Pagina 170":"Page 170","Pagina 171":"Page 171","Pagina 172":"Page 172","Pagina 173":"Page 173","Pagina 174":"Page 174","Pagina 175":"Page 175","Pagina 176":"Page 176","Pagina 177":"Page 177","Pagina 178":"Page 178","Pagina 179":"Page 179","Pagina 180":"Page 180","Pagina 181":"Page 181","Pagina 182":"Page 182","Pagina 183":"Page 183","Pagina 184":"Page 184","Pagina 185":"Page 185","Pagina 186":"Page 186","Pagina 187":"Page 187","Pagina 188":"Page 188","Righello delle pagine":"Page ruler"},"title":{"it":"Fisica I (FI)","en":"Physics I (FI)"}}</script>
 <script id="cp-i18n-runtime">
 (function(){
   const data = JSON.parse(document.getElementById('cp-i18n-data').textContent);
@@ -532,12 +558,13 @@
 })();
 </script>
 <script>
-// The pencil follows the page you are reading; pressing the ruler takes you there
+// The pencil follows the page you are reading; pressing the ruler, or pulling the pencil, takes you there
 (function () {
   const ruler = document.querySelector('.righello'), scale = ruler.querySelector('.scala'), tag = ruler.querySelector('.cartellino'), pencil = ruler.querySelector('.matita');
   const gallery = document.querySelector('.image-gallery'), sheets = [...gallery.querySelectorAll('img[id]')];
   const doors = [...scale.querySelectorAll('a')].map(a => [+a.hash.slice(2), a.textContent]);
   let waiting = false, timer = 0, held = null, start = null, door = null, here = null, tall = gallery.offsetHeight;
+  let now = 1, at = 0, taken = false, grip = 0, free = false;
   function place() {
     waiting = false;
     const line = innerHeight * .4;
@@ -545,7 +572,9 @@
     while (a < b) { const m = (a + b + 1) >> 1; if (sheets[m].getBoundingClientRect().top <= line) a = m; else b = m - 1; }
     const box = sheets[a].getBoundingClientRect(), part = (line - box.top) / box.height, page = Math.min(1, Math.max(0, part));
     here = part < 0 ? null : [sheets[a], part];
-    for (const e of tag.classList.contains('si') ? [pencil, tag] : [pencil]) e.style.setProperty('--qui', ((a + page) / sheets.length).toFixed(5));
+    now = a + 1;
+    at = (a + page) / sheets.length;
+    for (const e of tag.classList.contains('si') && !free ? [pencil, tag] : [pencil]) e.style.setProperty('--qui', at.toFixed(5));
   }
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(place); } };
   addEventListener('scroll', later, { passive: true });
@@ -557,43 +586,72 @@
     }
     later();
   });
-  function go(event) {
-    const box = scale.getBoundingClientRect(), upright = box.height > box.width;
-    const part = upright ? (event.clientY - box.top) / box.height : (event.clientX - box.left) / box.width;
-    const n = Math.min(sheets.length, Math.max(1, Math.ceil(part * sheets.length)));
-    if (n === 1) scrollTo(0, 0); else sheets[n - 1].scrollIntoView();
+  // Where the hand is along the ruler, from 0 to 1
+  function hand(event) {
+    const box = scale.getBoundingClientRect();
+    return box.height > box.width ? (event.clientY - box.top) / box.height : (event.clientX - box.left) / box.width;
+  }
+  // The sheet at that point; closer than `reach` pixels to a red mark, the first sheet of its chapter
+  function sheet(part, reach) {
+    const long = Math.max(scale.offsetWidth, scale.offsetHeight), far = d => Math.abs((d[0] - 1) / sheets.length - part) * long;
+    const mark = doors.reduce((a, b) => far(b) < far(a) ? b : a);
+    return far(mark) < reach ? mark[0] : Math.min(sheets.length, Math.max(1, Math.ceil(part * sheets.length)));
+  }
+  function say(n) {
     tag.textContent = n + ' · ' + doors.filter(d => d[0] <= n).pop()[1];
     clearTimeout(timer);
     tag.classList.add('si');
+  }
+  function go(event, reach = 0) {
+    const n = sheet(hand(event) + grip, reach);
+    if (n === 1) scrollTo(0, 0); else sheets[n - 1].scrollIntoView();
+    free = false;
+    say(n);
     later();
+  }
+  // A free mouse reads the ruler: page and chapter under it, or, on the pencil, where you are
+  function look(event) {
+    if (event.target.closest('.foro')) return tag.classList.remove('si');
+    const part = event.target === pencil ? at : Math.min(1, Math.max(0, hand(event)));
+    free = true;
+    say(event.target === pencil ? now : sheet(part, 4.5));
+    tag.style.setProperty('--qui', part.toFixed(5));
   }
   function moved(event) {
     const x = Math.abs(event.clientX - start.clientX), y = Math.abs(event.clientY - start.clientY);
     return scale.offsetHeight > scale.offsetWidth ? [y, x] : [x, y];
   }
-  const drop = () => { held = start = door = null; };
+  const drop = () => { held = start = door = null; taken = false; grip = 0; };
   // A mouse goes at once. A finger or a pen, or a press on a red mark, waits: it may tap, slide along the ruler, or only pass from here to scroll the page
   ruler.addEventListener('pointerdown', event => {
     if (event.button || !event.isPrimary) return;
     held = event.pointerId;
     ruler.setPointerCapture(held);
     door = event.target.closest('a');
-    start = door || event.pointerType !== 'mouse' ? event : null;
-    if (!start) go(event);
+    // The pencil is held where the hand took it: it does not jump under the finger
+    taken = event.target === pencil;
+    if (taken) { grip = at - hand(event); free = false; say(now); later(); }
+    start = door || taken || event.pointerType !== 'mouse' ? event : null;
+    if (!start) go(event, 4.5);
   });
   ruler.addEventListener('pointermove', event => {
+    if (held === null && event.pointerType === 'mouse') return look(event);
     if (event.pointerId !== held) return;
-    if (start) { const [along, across] = moved(event); if (along < 8 || along < across) return; start = door = null; }
+    if (start) { const [along, across] = moved(event); if (along < (taken ? 3 : 8) || along < across) return; start = door = null; }
     go(event);
   });
+  ruler.addEventListener('pointerleave', () => { if (held === null && free) tag.classList.remove('si'); });
   ruler.addEventListener('pointerup', event => {
-    if (start && Math.max(...moved(event)) < 8) { if (door) door.click(); else go(event); }
+    if (start && !taken && Math.max(...moved(event)) < 8) {
+      if (door) { const n = +door.hash.slice(2); door.click(); if (n) { free = false; say(n); later(); } }
+      else go(event, 9);
+    }
     drop();
   });
   ruler.addEventListener('pointercancel', drop);
   // Two fingers enlarge the page, they do not turn it
   addEventListener('pointerdown', event => { if (!event.isPrimary) drop(); }, true);
-  ruler.addEventListener('lostpointercapture', () => { drop(); clearTimeout(timer); timer = setTimeout(() => tag.classList.remove('si'), 700); });
+  ruler.addEventListener('lostpointercapture', () => { drop(); clearTimeout(timer); timer = setTimeout(() => tag.classList.remove('si'), 2000); });
   place();
 })();
 </script>
