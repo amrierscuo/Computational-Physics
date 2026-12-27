@@ -29,20 +29,20 @@ Or double-click `run_server_ipv4.bat`.
 
 ## Controls
 
-- WASD: move
+- WASD or arrows: move
 - Mouse: look around / look up (on a laptop with a touch screen, hold the button and drag)
 - Shift: faster walk
 - F: fly mode, then Space up and C down
-- E: use the portal when you stand near it
+- E: use the portal when you stand near it (walking through the ring does the same)
 - O: map from above
 - ESC / M: menu
 - R: reset sync clock
 - P: pause/resume
 - [ / ]: slower/faster loop
-- T: toggle tour mode
+- T: guided tour, start or close; any other key, or the mouse, stops it
 - N: next tour step
 
-On a phone: the stick to walk, drag to look around, then the buttons FLY, UP, DOWN, PAUSE, PORTAL and MAP.
+On a phone: the stick to walk, drag to look around, then the buttons FLY, UP, DOWN, PAUSE, PORTAL, MAP and MENU. The guided tour starts from the menu.
 
 ## Data
 
@@ -54,12 +54,12 @@ On a phone: the stick to walk, drag to look around, then the buttons FLY, UP, DO
 - CNN next real rollout
 - CNN tendency real rollout
 
-Stations visible in v14:
+Stations:
 
 - Q1: physical RK4 truth
 - Q2: MLP next real rollout against physical ghost
 - Q3: CNN tendency real rollout against physical ghost
-- Q4: diagnostics dashboard and Hovmoller 3D terrain
+- Q4: Hovmöller 3D terrain
 
 The other trajectories are already available for future toggles.
 
