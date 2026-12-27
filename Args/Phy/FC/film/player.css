@@ -1,0 +1,48 @@
+/* player.css: the bones of the player and nothing else. The page gives colours, typeface and sizes:
+   --film-ink        words, buttons, hand of the line   (the page's own colour)
+   --film-soft       marks not reached yet, scale of the chart, hint
+   --film-rule       thin line, lines of the chart
+   --film-ground     behind the film: leave #0b0c0f, the films are born on it
+   --film-size  --film-time-size  --film-name-size  --film-mark-size
+   --film-<id>       colour of one body: its name and its curve, e.g. --film-euler
+   --film-fit        contain | cover,  --film-chart  shape of the chart (3/2) */
+.film{position:relative;color:var(--film-ink,inherit);font-size:var(--film-size,inherit)}
+.film-stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--film-ground,#0b0c0f);-webkit-user-select:none;user-select:none}
+.film-square .film-stage{aspect-ratio:1}
+.film-stage>img,.film-stage>video,.film-stage>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--film-fit,contain);display:block;border:0;margin:0;max-width:none;-webkit-user-drag:none}
+.film-stage>img{transition:opacity .4s}
+.film-on .film-stage>img{opacity:0}
+.film-stage>canvas{opacity:0;transition:opacity .25s;pointer-events:none}
+.film-turned .film-stage>canvas{opacity:1}
+.film-turns .film-stage{touch-action:pan-y;cursor:grab;-webkit-touch-callout:none}
+.film-held .film-stage{cursor:grabbing}
+.film-names,.film-hint{position:absolute;pointer-events:none}
+.film-names{inset:0}
+.film-name{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.2;font-size:var(--film-name-size,1em);color:var(--c);opacity:0;transition:opacity .3s;text-shadow:0 0 .25em var(--film-ground,#0b0c0f),0 0 .6em var(--film-ground,#0b0c0f)}
+.film-hint{right:.9em;bottom:.6em;margin:0;color:var(--film-soft,inherit);transition:opacity .6s}
+.film-turned .film-hint,.film-known .film-hint{opacity:0}
+.film-keys{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.6em}
+.film button{display:inline-grid;align-items:center;min-width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em;cursor:pointer;touch-action:manipulation}
+.film button:hover{text-decoration-thickness:2px}
+.film button>span{grid-area:1/1}
+.film [hidden]{display:none}
+.film button>span[hidden]{display:block;visibility:hidden}
+.film :focus-visible,.film-stage:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.film-stage:focus-visible{outline-offset:-3px}
+.film-now{margin:0 0 0 auto;font-size:var(--film-time-size,inherit);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.film-now b{display:inline-block;font-weight:inherit;text-align:right}
+.film-line{position:relative;height:44px;cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.film-line i{position:absolute;left:0;top:12px;height:1px;width:100%;background:var(--film-rule,currentColor)}
+.film-line .film-done{top:11px;height:3px;transform-origin:0 0;transform:scaleX(0);background:currentColor}
+.film-line .film-hand{top:4px;width:3px;height:17px;margin-left:-1px;background:currentColor;will-change:transform}
+.film-line .film-mark{top:7px;width:1px;height:11px;background:var(--film-soft,currentColor)}
+.film-line span{position:absolute;top:21px;left:0;white-space:nowrap;line-height:20px;font-size:var(--film-mark-size,.85em);color:var(--film-soft,inherit)}
+.film-line .film-here{color:inherit}
+.film-chart{position:relative;aspect-ratio:var(--film-chart,3/2);font-size:var(--film-mark-size,.85em);font-variant-numeric:tabular-nums lining-nums}
+.film-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.film-chart path{fill:none;stroke:var(--c,var(--film-rule,currentColor));stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.film-chart .film-most{stroke-width:2.5}
+.film-chart .film-each{opacity:.6}
+.film-chart span{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.3;color:var(--c,var(--film-soft,inherit));text-shadow:0 0 .2em var(--film-ground,#0b0c0f),0 0 .2em var(--film-ground,#0b0c0f)}
+.film-chart b{font-weight:inherit}
+@media(prefers-reduced-motion:reduce){.film *{transition:none!important}}
