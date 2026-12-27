@@ -527,8 +527,9 @@ function showResult(alsoFromAbove = false) {
 function jumpToRecord() {
   const query = elements.recordJump.value.trim().toLowerCase();
   if (!query) return;
-  const value = Number(query.replace(/[^0-9]/g, ''));
-  if (!Number.isInteger(value)) return;
+  // One whole number, alone or after p= or v=. The digits of 2.5 or 1e3 are not put together, and -7 is not 7.
+  const digits = query.match(/^[^-\u2212\d]*(\d{1,3}(?:[, ]\d{3})+|\d+)\D*$/)?.[1] ?? '';
+  const value = digits ? Number(digits.replace(/\D/g, '')) : NaN;
 
   let index = -1;
   if (query.startsWith('v')) {
@@ -541,7 +542,10 @@ function jumpToRecord() {
   }
 
   if (index < 0) {
-    elements.sourceStatus.textContent = state.archiveComplete
+    // Another block helps only if the archive holds that prime or that version.
+    const primes = state.archive?.primes ?? [];
+    const elsewhere = (!query.startsWith('v') && primes.includes(value)) || (!query.startsWith('p') && value > 0 && value <= primes.length);
+    elements.sourceStatus.textContent = state.archiveComplete || !elsewhere
       ? `No record found for ${query}.`
       : `${query} is not in the loaded subset. Load another archive block and try again.`;
     showResult(true);
@@ -665,11 +669,20 @@ async function loadDefaultArchive() {
 elements.fileInput.addEventListener('change', async (event) => {
   const [file] = event.target.files;
   if (!file) return;
+  let before = state;
   try {
-    loadText(await file.text(), file.name);
+    const text = await file.text();
+    before = { ...state };
+    loadText(text, file.name);
   } catch (error) {
+    // A wrong file leaves the archive as it was.
+    if (state.records !== before.records) {
+      Object.assign(state, before);
+      render();
+      updateArchiveControls();
+    }
     elements.sourceStatus.textContent = `Archive error: ${error.message}`;
-    renderEmpty(error.message);
+    if (!state.records.length) renderEmpty(error.message);
   } finally {
     event.target.value = '';
   }

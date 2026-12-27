@@ -279,6 +279,7 @@ function updateVideoVisibility() {
   if (!synchronized) {
     elements.video.pause();
   } else {
+    elements.video.preload = 'auto'; // 4 MB: the film comes only when it is shown
     elements.video.currentTime = Math.min(state.elapsed, VIDEO_DURATION - 0.001);
     if (state.playing) elements.video.play().catch(() => {});
   }
@@ -526,7 +527,7 @@ function drawInterferometer(normalized, time) {
   context.beginPath(); context.arc(centerX, centerY + (mirrorY - centerY) * pulse, 5, 0, Math.PI * 2); context.fill();
   context.fillStyle = '#9a9ab5';
   context.font = '12px Consolas, monospace';
-  context.fillText('x arm | A+C', centerX + 18, centerY + 19);
+  context.fillText('x arm | A+C', centerX + Math.min(18, arm * 0.92 - 10 - context.measureText('x arm | A+C').width), centerY + 19); // never under the mirror
   context.fillText('y arm | B+D', centerX + 10, centerY - 16);
   context.fillText(`geometric zoom = ${(Math.abs(normalized) * 7.5).toFixed(2)}%`, 12, 20);
   context.fillStyle = normalized >= 0 ? '#55e8ef' : '#ff7b39';
@@ -543,13 +544,14 @@ function currentValues() {
   return { unitTime, delta, normalized, strain, frequency, opticalPhase, phaseName: cbcPhase(unitTime) };
 }
 
-function updateReadouts(values) {
-  elements.timeValue.textContent = `${state.elapsed.toFixed(3)} s`;
-  elements.deltaValue.textContent = `${values.delta >= 0 ? '+' : ''}${values.delta.toFixed(5)}`;
-  elements.strainValue.textContent = values.strain.toExponential(3);
-  elements.frequencyValue.textContent = `${values.frequency.toFixed(1)} Hz`;
-  elements.phaseValue.textContent = `Delta Phi = ${values.opticalPhase.toExponential(3)} rad`;
-  elements.cbcPhaseValue.textContent = values.phaseName;
+function updateReadouts(values, seen = () => true) {
+  const write = (element, text) => { if (seen(element)) element.textContent = text; };
+  write(elements.timeValue, `${state.elapsed.toFixed(3)} s`);
+  write(elements.deltaValue, `${values.delta >= 0 ? '+' : ''}${values.delta.toFixed(5)}`);
+  write(elements.strainValue, values.strain.toExponential(3));
+  write(elements.frequencyValue, `${values.frequency.toFixed(1)} Hz`);
+  write(elements.phaseValue, `Delta Phi = ${values.opticalPhase.toExponential(3)} rad`);
+  write(elements.cbcPhaseValue, values.phaseName);
   const binIndex = Math.min(state.bins.length - 1, Math.round(values.unitTime * (state.bins.length - 1)));
   const currentBin = state.bins[binIndex];
   if (currentBin) {
@@ -557,13 +559,14 @@ function updateReadouts(values) {
     CLASS_ORDER.forEach((className) => {
       const percent = currentBin.counts[className] / total * 100;
       const deviation = percent - 25;
-      elements.classValues[className].textContent = `${percent.toFixed(2)}% (${deviation >= 0 ? '+' : ''}${deviation.toFixed(2)} pp)`;
+      write(elements.classValues[className], `${percent.toFixed(2)}% (${deviation >= 0 ? '+' : ''}${deviation.toFixed(2)} pp)`);
     });
   }
-  elements.audioStatus.textContent = state.audioOn ? 'synchronized synthetic buffer' : 'audio off';
+  write(elements.audioStatus, state.audioOn ? 'synchronized synthetic buffer' : 'audio off');
   if (videoIsSynchronized()) {
-    elements.videoTimeValue.textContent = `${state.elapsed.toFixed(3)} / ${VIDEO_DURATION.toFixed(3)} s`;
-    if (Math.abs(elements.video.currentTime - state.elapsed) > 0.12 && elements.video.readyState >= 1) {
+    write(elements.videoTimeValue, `${state.elapsed.toFixed(3)} / ${VIDEO_DURATION.toFixed(3)} s`);
+    // One seek at a time: on a slow line a new one every 0.12 s would never let the film arrive.
+    if (Math.abs(elements.video.currentTime - state.elapsed) > 0.12 && elements.video.readyState >= 1 && !elements.video.seeking) {
       elements.video.currentTime = Math.min(state.elapsed, VIDEO_DURATION - 0.001);
     }
   }
@@ -578,19 +581,32 @@ function drawStaticViews() {
   updateReadouts(values);
 }
 
+// While the time runs, only what is in sight is drawn and written again. In pause the clock stops, and every change draws once.
+const inSight = new Set();
+const sight = new IntersectionObserver((entries) => entries.forEach((entry) => inSight[entry.isIntersecting ? 'add' : 'delete'](entry.target)));
+[elements.spectrogram, elements.deviation, elements.interferometer, elements.timeValue, elements.deltaValue, elements.strainValue, elements.frequencyValue,
+  elements.phaseValue, elements.cbcPhaseValue, elements.audioStatus, elements.videoTimeValue, ...Object.values(elements.classValues)].forEach((element) => sight.observe(element));
+
+function drawMovingViews() {
+  const seen = (element) => inSight.has(element);
+  if (seen(elements.spectrogram)) drawSpectrogram();
+  if (seen(elements.deviation)) drawDeviation();
+  const values = currentValues();
+  if (seen(elements.interferometer)) drawInterferometer(values.normalized, state.elapsed);
+  updateReadouts(values, seen);
+}
+
 function animate(timestamp) {
-  if (!state.ready) return;
+  if (!state.ready || !state.playing || timestamp === state.lastFrame) return;
   if (!state.lastFrame) state.lastFrame = timestamp;
   const elapsedMs = Math.min(100, timestamp - state.lastFrame);
   state.lastFrame = timestamp;
-  if (state.playing) {
-    state.elapsed += elapsedMs / 1000;
-    if (state.elapsed >= state.duration) {
-      state.elapsed %= state.duration;
-      if (videoIsSynchronized()) elements.video.currentTime = state.elapsed;
-    }
+  state.elapsed += elapsedMs / 1000;
+  if (state.elapsed >= state.duration) {
+    state.elapsed %= state.duration;
+    if (videoIsSynchronized()) elements.video.currentTime = state.elapsed;
   }
-  drawStaticViews();
+  drawMovingViews();
   requestAnimationFrame(animate);
 }
 
@@ -609,6 +625,7 @@ async function toggleAudio() {
     elements.audioButton.textContent = 'Audio ON';
     elements.audioButton.setAttribute('aria-pressed', 'true');
     startAudioSource();
+    updateReadouts(currentValues());
   } else {
     stopAudioSource();
     state.audioOn = false;
@@ -618,15 +635,19 @@ async function toggleAudio() {
   }
 }
 
+if (!state.playing) elements.playButton.textContent = 'Resume';
 elements.playButton.addEventListener('click', () => {
   state.playing = !state.playing;
   elements.playButton.textContent = state.playing ? 'Pause' : 'Resume';
   if (state.playing) {
+    state.lastFrame = 0;
+    requestAnimationFrame(animate);
     if (state.audioOn) startAudioSource();
     if (videoIsSynchronized()) elements.video.play().catch(() => {});
   } else {
     stopAudioSource();
     elements.video.pause();
+    drawStaticViews();
   }
 });
 elements.audioButton.addEventListener('click', toggleAudio);
@@ -653,6 +674,7 @@ elements.duration.addEventListener('input', () => {
   state.duration = Number(elements.duration.value);
   elements.durationOutput.textContent = `${state.duration.toFixed(1)} s`;
   updateVideoVisibility();
+  if (!state.playing) drawStaticViews();
 });
 elements.duration.addEventListener('change', rebuildModel);
 window.addEventListener('resize', drawStaticViews);
