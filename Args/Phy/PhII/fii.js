@@ -21,7 +21,7 @@
   /* language */
   const NOMI = ['placeholder', 'aria-label', 'title', 'alt'];
   function lingua(l) {
-    R.lang = l; document.title = l === 'it' ? 'Fisica II' : 'Physics II';
+    if (R.lang !== l) R.lang = l; document.title = l === 'it' ? 'Fisica II' : 'Physics II';
     for (const e of $$('[data-it]')) { const a = NOMI.find(n => e.getAttribute(n)); if (!a) continue; e._en ??= e.getAttribute(a); e.setAttribute(a, l === 'it' ? e.dataset.it : e._en) }
     if (chiamata) scriviVoce(); chiudi();
     for (const e of $$('.carta')) $('img', e).alt = e.getAttribute('aria-label');
@@ -69,13 +69,14 @@
   }
   const poi = () => { mosso = Date.now(); if (!attesa) { attesa = true; requestAnimationFrame(posto) } };
   addEventListener('scroll', poi, { passive: true });
-  addEventListener('resize', () => { const h = document.body.offsetHeight; if (h !== alto) { alto = h; if (qui) { const r = qui.getBoundingClientRect(); scrollBy(0, r.top + r.height * parte - innerHeight * .4) } } poi() });
+  const forma = () => innerWidth + ' ' + $('.linea').offsetHeight; addEventListener('resize', () => { const h = forma(); if (h !== alto) { alto = h; if (qui) { const r = qui.getBoundingClientRect(); scrollBy(0, r.top + r.height * parte - innerHeight * .4) } } poi() });
   const ripresa = prendi('fii-place-v1', null) || (() => { try { return localStorage.getItem('fii-place-v1') } catch { return null } })();
   if (ripresa && document.getElementById(ripresa)) segnalibro(document.getElementById(ripresa));
 
   /* a formula wider than its place (Safari spaces them more) gets its true width */
-  const formule = (volte = 4) => { const m = $$('.eq').filter(e => e.scrollWidth > e.clientWidth + 1).flatMap(e => { const q = e.getBoundingClientRect(); return [...e.querySelectorAll('math')].map(f => [f, Math.max(...[...f.querySelectorAll('*')].map(x => x.getBoundingClientRect().right)) - q.left, q.width]) }); for (const [f, l, p] of m) if (l > p) f.style.setProperty('--w', l / parseFloat(getComputedStyle(f).fontSize) * 1.01); if (m.length && volte > 1) formule(volte - 1) };
-  document.fonts.ready.then(() => formule()); let largo = innerWidth, dopo = 0; addEventListener('resize', () => { if (innerWidth !== largo) { largo = innerWidth; clearTimeout(dopo); dopo = setTimeout(() => formule(), 200) } });
+  const formule = (E, volte = 4) => { const m = E.filter(e => e.scrollWidth > e.clientWidth + 1).flatMap(e => { const q = e.getBoundingClientRect(); return [...e.querySelectorAll('math')].map(f => [f, Math.max(...[...f.querySelectorAll('*')].map(x => x.getBoundingClientRect().right)) - q.left, q.width]) }); for (const [f, l, p] of m) if (l > p) f.style.setProperty('--w', l / parseFloat(getComputedStyle(f).fontSize) * 1.01); if (m.length && volte > 1) formule(E, volte - 1) };
+  const vicine = new IntersectionObserver(l => { for (const { target: c, isIntersecting: si } of l) if (si) { const E = $$('.eq', c); vicine.unobserve(c); if (E[0]?.clientWidth === 0) vicine.observe(c); /* not drawn yet */ else formule(E) } }, { rootMargin: '50%' }), misura = () => CSS.supports('overflow-clip-margin', '8px') ? $$('.coda').forEach(e => vicine.observe(e)) : formule($$('.eq'));
+  document.fonts.load('1em Mate').then(misura, misura); let largo = innerWidth, dopo = 0; addEventListener('resize', () => { if (innerWidth !== largo) { largo = innerWidth; clearTimeout(dopo); dopo = setTimeout(misura, 200) } });
   /* the slide: a knob taken off its centre keeps that distance; at the upper end there is the board. The browser must not carry the picture away */
   addEventListener('dragstart', e => { if (e.target.closest?.('#reostato,.vetro')) e.preventDefault() });
   const vai = a => { a === fogli[0] ? scrollTo(0, a.offsetTop) : a.scrollIntoView(); poi() };
@@ -131,8 +132,8 @@
 
   /* typed text: E_0R, e^(ikx) of the readers become true subscripts and exponents; what is in square brackets is not on the sheet */
   function dotto(t) {
-    t = pulisci(t).replace(/_([A-Za-z0-9\u0370-\u03ff∥⊥]+)/g, '<sub>$1</sub>'); let o = '', i = 0;
-    while (i < t.length) { if (t.startsWith('^(', i)) { let d = 1, j = i + 2; while (j < t.length && d) { if (t[j] === '(') d++; if (t[j] === ')') d--; j++ } o += '<sup>' + t.slice(i + 2, j - 1).replace(/\^\(([^)]*)\)/g, '$1') + '</sup>'; i = j } else if (t[i] === '^' && /[A-Za-z0-9−+-]/.test(t[i + 1] || '')) { const m = /^[−+-]?[A-Za-z0-9]+/.exec(t.slice(i + 1)); o += m ? '<sup>' + m[0] + '</sup>' : '^'; i += 1 + (m ? m[0].length : 0) } else o += t[i++] }
+    t = pulisci(t).replace(/_(∞|ℓ|[A-Za-z0-9\u0370-\u03ff∥⊥]+)/g, '<sub>$1</sub>'); let o = '', i = 0;
+    while (i < t.length) { if (/[_^][({]/.test(t.slice(i, i + 2))) { const a = t[i + 1], z = a === '(' ? ')' : '}', q = t[i] === '^' ? 'sup>' : 'sub>'; let d = 1, j = i + 2; while (j < t.length && d) { if (t[j] === a) d++; if (t[j] === z) d--; j++ } o += '<' + q + t.slice(i + 2, j - 1).replace(/\^\(([^)]*)\)/g, '$1') + '</' + q; i = j } else if (t[i] === '^' && /[A-Za-z0-9\u0370-\u03ff∞½−+-]/.test(t[i + 1] || '')) { const m = /^[−+-]?([A-Za-z0-9]+|[\u0370-\u03ff]+|[∞½])/.exec(t.slice(i + 1)); o += m ? '<sup>' + m[0] + '</sup>' : '^'; i += 1 + (m ? m[0].length : 0) } else o += t[i++] }
     return o.replace(/\[([^\]]*)\]/g, '<i>[$1]</i>');
   }
 
@@ -195,5 +196,6 @@
     if (e.key === 'ArrowRight') passo(1); if (e.key === 'ArrowLeft') passo(-1);
   });
   lingua(R.lang === 'it' ? 'it' : 'en'); conta(); posto(); svela();
-  requestAnimationFrame(() => setTimeout(() => { corso(); notte(R.classList.contains('notte')); alto = document.body.offsetHeight }, 250));
+  removeEventListener('click', R.presto, true); R.premuto?.click(); /* pressed while the page was still arriving */
+  requestAnimationFrame(() => setTimeout(() => { corso(); notte(R.classList.contains('notte')); alto = forma() }, 250));
 })();
