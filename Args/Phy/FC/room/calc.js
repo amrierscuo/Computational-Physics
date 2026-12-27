@@ -15,8 +15,8 @@
     }
     return { euler: E, cromer: C, verlet: V, n: n, dt: dt };
   }
-  /* the steps of one Venus year, counted as in the notebook: int(year / dt) points, one step less */
-  function steps(dt) { return Math.floor(one_venus_year / dt) - 1; }
+  /* the steps of one Venus year: the whole number nearest to the period */
+  function steps(dt) { return Math.max(1, Math.round(ellipse().period / dt)); }
   function farthest(p, n) { for (var m = 0, i = 0; i <= n; i++) m = Math.max(m, Math.sqrt(p[i][0] * p[i][0] + p[i][1] * p[i][1])); return m; }
   /* how far the energy is from the one at the start, as a share of it. The speed of a point: the one the method itself used; for Verlet, from the point before to the one after */
   function energy(v, name) {
