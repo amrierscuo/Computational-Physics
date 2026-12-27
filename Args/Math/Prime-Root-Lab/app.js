@@ -3,14 +3,14 @@
 const MIN_DECIMALS = 3;
 const INITIAL_RECORD_LIMIT = 1000;
 const RECORDS_PER_FRAME = 500;
+// The original run wrote all its records in a second and a half. A later date marks a prime added by hand.
+const ORIGINAL_RUN_END = '2026-08-06T16:57:20.549Z';
 
 const state = {
   records: [],
   index: 0,
   dirty: false,
   loading: false,
-  timestampGroups: new Map(),
-  timestampGroupCount: 0,
   sourceName: 'computed archive',
   archive: null,
   groupIndex: 0,
@@ -44,9 +44,10 @@ const elements = {
   sourceStatus: document.getElementById('sourceStatus'),
   primeValue: document.getElementById('primeValue'),
   approximationValue: document.getElementById('approximationValue'),
-  statusChip: document.getElementById('statusChip'),
+  addedMeta: document.getElementById('addedMeta'),
+  workspace: document.querySelector('.workspace'),
+  resultCard: document.querySelector('.result-card'),
   timestampValue: document.getElementById('timestampValue'),
-  timestampGroup: document.getElementById('timestampGroup'),
   decimalCount: document.getElementById('decimalCount'),
   errorValue: document.getElementById('errorValue'),
   boundsValue: document.getElementById('boundsValue'),
@@ -54,6 +55,7 @@ const elements = {
   dirtyState: document.getElementById('dirtyState'),
   formulaSteps: document.getElementById('formulaSteps'),
   stopSummary: document.getElementById('stopSummary'),
+  stopPanel: document.getElementById('stopPanel'),
   stopTrace: document.getElementById('stopTrace'),
   fileInput: document.getElementById('fileInput'),
   exportButton: document.getElementById('exportButton'),
@@ -105,7 +107,7 @@ function updateArchiveControls() {
   elements.blockPercent.disabled = busy || complete;
   elements.loadHint.textContent = complete
     ? `${state.records.length} records loaded. Calculations and exports now use the complete archive.`
-    : `${state.records.length} records active. Browser, groups and metrics use only this loaded subset.`;
+    : `${state.records.length} records active. Browser and metrics use only this loaded subset.`;
 }
 
 function isPrime(value) {
@@ -182,24 +184,57 @@ function scaledRoot(prime, decimals) {
   return integerSquareRoot(BigInt(prime) * 10n ** BigInt(2 * decimals));
 }
 
-function stoppingRule(prime) {
-  const checks = [];
-  let keep = MIN_DECIMALS;
-
-  while (true) {
-    const next = Number(scaledRoot(prime, keep + 1) % 10n);
-    const decision = next < 5 ? 'stop' : 'continue';
-    checks.push({ value: scaledToDecimal(scaledRoot(prime, keep), keep), next, decision });
-    if (decision === 'stop') break;
-    keep += 1;
+// One digit, weighed: a coin stays on the scale only while the square is still under the target.
+function weighDigit(number, place, target) {
+  let under = number;
+  for (const coin of [5n, 2n, 2n, 1n]) {
+    const heavier = under + coin * place;
+    if (heavier * heavier < target) under = heavier;
   }
+  return under;
+}
+
+function weighInteger(prime) {
+  const target = BigInt(prime);
+  let place = 1n;
+  while (place * place * 100n < target) place *= 10n;
+  let under = 0n;
+  for (; place > 0n; place /= 10n) under = weighDigit(under, place, target);
+  return under;
+}
+
+// The method by hand. Every decimal adds two zeros to the target and one weighed digit to the number.
+// From the third decimal on, the half test decides: a 5 at the end, squared once.
+function weighRoot(prime) {
+  const steps = [];
+  let under = weighInteger(prime);
+  for (let decimals = 1; ; decimals += 1) {
+    const target = BigInt(prime) * 100n ** BigInt(decimals);
+    under = weighDigit(under * 10n, 1n, target);
+    const step = { decimals, under, over: under + 1n };
+    steps.push(step);
+    if (decimals < MIN_DECIMALS) continue;
+    step.half = under * 10n + 5n;
+    step.continues = step.half * step.half < target * 100n;
+    if (!step.continues) return steps;
+  }
+}
+
+function stoppingRule(prime) {
+  const kept = weighRoot(prime).filter((step) => step.half);
+  const { decimals: keep, under } = kept.at(-1);
+  const nextDigit = Number(weighDigit(under * 10n, 1n, BigInt(prime) * 100n ** BigInt(keep + 1)) % 10n);
+  const checks = kept.map((step, index) => ({
+    value: scaledToDecimal(step.under, step.decimals),
+    next: index + 1 < kept.length ? Number(kept[index + 1].under % 10n) : nextDigit,
+    decision: step.continues ? 'continue' : 'stop'
+  }));
 
   const places = keep + 20;
-  const remainder = scaledRoot(prime, places) - scaledRoot(prime, keep) * 10n ** 20n;
-  const { value: approximation, next: nextDigit } = checks.at(-1);
+  const remainder = scaledRoot(prime, places) - under * 10n ** 20n;
   return {
     sqrt: scaledToDecimal((scaledRoot(prime, 16) + 5n) / 10n, 15),
-    approximation,
+    approximation: checks.at(-1).value,
     error: Number(scaledToDecimal(remainder, places)),
     nextDigit,
     checks
@@ -241,11 +276,15 @@ function parseArchive(text) {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index].trim();
     if (!line || line.startsWith('#')) continue;
+    let record;
     try {
-      records.push(JSON.parse(line));
+      record = JSON.parse(line);
     } catch (error) {
       throw new Error(`Line ${index + 1} is not valid: ${error.message}`);
     }
+    // The root of a whole square would never end the weighing.
+    if (!Number.isSafeInteger(record?.prime) || !isPrime(record.prime)) throw new Error(`Line ${index + 1}: ${record?.prime} is not a prime number.`);
+    records.push(record);
   }
 
   if (!records.length) throw new Error('The file contains no records.');
@@ -263,8 +302,6 @@ function resetComputedArchive(archive) {
   state.index = 0;
   state.dirty = false;
   state.loading = true;
-  state.timestampGroups = new Map();
-  state.timestampGroupCount = 0;
   state.sourceName = 'computed archive';
   state.groupIndex = 0;
   state.totalRecords = archive.primes.length;
@@ -308,7 +345,6 @@ async function loadArchiveTo(targetRecords, label) {
       elements.recordCount.textContent = `${state.records.length} loaded`;
     });
 
-    buildTimestampGroups();
     state.index = Math.min(state.index, Math.max(0, state.records.length - 1));
     state.loading = false;
     elements.sourceStatus.textContent = state.archiveComplete
@@ -349,17 +385,8 @@ function downloadText(text, name) {
   URL.revokeObjectURL(url);
 }
 
-function buildTimestampGroups() {
-  const groups = new Map();
-  for (const record of state.records) {
-    const timestamp = record.discoveredAt;
-    if (!groups.has(timestamp)) {
-      groups.set(timestamp, { index: groups.size + 1, count: 0 });
-    }
-    groups.get(timestamp).count += 1;
-  }
-  state.timestampGroups = groups;
-  state.timestampGroupCount = groups.size;
+function isAddedByHand(record) {
+  return record.discoveredAt > ORIGINAL_RUN_END;
 }
 
 function formatTimestamp(iso) {
@@ -380,31 +407,78 @@ function appendText(parent, text, className) {
   parent.append(span);
 }
 
-function renderFormulaStep(step, prime, index, total) {
+function decimalName(decimals) {
+  return ['tenths', 'hundredths', 'thousandths'][decimals - 1] || `decimal ${decimals}`;
+}
+
+// A loaded file can split a number in its own way: keep that way when the blocks add up to the number.
+function fileBlocks(record, scaledInteger) {
+  const saved = record.steps?.find((step) => step.scaledInteger === scaledInteger)?.blocks;
+  if (!saved?.length || !saved.every((block) => /^[1-9]\d*$/.test(block))) return null;
+  return saved.reduce((sum, block) => sum + BigInt(block), 0n) === BigInt(scaledInteger) ? saved.map(String) : null;
+}
+
+// A sum as on paper: one product under the other, the total, and the target under the total.
+function renderSum(title, number, decimals, record) {
+  const { prime } = record;
+  const candidate = squareCandidate(scaledToDecimal(number, decimals), prime);
+  const { scaledInteger, squareScaled, relation } = candidate;
+  const blocks = fileBlocks(record, scaledInteger) || candidate.blocks;
+  const products = blocks.map((block) => String(number * BigInt(block)));
+  const sum = document.createElement('section');
+  sum.className = 'sum';
+  sum.append(Object.assign(document.createElement('h3'), { textContent: title }));
+
+  const heading = document.createElement('p');
+  heading.className = 'blocks';
+  appendText(heading, `${scaledInteger} = `);
+  appendText(heading, blocks.join('\u00a0+ '), 'decomposition');
+
+  const column = document.createElement('code');
+  column.className = 'column';
+  products.forEach((product, index) => {
+    const row = document.createElement('span');
+    row.className = 'products';
+    const shift = blocks[index].match(/0*$/)[0].length;
+    row.append(product.slice(0, product.length - shift));
+    if (shift) row.append(Object.assign(document.createElement('i'), { textContent: '0'.repeat(shift) }));
+    column.append(row);
+  });
+  appendText(column, squareScaled, 'total');
+  appendText(column, `${relation} ${BigInt(prime) * 100n ** BigInt(decimals)}`, 'comparison');
+  sum.append(heading, column);
+  return sum;
+}
+
+function renderDecimal(step, record) {
+  const { prime } = record;
   const article = document.createElement('article');
   article.className = 'formula-step';
-
   const label = document.createElement('div');
   label.className = 'step-label';
-  const role = index === total - 1 ? 'FINAL CANDIDATE' : index === 0 ? 'LOWER BOUND' : 'UPPER BOUND';
-  label.append(Object.assign(document.createElement('span'), { textContent: `M${index + 2}` }));
-  label.append(Object.assign(document.createElement('span'), { textContent: role }));
+  appendText(label, `M${step.decimals + 1}`);
+  appendText(label, decimalName(step.decimals));
+  label.append(Object.assign(document.createElement('strong'), { textContent: scaledToDecimal(step.under, step.decimals) }));
 
-  const scroll = document.createElement('div');
-  scroll.className = 'formula-scroll';
-  const formula = document.createElement('code');
-  formula.className = 'formula';
-  const scale = step.decimals ? `10^${step.decimals * 2}` : '1';
-
-  appendText(formula, `${step.value}^2 = ${step.scaledInteger} x `);
-  appendText(formula, `(${step.blocks.join(' + ')})`, 'decomposition');
-  appendText(formula, ` / ${scale} = `, 'division');
-  appendText(formula, `[${step.products.join(' + ')}]`, 'products');
-  appendText(formula, ` / ${scale} = `, 'division');
-  appendText(formula, `${step.square} ${step.relation} ${prime}`, 'comparison');
-
-  scroll.append(formula);
-  article.append(label, scroll);
+  const sums = document.createElement('div');
+  const last = step.half && !step.continues;
+  const digits = String(BigInt(prime) * 100n ** BigInt(step.decimals + (step.half ? 1 : 0))).length + 2;
+  sums.className = `sums${digits > 36 ? ' long' : ''}${step.half ? '' : ' two'}`;
+  sums.style.setProperty('--digits', digits);
+  sums.append(
+    renderSum(last ? 'FINAL CANDIDATE' : 'LOWER BOUND', step.under, step.decimals, record),
+    renderSum('UPPER BOUND', step.over, step.decimals, record)
+  );
+  if (step.half) {
+    const half = renderSum('HALF TEST', step.half, step.decimals + 1, record);
+    const verdict = document.createElement('p');
+    verdict.className = 'verdict';
+    verdict.append(step.continues ? 'Under: the next digit is 5 or more, ' : 'Over: the next digit is below 5, ');
+    verdict.append(Object.assign(document.createElement('b'), { textContent: step.continues ? 'go on' : 'stop' }));
+    half.append(verdict);
+    sums.append(half);
+  }
+  article.append(label, sums);
   return article;
 }
 
@@ -429,13 +503,12 @@ function renderVersionList() {
     const prime = document.createElement('span');
     prime.className = 'prime';
     prime.textContent = `p=${record.prime}`;
-    const date = document.createElement('span');
-    date.className = 'date';
-    date.textContent = record.discoveredAt ? new Date(record.discoveredAt).toLocaleDateString('en-GB') : 'never';
-    button.append(version, prime, date);
+    button.append(version, prime);
+    if (isAddedByHand(record)) appendText(button, new Date(record.discoveredAt).toLocaleDateString('en-GB'), 'date');
     button.addEventListener('click', () => {
       state.index = index;
       render();
+      showResult();
     });
     elements.versionList.append(button);
   });
@@ -443,6 +516,12 @@ function renderVersionList() {
   elements.listWindow.textContent = state.records.length
     ? `showing ${start + 1}-${end} of ${state.records.length}`
     : 'no records';
+}
+
+// The sums make a long page: after a change of prime, go back up to the result.
+function showResult(alsoFromAbove = false) {
+  const { top, bottom } = elements.resultCard.getBoundingClientRect();
+  if (top < 0 || (alsoFromAbove && bottom > window.innerHeight)) elements.workspace.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 
 function jumpToRecord() {
@@ -465,11 +544,13 @@ function jumpToRecord() {
     elements.sourceStatus.textContent = state.archiveComplete
       ? `No record found for ${query}.`
       : `${query} is not in the loaded subset. Load another archive block and try again.`;
+    showResult(true);
     return;
   }
   state.index = index;
   elements.sourceStatus.textContent = `Record ${query} found in the archive.`;
   render();
+  showResult(true);
 }
 
 function renderStopTrace(record) {
@@ -482,7 +563,7 @@ function renderStopTrace(record) {
     item.append(value, document.createTextNode(` | digit ${check.next} | ${check.decision === 'stop' ? 'stop' : 'continue'}`));
     elements.stopTrace.append(item);
   });
-  elements.stopSummary.textContent = `min ${record.stop.minimumDecimals} decimals | ${record.stop.checks.length} checks`;
+  elements.stopSummary.textContent = `min ${record.stop.minimumDecimals} decimals | ${record.stop.checks.length} check${record.stop.checks.length === 1 ? '' : 's'}`;
 }
 
 function renderEmpty(message) {
@@ -507,44 +588,39 @@ function render() {
   elements.exportIndexButton.disabled = state.loading || !state.archiveComplete;
   elements.previousButton.disabled = state.records.length < 2;
   elements.nextButton.disabled = state.records.length < 2;
-  elements.generateButton.disabled = state.loading || !state.archiveComplete;
-  elements.generateButton.textContent = state.archiveComplete ? 'Add next prime' : 'Load 100% to add';
+  elements.generateButton.disabled = state.loading;
   elements.versionLabel.textContent = `V${record.version} | PRIME NUMBER ${record.prime}`;
   elements.primeValue.textContent = record.prime;
   elements.approximationValue.textContent = record.metrics.approximation;
-  elements.statusChip.textContent = record.status;
+  elements.addedMeta.hidden = !isAddedByHand(record);
   elements.timestampValue.textContent = formatTimestamp(record.discoveredAt);
   elements.timestampValue.dateTime = record.discoveredAt || '';
-  const timestampGroup = state.timestampGroups.get(record.discoveredAt);
-  elements.timestampGroup.textContent = timestampGroup
-    ? `loaded group ${timestampGroup.index}/${state.timestampGroupCount} | ${timestampGroup.count} records at the same timestamp`
-    : 'grouping timestamps';
   elements.decimalCount.textContent = record.metrics.decimals;
   elements.errorValue.textContent = record.metrics.error;
   elements.boundsValue.textContent = `${record.bounds.tenth[0]} < sqrt(${record.prime}) < ${record.bounds.tenth[1]}`;
   elements.nextDigitValue.textContent = record.stop.nextDigit ?? 'end';
-  elements.dirtyState.textContent = state.dirty
-    ? 'changes to export'
-    : state.archiveComplete ? 'complete archive' : 'loaded subset';
-  elements.dirtyState.classList.toggle('dirty', state.dirty);
+  elements.dirtyState.hidden = !state.dirty;
 
-  elements.formulaSteps.replaceChildren();
   const integerStep = document.createElement('article');
   integerStep.className = 'formula-step';
   const integerLabel = document.createElement('div');
   integerLabel.className = 'step-label';
-  integerLabel.innerHTML = '<span>M1</span><span>INTEGER BOUND</span>';
-  const integerScroll = document.createElement('div');
-  integerScroll.className = 'formula-scroll';
+  appendText(integerLabel, 'M1');
+  appendText(integerLabel, 'integer');
   const integerFormula = document.createElement('code');
   integerFormula.className = 'formula comparison';
   integerFormula.textContent = `${record.bounds.integer[0]}^2 < ${record.prime} < ${record.bounds.integer[1]}^2`;
-  integerScroll.append(integerFormula);
-  integerStep.append(integerLabel, integerScroll);
-  elements.formulaSteps.append(integerStep);
-  record.steps.forEach((step, index) => {
-    elements.formulaSteps.append(renderFormulaStep(step, record.prime, index, record.steps.length));
-  });
+  integerStep.append(integerLabel, integerFormula);
+  const steps = weighRoot(record.prime);
+  elements.formulaSteps.replaceChildren(integerStep, ...steps.map((step) => renderDecimal(step, record)));
+
+  // A TXT file from an earlier version can hold digits taken from a rounded square root.
+  const weighed = scaledToDecimal(steps.at(-1).under, steps.at(-1).decimals);
+  if (weighed !== record.metrics.approximation) {
+    elements.formulaSteps.append(Object.assign(document.createElement('p'), {
+      className: 'section-note', textContent: `The file says ${record.metrics.approximation}, the squares give ${weighed}.`
+    }));
+  }
 
   renderStopTrace(record);
 }
@@ -556,7 +632,6 @@ function loadText(text, sourceName) {
   state.loading = false;
   state.totalRecords = state.records.length;
   state.archiveComplete = true;
-  buildTimestampGroups();
   state.sourceName = sourceName;
   elements.sourceStatus.textContent = `${sourceName} | ${state.records.length} formulas loaded`;
   render();
@@ -573,7 +648,6 @@ async function loadDefaultArchive() {
     });
 
     state.loading = false;
-    buildTimestampGroups();
     elements.sourceStatus.textContent = state.archiveComplete
       ? `${state.sourceName} | complete archive | ${state.records.length} formulas`
       : `${state.sourceName} | initial subset | ${state.records.length} formulas`;
@@ -613,8 +687,14 @@ elements.exportIndexButton.addEventListener('click', () => {
   render();
 });
 
-elements.generateButton.addEventListener('click', () => {
-  if (!state.archiveComplete || state.loading) return;
+elements.generateButton.addEventListener('click', async () => {
+  if (state.loading) return;
+  showResult();
+  const hadFocus = document.activeElement === elements.generateButton;
+  await loadArchiveTo(state.totalRecords, 'Computing the complete archive, then the next prime...');
+  // The button is off while the archive is computed, and an off button loses the keyboard.
+  if (hadFocus && document.activeElement === document.body) elements.generateButton.focus({ preventScroll: true });
+  if (!state.archiveComplete) return;
   const last = state.records.at(-1);
   const prime = nextPrime(last ? last.prime : 5);
   const version = last ? last.version + 1 : 1;
@@ -625,16 +705,19 @@ elements.generateButton.addEventListener('click', () => {
   elements.sourceStatus.textContent = `p=${prime} added in memory. Export the timestamp index to save it.`;
   render();
   updateArchiveControls();
+  showResult();
 });
 
 elements.previousButton.addEventListener('click', () => {
   state.index = (state.index - 1 + state.records.length) % state.records.length;
   render();
+  showResult();
 });
 
 elements.nextButton.addEventListener('click', () => {
   state.index = (state.index + 1) % state.records.length;
   render();
+  showResult();
 });
 
 elements.jumpButton.addEventListener('click', jumpToRecord);
@@ -655,6 +738,7 @@ if (window.matchMedia('(max-width: 850px)').matches) {
   elements.archiveBrowser.open = false;
   elements.methodDetails.open = false;
   elements.fileMenu.open = false;
+  elements.stopPanel.open = false;
 }
 
 loadDefaultArchive();

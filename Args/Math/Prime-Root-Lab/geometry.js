@@ -171,7 +171,7 @@ function cssColor(name) {
 }
 
 function resizeCanvas() {
-  const width = Math.max(320, elements.canvas.clientWidth);
+  const width = Math.max(200, elements.canvas.clientWidth);
   const height = width < 760 ? 820 : 390;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (elements.canvas.width !== Math.round(width * dpr) || elements.canvas.height !== Math.round(height * dpr)) {
@@ -201,11 +201,13 @@ function drawPanel(rect, title, axisText) {
   context.lineWidth = 1;
   context.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1);
   context.fillStyle = text;
-  context.font = '600 11px Consolas, monospace';
+  context.font = '600 12px Consolas, monospace';
   context.fillText(title, rect.x + 10, rect.y + 18);
   context.fillStyle = muted;
-  context.font = '9px Consolas, monospace';
-  context.fillText(axisText, rect.x + 10, rect.y + 33);
+  context.font = '12px Consolas, monospace';
+  const lines = context.measureText(axisText).width > rect.width - 20 ? axisText.split(' | ') : [axisText];
+  lines.forEach((line, index) => context.fillText(line, rect.x + 10, rect.y + 35 + index * 15));
+  return (lines.length - 1) * 15;
 }
 
 function drawArrow(x1, y1, x2, y2, color) {
@@ -226,7 +228,7 @@ function drawArrow(x1, y1, x2, y2, color) {
 }
 
 function drawDecadePanel(rect, record, progress) {
-  drawPanel(rect, '1 | DECADE PLANE', 'x = number n | y = residue n-10k');
+  const extra = drawPanel(rect, '1 | DECADE PLANE', 'x = number n | y = residue n-10k');
   const config = CLASS_CONFIG[record.className];
   const green = cssColor('--green');
   const cyan = cssColor('--cyan');
@@ -235,7 +237,7 @@ function drawDecadePanel(rect, record, progress) {
   const left = rect.x + 42;
   const right = rect.x + rect.width - 18;
   const bottom = rect.y + rect.height - 34;
-  const top = rect.y + 52;
+  const top = rect.y + 52 + extra;
   const sx = (right - left) / 10;
   const sy = (bottom - top) / 10;
   const base = Math.floor(record.prime / 10) * 10;
@@ -243,7 +245,7 @@ function drawDecadePanel(rect, record, progress) {
   drawArrow(left, bottom, right, bottom, muted);
   drawArrow(left, bottom, left, top, muted);
   context.fillStyle = muted;
-  context.font = '9px Consolas, monospace';
+  context.font = '12px Consolas, monospace';
   context.fillText(String(base), left - 8, bottom + 16);
   context.fillText(String(base + 10), right - 18, bottom + 16);
   context.fillText('0', left - 14, bottom + 3);
@@ -258,7 +260,7 @@ function drawDecadePanel(rect, record, progress) {
     context.beginPath();
     context.arc(x, y, 3, 0, Math.PI * 2);
     context.fill();
-    context.fillText(className, x + 5, y - 4);
+    context.fillText(className, x - 13, y - 5);
   }
   context.globalAlpha = 1;
 
@@ -280,8 +282,8 @@ function drawDecadePanel(rect, record, progress) {
     context.lineTo(endX, endY);
     context.stroke();
     context.fillStyle = color;
-    context.font = '10px Consolas, monospace';
-    context.fillText(`+${block}`, (startX + endX) / 2 + 4, (startY + endY) / 2 - 4);
+    context.font = '12px Consolas, monospace';
+    context.fillText(`+${block}`, (startX + endX) / 2 + 9, (startY + endY) / 2 + 13);
     cumulative += block;
   });
 }
@@ -338,7 +340,7 @@ function drawWheelPanel(rect, record, progress) {
     const y = centerY + Math.sin(angle) * radius;
     drawClassShape(className, x, y, className === record.className ? 6 : 4, className === record.className ? green : cyan, className === record.className ? 1 : 0.45);
     context.fillStyle = className === record.className ? green : muted;
-    context.font = '10px Consolas, monospace';
+    context.font = '12px Consolas, monospace';
     context.fillText(`${className}:${residue}`, x + 8, y + 3);
   }
 
@@ -366,7 +368,8 @@ function drawRootPanel(rect, record, progress) {
   const centerY = rect.y + rect.height / 2 + 15;
   const maxRadius = Math.min(rect.width, rect.height - 70) * 0.31;
   const radius = maxRadius * ease(progress);
-  const theta = -Math.PI / 2 + 2 * Math.PI * config.residue / 10;
+  const legs = findIntegerTriangle(record.prime);
+  const theta = legs ? -Math.atan2(legs[1], legs[0]) : -Math.PI / 2 + 2 * Math.PI * config.residue / 10;
   const root = Math.sqrt(record.prime);
   const xValue = root * Math.cos(theta);
   const yValue = -root * Math.sin(theta);
@@ -412,11 +415,11 @@ function drawRootPanel(rect, record, progress) {
 
   if (progress > 0.55) {
     context.fillStyle = text;
-    context.font = '9px Consolas, monospace';
-    context.fillText(`sqrt(${record.prime})≈${root.toFixed(5)}`, rect.x + 10, rect.y + rect.height - 42);
+    context.font = '12px Consolas, monospace';
+    context.fillText(`sqrt(${record.prime})≈${root.toFixed(5)}`, rect.x + 10, rect.y + rect.height - 44);
     context.fillStyle = muted;
-    context.fillText(`x=${xValue.toFixed(3)} | y=${yValue.toFixed(3)}`, rect.x + 10, rect.y + rect.height - 28);
-    context.fillText(`x^2+y^2=${record.prime}`, rect.x + 10, rect.y + rect.height - 14);
+    context.fillText(legs ? `x=${legs[0]} | y=${legs[1]}` : `x=${xValue.toFixed(3)} | y=${yValue.toFixed(3)}`, rect.x + 10, rect.y + rect.height - 28);
+    context.fillText(`x^2+y^2=${record.prime}`, rect.x + 10, rect.y + rect.height - 12);
   }
 }
 
@@ -457,11 +460,18 @@ function resetSvg(svg) {
   });
 }
 
+// The chart is drawn as wide as its box, so the letters keep their size on a phone.
+function chartWidth(svg) {
+  const width = Math.max(240, Math.round(svg.getBoundingClientRect().width) || 640);
+  svg.setAttribute('viewBox', `0 0 ${width} ${svg.viewBox.baseVal.height}`);
+  return width;
+}
+
 function renderFrequencyChart() {
   const svg = elements.frequencyChart;
   resetSvg(svg);
   const total = state.records.length;
-  const left = 62, right = 620, top = 20, bottom = 270;
+  const left = 56, right = chartWidth(svg) - 8, top = 20, bottom = 270;
   svg.append(svgElement('rect', { x: left, y: top, width: right - left, height: bottom - top, class: 'chart-frame' }));
   for (let tick = 0; tick <= 30; tick += 5) {
     const y = bottom - tick / 30 * (bottom - top);
@@ -478,33 +488,36 @@ function renderFrequencyChart() {
     const width = slot * 0.56;
     svg.append(svgElement('rect', { x, y: bottom - height, width, height, class: 'bar' }));
     svg.append(svgElement('text', { x: x + width / 2, y: bottom - height - 7, 'text-anchor': 'middle', class: 'chart-label' }, `${rate.toFixed(3)}%`));
-    svg.append(svgElement('text', { x: x + width / 2, y: bottom + 21, 'text-anchor': 'middle', class: 'chart-label' }, `${className} | ${CLASS_CONFIG[className].label}`));
+    svg.append(svgElement('text', { x: x + width / 2, y: bottom + 21, 'text-anchor': 'middle', class: 'chart-label' }, right < 460 ? className : `${className} | ${CLASS_CONFIG[className].label}`));
   });
   svg.append(svgElement('text', { x: 18, y: 155, transform: 'rotate(-90 18 155)', 'text-anchor': 'middle', class: 'chart-muted' }, 'y = share of primes (%)'));
-  svg.append(svgElement('text', { x: 340, y: 312, 'text-anchor': 'middle', class: 'chart-muted' }, 'x = final-digit class'));
+  svg.append(svgElement('text', { x: (left + right) / 2, y: 312, 'text-anchor': 'middle', class: 'chart-muted' }, 'x = final-digit class'));
   elements.frequencyNote.textContent = `${total.toLocaleString('en-GB')} primes | 25% reference`;
 }
 
 function renderTransitionChart() {
   const svg = elements.transitionChart;
   resetSvg(svg);
-  const left = 110, top = 54, cellW = 112, cellH = 76;
+  const width = chartWidth(svg);
+  const left = 56, top = 54, cellW = (width - left) / 4, cellH = 76;
   const values = CLASS_ORDER.flatMap((from) => CLASS_ORDER.map((to) => state.transitions[from][to]));
   const max = Math.max(...values);
   CLASS_ORDER.forEach((className, index) => {
     svg.append(svgElement('text', { x: left + index * cellW + cellW / 2, y: 35, 'text-anchor': 'middle', class: 'chart-label' }, className));
-    svg.append(svgElement('text', { x: 78, y: top + index * cellH + cellH / 2 + 4, 'text-anchor': 'middle', class: 'chart-label' }, className));
+    svg.append(svgElement('text', { x: 42, y: top + index * cellH + cellH / 2 + 4, 'text-anchor': 'middle', class: 'chart-label' }, className));
   });
   CLASS_ORDER.forEach((from, row) => CLASS_ORDER.forEach((to, column) => {
     const value = state.transitions[from][to];
     const x = left + column * cellW;
     const y = top + row * cellH;
-    svg.append(svgElement('rect', { x, y, width: cellW - 4, height: cellH - 4, fill: 'var(--green)', opacity: (0.12 + value / max * 0.78).toFixed(3) }));
-    svg.append(svgElement('text', { x: x + (cellW - 4) / 2, y: y + 34, 'text-anchor': 'middle', class: 'chart-label' }, value.toLocaleString('en-GB')));
-    svg.append(svgElement('text', { x: x + (cellW - 4) / 2, y: y + 53, 'text-anchor': 'middle', class: 'chart-muted' }, `${(value / state.counts[from] * 100).toFixed(1)}%`));
+    const strength = 0.12 + value / max * 0.78;
+    const ink = strength > 0.49 ? ' on-bright' : '';
+    svg.append(svgElement('rect', { x, y, width: cellW - 4, height: cellH - 4, fill: 'var(--green)', opacity: strength.toFixed(3) }));
+    svg.append(svgElement('text', { x: x + (cellW - 4) / 2, y: y + 34, 'text-anchor': 'middle', class: `chart-label${ink}` }, value.toLocaleString('en-GB')));
+    svg.append(svgElement('text', { x: x + (cellW - 4) / 2, y: y + 53, 'text-anchor': 'middle', class: `chart-label${ink}` }, `${(value / state.counts[from] * 100).toFixed(1)}%`));
   }));
   svg.append(svgElement('text', { x: 22, y: 210, transform: 'rotate(-90 22 210)', 'text-anchor': 'middle', class: 'chart-muted' }, 'y = current prime class'));
-  svg.append(svgElement('text', { x: 335, y: 405, 'text-anchor': 'middle', class: 'chart-muted' }, 'x = next prime class'));
+  svg.append(svgElement('text', { x: left + cellW * 2, y: 405, 'text-anchor': 'middle', class: 'chart-muted' }, 'x = next prime class'));
 }
 
 function renderModelChart() {
@@ -522,13 +535,13 @@ function renderModelChart() {
   const correction = Math.log(Math.log(lastPrime)) / Math.log(lastPrime);
   const uniform = 6.25;
   const rows = CLASS_ORDER.flatMap((from) => CLASS_ORDER.map((to) => ({ from, to })));
-  const left = 92, right = 618, top = 52, bottom = 506;
+  const left = 78, right = chartWidth(svg) - 14, top = 52, bottom = 506;
   const rowHeight = (bottom - top) / rows.length;
   const maxPercent = 10;
   const xFor = (percent) => left + percent / maxPercent * (right - left);
 
-  svg.append(svgElement('text', { x: left - 10, y: 25, 'text-anchor': 'end', class: 'chart-muted' }, 'TRANSITION'));
-  svg.append(svgElement('text', { x: (left + right) / 2, y: 25, 'text-anchor': 'middle', class: 'chart-muted' }, 'SHARE OF ALL CONSECUTIVE PAIRS'));
+  svg.append(svgElement('text', { x: 0, y: 25, class: 'chart-muted' }, 'TRANSITION'));
+  svg.append(svgElement('text', { x: (left + right) / 2, y: 25, 'text-anchor': 'middle', class: 'chart-muted' }, right < 300 ? 'SHARE OF ALL PAIRS' : 'SHARE OF ALL CONSECUTIVE PAIRS'));
   svg.append(svgElement('rect', { x: left, y: top, width: right - left, height: bottom - top, class: 'chart-frame' }));
   for (let tick = 0; tick <= maxPercent; tick += 2) {
     const x = xFor(tick);
@@ -550,14 +563,14 @@ function renderModelChart() {
     const px = xFor(published);
     svg.append(svgElement('path', { d: `M ${px} ${y - 5} L ${px + 5} ${y} L ${px} ${y + 5} L ${px - 5} ${y} Z`, class: 'model-paper' }));
   });
-  svg.append(svgElement('text', { x: 355, y: 550, 'text-anchor': 'middle', class: 'chart-muted' }, 'x axis = percentage of total | y axis = current class -> next class'));
+  svg.append(svgElement('text', { x: (left + right) / 2, y: 550, 'text-anchor': 'middle', class: 'chart-muted' }, right < 330 ? 'x = percentage of total' : 'x = percentage of total | y = transition'));
   elements.modelNote.textContent = `x = ${lastPrime.toLocaleString('en-GB')} | c(x) = log(log(x)) / log(x) = ${correction.toFixed(4)}`;
 }
 
 function renderDecadeChart() {
   const svg = elements.decadeChart;
   resetSvg(svg);
-  const left = 62, right = 620, top = 20, bottom = 270;
+  const left = 56, right = chartWidth(svg) - 8, top = 20, bottom = 270;
   const max = Math.max(...state.decades);
   svg.append(svgElement('rect', { x: left, y: top, width: right - left, height: bottom - top, class: 'chart-frame' }));
   const slot = (right - left) / 5;
@@ -570,8 +583,8 @@ function renderDecadeChart() {
     svg.append(svgElement('text', { x: x + width / 2, y: bottom + 21, 'text-anchor': 'middle', class: 'chart-label' }, String(index)));
   });
   svg.append(svgElement('text', { x: 18, y: 155, transform: 'rotate(-90 18 155)', 'text-anchor': 'middle', class: 'chart-muted' }, 'y = number of decades'));
-  svg.append(svgElement('text', { x: 340, y: 312, 'text-anchor': 'middle', class: 'chart-muted' }, 'x = primes among 10k+1,3,7,9'));
-  elements.decadeNote.textContent = `${state.decades.reduce((sum, value) => sum + value, 0).toLocaleString('en-GB')} decades`;
+  svg.append(svgElement('text', { x: (left + right) / 2, y: 312, 'text-anchor': 'middle', class: 'chart-muted' }, 'x = primes among 10k+1,3,7,9'));
+  elements.decadeNote.textContent = `${state.decades.reduce((sum, value) => sum + value, 0).toLocaleString('en-GB')} tens | ${state.decades[4]} prime quadruplets`;
 }
 
 function renderAllCharts() {
@@ -596,5 +609,9 @@ elements.classButtons.forEach((button) => button.addEventListener('click', () =>
   updateSelectionLabels();
 }));
 
-window.addEventListener('resize', drawScene);
+window.addEventListener('resize', () => {
+  if (!state.ready) return;
+  renderAllCharts();
+  drawScene();
+});
 loadDataset();

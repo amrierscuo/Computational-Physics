@@ -129,7 +129,7 @@ function chirpFrequency(unitTime) {
     const end = Math.pow(0.06, -3 / 8);
     return 30 + 190 * (regularized - start) / (end - start);
   }
-  if (u < mergerEnd) return 220 + 90 * (u - inspiralEnd) / (mergerEnd - inspiralEnd);
+  if (u < mergerEnd) return 220 + 30 * (u - inspiralEnd) / (mergerEnd - inspiralEnd);
   return 250;
 }
 
@@ -294,9 +294,11 @@ function stopAudioSource() {
 function startAudioSource() {
   if (!state.audioOn || !state.audioContext || !state.playing || !state.signal.length) return;
   stopAudioSource();
-  const buffer = state.audioContext.createBuffer(1, state.signal.length, state.sampleRate);
+  // Browsers refuse a buffer under 3000 samples per second: at 2048 Hz every sample is written twice.
+  const copies = state.sampleRate < 3000 ? 2 : 1;
+  const buffer = state.audioContext.createBuffer(1, state.signal.length * copies, state.sampleRate * copies);
   const channel = buffer.getChannelData(0);
-  for (let index = 0; index < state.signal.length; index += 1) channel[index] = state.signal[index];
+  for (let index = 0; index < channel.length; index += 1) channel[index] = state.signal[Math.floor(index / copies)];
   const source = state.audioContext.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
@@ -332,7 +334,7 @@ function rebuildModel() {
 }
 
 function prepareCanvas(canvas, cssHeight) {
-  const width = Math.max(300, canvas.clientWidth);
+  const width = Math.max(200, canvas.clientWidth);
   const height = cssHeight;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
@@ -391,11 +393,12 @@ function drawSpectrogram() {
   context.strokeStyle = 'rgba(158,101,255,0.45)';
   context.strokeRect(margin.left + 0.5, margin.top + 0.5, plotW - 1, plotH - 1);
   context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
+  context.font = '12px Consolas, monospace';
   context.textAlign = 'center';
   for (let tick = 0; tick <= 4; tick += 1) {
     const x = margin.left + tick / 4 * plotW;
-    context.fillText(`${(tick / 4 * state.duration).toFixed(1)} s`, x, height - 18);
+    context.textAlign = tick === 4 ? 'right' : 'center';
+    context.fillText(`${(tick / 4 * state.duration).toFixed(1)} s`, tick === 4 ? width - 2 : x, height - 18);
   }
   context.textAlign = 'right';
   for (let frequency = 0; frequency <= MAX_DISPLAY_FREQUENCY; frequency += 100) {
@@ -432,14 +435,14 @@ function drawDeviation() {
   });
   context.stroke();
   context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
+  context.font = '12px Consolas, monospace';
   context.textAlign = 'right';
   context.fillText(`+${peak.toFixed(3)}`, margin.left - 7, margin.top + 4);
   context.fillText('0', margin.left - 7, zeroY + 3);
   context.fillText(`-${peak.toFixed(3)}`, margin.left - 7, margin.top + plotH);
   context.textAlign = 'center';
-  context.fillText('dataset start', margin.left + 38, height - 14);
-  context.fillText('dataset end', margin.left + plotW - 34, height - 14);
+  context.fillText('dataset start', margin.left + 46, height - 14);
+  context.fillText('dataset end', margin.left + plotW - 38, height - 14);
   const cursorX = margin.left + Math.min(1, state.elapsed / state.duration) * plotW;
   context.strokeStyle = '#55e8ef';
   context.beginPath(); context.moveTo(cursorX, margin.top); context.lineTo(cursorX, margin.top + plotH); context.stroke();
@@ -468,7 +471,7 @@ function drawPsd() {
   });
   context.stroke();
   context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
+  context.font = '12px Consolas, monospace';
   context.textAlign = 'center';
   for (let frequency = 0; frequency <= MAX_DISPLAY_FREQUENCY; frequency += 100) {
     const x = margin.left + frequency / MAX_DISPLAY_FREQUENCY * plotW;
@@ -522,18 +525,18 @@ function drawInterferometer(normalized, time) {
   context.beginPath(); context.arc(centerX + (mirrorX - centerX) * pulse, centerY, 5, 0, Math.PI * 2); context.fill();
   context.beginPath(); context.arc(centerX, centerY + (mirrorY - centerY) * pulse, 5, 0, Math.PI * 2); context.fill();
   context.fillStyle = '#9a9ab5';
-  context.font = '10px Consolas, monospace';
+  context.font = '12px Consolas, monospace';
   context.fillText('x arm | A+C', centerX + 18, centerY + 19);
   context.fillText('y arm | B+D', centerX + 10, centerY - 16);
   context.fillText(`geometric zoom = ${(Math.abs(normalized) * 7.5).toFixed(2)}%`, 12, 20);
   context.fillStyle = normalized >= 0 ? '#55e8ef' : '#ff7b39';
-  context.fillText(normalized >= 0 ? 'x expands | y contracts' : 'x contracts | y expands', 12, 36);
+  context.fillText(state.signalMode !== 'prime' ? 'arms still: signal without primes' : normalized >= 0 ? 'x expands | y contracts' : 'x contracts | y expands', 12, 36);
 }
 
 function currentValues() {
   const unitTime = Math.min(1, state.elapsed / state.duration);
   const delta = interpolateDelta(unitTime);
-  const normalized = delta / maxDelta();
+  const normalized = state.signalMode === 'prime' ? delta / maxDelta() : 0;
   const strain = normalized * 1e-21;
   const frequency = chirpFrequency(unitTime);
   const opticalPhase = 4 * Math.PI * ARM_LENGTH / LASER_WAVELENGTH * strain;
