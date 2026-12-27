@@ -45,8 +45,14 @@
     /* ---- sizes ---- */
     function measure() {
       if (gone) return; var W = stage.clientWidth, H = stage.clientHeight, w = square ? 1 : 16 / 9, k = getComputedStyle(video).objectFit === 'cover' ? Math.max(W / w, H) : Math.min(W / w, H); view = { x: (W - w * k) / 2, y: (H - k) / 2, w: w * k, h: k, W: W, H: H }; fitted();
+      if (o.avoid) { var c = o.avoid.getBoundingClientRect(), s = stage.getBoundingClientRect(); if (c.width) view.C = { l: c.left - s.left, r: c.right - s.left, t: c.top - s.top, b: c.bottom - s.top }; } /* a title over the picture: no name on it */
       bodies.forEach(function (b) { if (b.e) { b.w = b.e.offsetWidth; b.h = b.e.offsetHeight; } });
-      if (line && data) { var L = view.L = line.clientWidth, end = -9; marks.forEach(function (m) { var x = m.frame / (N - 1) * L; m.i.style.transform = 'translateX(' + Math.min(L - 1, x) + 'px)'; if (!m.e) return; var t = m.e.offsetWidth, l = lim(x - t / 2, 0, L - t); m.e.hidden = l < end + 10; m.e.style.transform = 'translateX(' + l + 'px)'; if (!m.e.hidden) end = l + t; }); }
+      if (line && data) { var L = view.L = line.clientWidth, last = null, edge = -99;
+        marks.forEach(function (m) { /* two names that would touch slide apart, each still under its own mark; only then is one left out */
+          var x = m.frame / (N - 1) * L; m.i.style.transform = 'translateX(' + Math.min(L - 1, x) + 'px)'; if (!m.e) return; m.e.hidden = false; var t = m.e.offsetWidth, l = lim(x - t / 2, 0, L - t), gap = last ? last.l + last.t + 10 - l : 0;
+          if (gap > 0) { var a = Math.max(0, Math.min(last.l - Math.max(0, edge + 10), last.l + last.t - last.x)), b = Math.max(0, Math.min(x, L - t) - l); if (a + b < gap) { m.e.hidden = true; return; } var p = lim(gap / 2, gap - b, a); last.l -= p; last.e.style.transform = 'translateX(' + last.l + 'px)'; l += gap - p; }
+          if (last) edge = last.l + last.t; m.e.style.transform = 'translateX(' + l + 'px)'; last = { e: m.e, l: l, t: t, x: x };
+        }); }
       if (data) { places = data.digits !== undefined ? data.digits : Math.max.apply(0, data.t) < 10 ? 1 : 0; if (num) num.style.minWidth = digits(o, Math.max.apply(0, data.t), places).length + 'ch'; }
       paint(true);
     }
@@ -71,7 +77,7 @@
         var a = side * Math.PI / 180, n = Math.hypot(b.dx, b.dy) || 1, x = (b.dx * Math.cos(a) - b.dy * Math.sin(a)) / n, y = (b.dx * Math.sin(a) + b.dy * Math.cos(a)) / n, r = b.r * view.h + b.h * .22, p = Math.abs(x) + 1e-6, q = Math.abs(y) + 1e-6, W = b.w / 2, H = b.h * .4, k = (r + W) / p; if (k * q > H) { k = (r + H) / q; if (k * p > W) { var m = p * W + q * H; k = m + Math.sqrt(Math.max(0, m * m - W * W - H * H + r * r)); } }
         var l = lim(b.p[0] + x * k - W, 4, view.W - b.w - 4), t = lim(b.p[1] + y * k - b.h / 2, 2, view.H - b.h - 2); return { l: l, t: t, r: l + b.w, b: t + b.h };
       }
-      function hits(b, q, m) { return bodies.some(function (c) { if (!c.p) return false; var R = c === b ? c.r * view.h * .6 : c.r * view.h * .8 + m; if (c.p[0] > q.l - R && c.p[0] < q.r + R && c.p[1] > q.t - R && c.p[1] < q.b + R) return true; return c !== b && c.e && c.q && q.l < c.q.r + m && q.r > c.q.l - m && q.t < c.q.b + m && q.b > c.q.t - m; }); }
+      function hits(b, q, m) { var C = view.C; if (C && q.l < C.r + m && q.r > C.l - m && q.t < C.b + m && q.b > C.t - m) return true; return bodies.some(function (c) { if (!c.p) return false; var R = c === b ? c.r * view.h * .6 : c.r * view.h * .8 + m; if (c.p[0] > q.l - R && c.p[0] < q.r + R && c.p[1] > q.t - R && c.p[1] < q.b + R) return true; return c !== b && c.e && c.q && q.l < c.q.r + m && q.r > c.q.l - m && q.t < c.q.b + m && q.b > c.q.t - m; }); }
       var live = bodies.filter(function (b) { if (!b.e) return false; if (!b.p) { b.q = null; b.free = 0; b.e.style.opacity = 0; return false; }
         var x = b.p[0] - mid[0], y = b.p[1] - mid[1], r = Math.hypot(x, y) || 1, k = b.dx === undefined ? 1 : ease; b.dx = (b.dx || 0) + (x / r - (b.dx || 0)) * k; b.dy = (b.dy || 0) + (y / r - (b.dy || 0)) * k; b.q = lay(b, b.side); return true; });
       live.forEach(function (b) { b.off = Math.hypot(b.dx, b.dy) < .45 || hits(b, b.q, b.free > .3 ? 3 : 9); });
