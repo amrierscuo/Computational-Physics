@@ -96,7 +96,7 @@ function waveform(mass, mergerTime, phaseOffset = 0) {
   const startTime = mergerTime - inspiralDuration;
   const ringDuration = Math.max(0.12, Math.min(0.5, 16 / mass));
   const mergerFrequency = Math.min(390, 7600 / mass);
-  const ringFrequency = Math.min(430, mergerFrequency * 0.82);
+  const ringFrequency = mergerFrequency;
   let phase = phaseOffset;
   for (let index = 0; index < N; index += 1) {
     const time = index / FS;
@@ -156,7 +156,7 @@ function makeDetectorData(detector, injection, amplitude, noiseLevel, glitchOn) 
     for (let index = 0; index < N; index += 1) {
       const time = index / FS;
       const x = (time - glitchTime) / 0.012;
-      data[index] += noiseLevel * 2.3 * Math.exp(-0.5 * x * x) * Math.sin(2 * Math.PI * 170 * time);
+      data[index] += noiseLevel * 2.3 * Math.exp(-0.5 * x * x) * Math.sin(2 * Math.PI * 211 * time);
     }
   }
   return data;
@@ -407,7 +407,7 @@ async function runAnalysis() {
 }
 
 function prepareCanvas(canvas, height) {
-  const width = Math.max(300, canvas.clientWidth);
+  const width = Math.max(200, canvas.clientWidth);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
@@ -421,7 +421,7 @@ function drawFrame(context, width, height, margin) {
   context.strokeStyle = 'rgba(165,108,255,.28)';
   context.strokeRect(margin.left + 0.5, margin.top + 0.5, width - margin.left - margin.right - 1, height - margin.top - margin.bottom - 1);
   context.fillStyle = '#929bb2';
-  context.font = '9px Consolas, monospace';
+  context.font = '12px Consolas, monospace';
 }
 
 function drawTimeSeries(canvas, series, startTime, endTime, height = 290, zeroLine = false) {
@@ -446,7 +446,11 @@ function drawTimeSeries(canvas, series, startTime, endTime, height = 290, zeroLi
     context.lineWidth = entry.width || 1.25;
     context.beginPath();
     let started = false;
-    for (let index = 0; index < entry.values.length; index += 1) {
+    // The filter output is circular and starts at the event time: draw it from its earliest sample.
+    const length = entry.values.length;
+    const first = entry.timeAt(0) > entry.timeAt(length - 1) ? length / 2 + 1 : 0;
+    for (let step = 0; step < length; step += 1) {
+      const index = (first + step) % length;
       const time = entry.timeAt(index);
       if (time < startTime || time > endTime) continue;
       const x = margin.left + (time - startTime) / (endTime - startTime) * plotW;
@@ -459,9 +463,10 @@ function drawTimeSeries(canvas, series, startTime, endTime, height = 290, zeroLi
   context.textAlign = 'center';
   for (let tick = 0; tick <= 4; tick += 1) {
     const time = startTime + (endTime - startTime) * tick / 4;
-    context.fillText(`${time.toFixed(3)} s`, margin.left + tick / 4 * plotW, height - 13);
+    context.textAlign = tick === 4 ? 'right' : 'center';
+    context.fillText(width < 420 ? time.toFixed(2) : `${time.toFixed(3)} s`, tick === 4 ? width - 2 : margin.left + tick / 4 * plotW, height - 13);
   }
-  let legendX = margin.left + 6;
+  let legendX = 6;
   series.forEach((entry) => {
     context.fillStyle = entry.color;
     context.textAlign = 'left';
@@ -578,7 +583,8 @@ function renderResults() {
   elements.reducedChi.textContent = r.candidateChi.toFixed(2);
   elements.reweightedSnr.textContent = r.candidate.value.toFixed(2);
   elements.candidateTime.textContent = `${r.candidate.time.toFixed(4)} s`;
-  elements.backgroundRank.textContent = `${(r.empiricalP * 100).toFixed(2)}%`;
+  const louder = r.background.filter((value) => value >= r.candidate.value).length;
+  elements.backgroundRank.textContent = `${louder + 1} of ${r.background.length + 1}${louder ? '' : ', the floor'}`;
   elements.chiSummary.textContent = `p=${r.bandCount} bands | nominal dof=${2 * r.bandCount - 2}`;
   elements.snrSummary.textContent = `template ${r.templateMass} Msol | injection ${r.injectionMass} Msol`;
   elements.backgroundSummary.textContent = `${r.background.length} windows | empirical p with +1 correction`;

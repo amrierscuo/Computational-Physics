@@ -12,7 +12,7 @@ The formula archive computes the first 1,000 records when it opens. The user can
 
 ## Pages
 
-- `index.html` is the formula archive, with TXT import and export.
+- `index.html` is the formula archive, with TXT import and export. For every decimal it writes in columns the last number whose square is under, the first whose square is over, and from the third decimal the half test: a 5 at the end, squared once.
 - `geometry.html` animates A-D classes and shows distributions, transitions, the Lemke Oliver-Soundararajan comparison and primes per decade.
 - `gw.html` is a declared 2D teaching analogy with a synthetic CBC carrier, interferometer, STFT, relative PSD/ASD, whitening, noise, glitches, audio, and an optional synchronized GW250114 reference video.
 - `search.html` rebuilds the ODW 4.1-4.3 search logic in JavaScript: colored noise, Welch PSD, whitening, matched filtering, H1-L1-V1 network coincidence, banded χ², reweighted SNR and empirical background.
@@ -39,7 +39,7 @@ To build a new archive up to the configured size, run `node tools/generate-datas
 
 ## Mathematical rule
 
-The decomposition uses only blocks based on 10, 5, 2 and 1 at different scales. After at least three decimal places, the formula continues while the next digit is greater than or equal to 5 and stops when it is less than 5.
+The decomposition uses only blocks based on 10, 5, 2 and 1 at different scales. After at least three decimal places, the formula continues while the next digit is greater than or equal to 5 and stops when it is less than 5. Each digit is weighed with 5, 2, 2 and 1: a block stays while the square is still under the target. The published digits come from these comparisons of whole numbers.
 
 ## Reference video
 
