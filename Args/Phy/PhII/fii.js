@@ -45,7 +45,7 @@
   }
   let mosso = Date.now();
   setInterval(() => {
-    if (document.hidden || !qui || Date.now() - mosso > 9e4 || $('dialog[open]')) return;
+    if (document.hidden || !qui || parte > 1 || Date.now() - mosso > 9e4 || $('dialog[open]')) return;
     sotto[qui.id] = (sotto[qui.id] || 0) + 1; if (sotto[qui.id] === 5 && !letti.has(qui.id)) { letti.add(qui.id); metti('fii-read-v1', [...letti]); corso() }
   }, 1000);
 
@@ -56,6 +56,7 @@
 
   /* where we are: the sheet under the line at 40% of the window */
   const lastre = $$('.lastra'), bottone = $('#apri'), reo = $('#reostato'), segno = $('.cartellino'), pomo = $('.pomello'); let qui = null, parte = 0, attesa = false, alto = 0, salva = 0;
+  const segnalibro = a => { for (const s of $$('.da')) { const l = s.closest('a'), [en, it] = s.children; if (l.hash === '#' + a.id && l.vista) continue; l.vista = true; l.hash = a.id; en.textContent = 'go on from'; it.textContent = 'riprendi da'; s.lastChild.textContent = ' ' + numero(a) } };
   function posto() {
     attesa = false; const y = innerHeight * .4; let a = 0, b = fogli.length - 1;
     while (a < b) { const m = (a + b + 1) >> 1; if (fogli[m].getBoundingClientRect().top <= y) a = m; else b = m - 1 }
@@ -63,25 +64,30 @@
     const v = ((a + Math.min(1, Math.max(0, f))) / fogli.length).toFixed(5); pomo.style.setProperty('--qui', v); segno.style.setProperty('--qui', v);
     reo.setAttribute('aria-valuenow', intero(fogli[a])); reo.setAttribute('aria-valuetext', numero(fogli[a]) + ' ' + titolo(fogli[a]));
     R.classList.toggle('oltre', scrollY > innerHeight * .7);
-    for (const [e, p] of [[bottone, 74], [reo, innerHeight / 2]]) e.classList.toggle('buia', lastre.some(l => { const q = l.getBoundingClientRect(); return q.top <= p && q.bottom > p }));
-    if (qui) { const id = qui.id; clearTimeout(salva); salva = setTimeout(() => metti('fii-place-v1', id), 800); $('.piccolo').hash = $('.amp').hash = qui.id }
+    for (const [e, p] of [[bottone, 74], [reo, innerHeight / 2], [$('.piccolo'), innerHeight - 110]]) e.classList.toggle('buia', lastre.some(l => { const q = l.getBoundingClientRect(); return q.top <= p && q.bottom > p }));
+    R.classList.toggle('fuori', !qui || f > 1); if (qui && f <= 1) { const id = qui.id; clearTimeout(salva); salva = setTimeout(() => metti('fii-place-v1', id), 800); segnalibro(qui) }
   }
   const poi = () => { mosso = Date.now(); if (!attesa) { attesa = true; requestAnimationFrame(posto) } };
   addEventListener('scroll', poi, { passive: true });
   addEventListener('resize', () => { const h = document.body.offsetHeight; if (h !== alto) { alto = h; if (qui) { const r = qui.getBoundingClientRect(); scrollBy(0, r.top + r.height * parte - innerHeight * .4) } } poi() });
   const ripresa = prendi('fii-place-v1', null) || (() => { try { return localStorage.getItem('fii-place-v1') } catch { return null } })();
-  if (ripresa && document.getElementById(ripresa)) $('.amp').hash = $('.piccolo').hash = ripresa;
+  if (ripresa && document.getElementById(ripresa)) segnalibro(document.getElementById(ripresa));
 
-  /* the slide */
+  /* a formula wider than its place (Safari spaces them more) gets its true width */
+  const formule = (volte = 4) => { const m = $$('.eq').filter(e => e.scrollWidth > e.clientWidth + 1).flatMap(e => { const q = e.getBoundingClientRect(); return [...e.querySelectorAll('math')].map(f => [f, Math.max(...[...f.querySelectorAll('*')].map(x => x.getBoundingClientRect().right)) - q.left, q.width]) }); for (const [f, l, p] of m) if (l > p) f.style.setProperty('--w', l / parseFloat(getComputedStyle(f).fontSize) * 1.01); if (m.length && volte > 1) formule(volte - 1) };
+  document.fonts.ready.then(() => formule()); let largo = innerWidth, dopo = 0; addEventListener('resize', () => { if (innerWidth !== largo) { largo = innerWidth; clearTimeout(dopo); dopo = setTimeout(() => formule(), 200) } });
+  /* the slide: a knob taken off its centre keeps that distance; at the upper end there is the board. The browser must not carry the picture away */
+  addEventListener('dragstart', e => { if (e.target.closest?.('#reostato,.vetro')) e.preventDefault() });
   const vai = a => { a === fogli[0] ? scrollTo(0, a.offsetTop) : a.scrollIntoView(); poi() };
   function dito(e) {
-    const r = reo.getBoundingClientRect(), m = matchMedia('(max-width:900px)').matches ? 18 : 34, p = Math.min(.99999, Math.max(0, (e.clientY - r.top - m) / (r.height - 2 * m))), i = Math.floor(p * fogli.length), a = fogli[i], b = a.getBoundingClientRect();
-    scrollBy(0, b.top + b.height * (p * fogli.length - i) - innerHeight * .4); segno.textContent = numero(a) + ' · ' + titolo(a); segno.classList.add('si'); clearTimeout(segno._t);
+    const r = reo.getBoundingClientRect(), m = matchMedia('(max-width:900px)').matches ? 18 : 34, p = Math.min(.99999, Math.max(0, (e.clientY - scarto - r.top - m) / (r.height - 2 * m))), i = Math.floor(p * fogli.length), a = fogli[i], b = a.getBoundingClientRect();
+    if (p) scrollBy(0, b.top + b.height * (p * fogli.length - i) - innerHeight * .4); else scrollTo(0, 0);
+    segno.textContent = p ? numero(a) + ' · ' + titolo(a) : R.lang === 'it' ? 'il quadro' : 'the board'; segno.classList.add('si'); clearTimeout(segno._t);
   }
-  let preso = null, inizio = null; const lascia = () => { preso = inizio = null };
-  reo.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; preso = e.pointerId; reo.setPointerCapture(preso); if (e.pointerType === 'mouse') dito(e); else inizio = e });
+  let preso = null, inizio = null, scarto = null; const lascia = () => { preso = inizio = null };
+  reo.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; preso = e.pointerId; reo.setPointerCapture(preso); const k = pomo.getBoundingClientRect(), d = e.clientY - k.top - k.height / 2; scarto = Math.abs(d) < k.height / 2 ? d : null; if (e.pointerType !== 'mouse') inizio = e; else if (scarto === null) dito(e) });
   reo.addEventListener('pointermove', e => { if (e.pointerId !== preso) return; if (inizio) { const y = Math.abs(e.clientY - inizio.clientY); if (y < 8 || y < Math.abs(e.clientX - inizio.clientX)) return; inizio = null } dito(e) });
-  reo.addEventListener('pointerup', e => { if (inizio && Math.hypot(e.clientX - inizio.clientX, e.clientY - inizio.clientY) < 8) dito(e); lascia() });
+  reo.addEventListener('pointerup', e => { if (inizio && scarto === null && Math.hypot(e.clientX - inizio.clientX, e.clientY - inizio.clientY) < 8) dito(e); lascia() });
   reo.addEventListener('pointercancel', lascia); addEventListener('pointerdown', e => { if (!e.isPrimary) lascia() }, true);
   reo.addEventListener('lostpointercapture', () => { lascia(); segno._t = setTimeout(() => segno.classList.remove('si'), 800) });
   const passo = n => { let i = qui ? fogli.indexOf(qui) : -1; if (i < 0) { if (scrollY > fogli.at(-1).offsetTop) { if (n > 0) return; i = fogli.length } else if (n < 0) i = 0 } vai(fogli[Math.max(0, Math.min(fogli.length - 1, i + n))]) };
@@ -146,7 +152,7 @@
   /* the oral part: the ticks keep the numbers they always had */
   const righe = new Map($$('.zona.dom').map(z => [z.dataset.d, z])), QUADRANTE = '-ABCDEFGHJKLMNOPRSTUVXY123', tel = $('#telegrafo'), fogliazzo = $('#risposta'); let chiamata = null, giri = 0, ultime = [];
   const detta = k => { const z = righe.get(k); return { z, parte: k[0], l: k.slice(1), testo: z.title, fogli: z.dataset.f.split(' ').filter(Boolean), n: z.dataset.n.split(' ') } }, saputa = k => detta(k).n.every(n => fatte[n]);
-  const corpo = k => { const q = detta(k), it = R.lang === 'it'; return `<p class="sigla">${'I'.repeat(q.parte)} · ${q.l}</p><p class="testo">${pulisci(q.testo)}</p><p class="dove">${q.fogli.map(f => `<a href="#p${f === '113' ? '113_1' : f}">${f}</a>`).join(' ')} <i>·</i> <a class="riga" href="#scheda${q.parte}" data-riga="${k}">${it ? 'sulla scheda' : 'on the sheet'}</a></p><label class="so"><input type="checkbox" data-so="${k}"${saputa(k) ? ' checked' : ''}><span>${it ? 'la so' : 'I know it'}</span></label>` };
+  const corpo = k => { const q = detta(k), it = R.lang === 'it'; return `<p class="sigla">${'I'.repeat(q.parte)} · ${q.l}</p><p class="testo">${pulisci(q.testo)}</p><p class="dove">${q.fogli.length ? (it ? q.fogli.length > 1 ? 'fogli' : 'foglio' : q.fogli.length > 1 ? 'sheets' : 'sheet') + ' ' : ''}${q.fogli.map(f => `<a href="#p${f === '113' ? '113_1' : f}">${f}</a>`).join(' ')} <i>·</i> <a class="riga" href="#scheda${q.parte}" data-riga="${k}">${it ? 'sulla scheda' : 'on the oral sheet'}</a></p><label class="so"><input type="checkbox" data-so="${k}"${saputa(k) ? ' checked' : ''}><span>${it ? 'la so' : 'I know it'}</span></label>` };
   function scriviVoce() { const v = $('#voce'); v.innerHTML = chiamata.length > 1 ? corpo(chiamata) : `<p>${R.lang === 'it' ? 'Il quadrante è svedese: gli mancano I, Q, W e Z, e sotto Å, Ä e Ö non ci sono domande.' : 'The dial is Swedish: I, Q, W and Z are missing, and there are no questions under Å, Ä and Ö.'}</p>` }
   /* the handle always goes on clockwise, like the real one; a letter that is not on the dial leaves it at the top */
   function gira(i, dritto) { const o = ((giri % 26) + 26) % 26; let d = i - o; if (dritto) d = ((d + 39) % 26) - 13; else if (d < 0) d += 26; const da = giri; giri += d; tel.style.setProperty('--l', giri); tel.setAttribute('aria-valuenow', i); tel.setAttribute('aria-valuetext', i > 22 ? 'ÅÄÖ'[i - 23] : i ? QUADRANTE[i] : '–'); return Math.abs(giri - da) }

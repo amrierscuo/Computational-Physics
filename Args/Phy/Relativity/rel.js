@@ -3,14 +3,21 @@
   const R = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], it = window.CP_LANGUAGE === 'it';
   const fermo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+  // indices as in print: u_x, A^μ
+  { const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT), righe = []; while (w.nextNode()) if (/[_^][A-Za-zμ⊥2(]|[ₓᵧ]/.test(w.currentNode.data)) righe.push(w.currentNode);
+  righe.forEach(n => { const s = document.createElement('span'); s.textContent = n.data; s.innerHTML = s.innerHTML.replace(/ₓ/g, '_x').replace(/ᵧ/g, '_y').replace(/([_^])([A-Za-z]+|[μ⊥2]|\([^)]*\))/g, (m, a, x) => a === '_' ? `<sub>${x}</sub>` : `<sup>${x}</sup>`); n.replaceWith(...s.childNodes) }) }
+
   // solutions
   const parole = it ? ['Mostra Soluzione', 'Nascondi Soluzione'] : ['Show Solution', 'Hide Solution'];
   $$('.soluzione-toggle').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', () => { const o = b.nextElementSibling.classList.toggle('open'); b.textContent = parole[+o]; b.setAttribute('aria-expanded', o); guarda(true) }) });
 
   // speed: kept as rapidity, so c is never reached
   let ora = 0, meta = 0, mano = false, qui = null, aperto = null;
-  const MAX = Math.atanh(.998), metro = $('.metro'), dice = $$('.misura span');
-  const scrivi = () => { const b = Math.tanh(ora), g = Math.cosh(ora), c = n => it ? n.replace('.', ',') : n; R.style.setProperty('--corto', (1 / g).toFixed(5)); dice[0].textContent = 'v = ' + c(b < .0005 && b > 0 ? b.toFixed(4) : String(+b.toFixed(3))) + ' c'; dice[1].textContent = 'γ = ' + c(String(+g.toFixed(2))); metro.setAttribute('aria-valuenow', b.toFixed(3)); metro.setAttribute('aria-valuetext', dice[0].textContent) };
+  const MAX = Math.atanh(.998), metro = $('.metro'), dice = $$('.misura span'), detto = $('.detto');
+  const scrivi = () => { const b = Math.tanh(ora), g = Math.cosh(ora), c = n => it ? n.replace('.', ',') : n; R.style.setProperty('--corto', (1 / g).toFixed(5)); dice[0].textContent = 'v = ' + c(b < .0005 && b > 0 ? b.toFixed(4) : String(+b.toFixed(3))) + ' c'; dice[1].textContent = 'γ = ' + c(String(+g.toFixed(2))); metro.setAttribute('aria-valuenow', b.toFixed(3)); metro.setAttribute('aria-valuetext', dice[0].textContent);
+    // at rest the gesture, in motion what it does to a metre and to a second
+    const cm = c(String(+(100 / g).toFixed(g > 10 ? 1 : 0))), s = dice[1].textContent.slice(4);
+    detto.textContent = ora ? it ? `Un metro è ${cm} cm, un secondo dura ${s} s` : `A metre is ${cm} cm, a second lasts ${s} s` : !gl ? metro.getAttribute('aria-label') : it ? 'Trascina il metro e vedi il cielo a velocità v' : 'Drag the metre to see the sky at speed v' };
   const va = r => { meta = Math.max(0, Math.min(MAX, r)); sveglia() };
   const tira = e => { const q = metro.getBoundingClientRect(), l = (e.clientX - q.left - q.width * .0205) / (q.width * .963); mano = true; ora = meta = Math.min(MAX, Math.acosh(1 / Math.max(.0633, Math.min(1, l)))); scrivi(); sveglia() };
   metro.addEventListener('pointerdown', e => { metro.setPointerCapture(e.pointerId); tira(e) });
@@ -22,7 +29,7 @@
   function guarda(tocco) {
     const m = innerHeight * .4; let q = null; for (const e of [...es, fine]) { const r = e.getBoundingClientRect(); if (r.top < m && r.bottom > m) q = e }
     R.classList.toggle('oltre', scrollY > innerHeight * .45);
-    if (q !== qui) { qui = q; $$('.vista').forEach(v => v.classList.toggle('ora', v.parentElement === q)) }
+    if (q !== qui) { qui = q; $$('.vista').forEach(v => v.classList.toggle('ora', v.parentElement === q)); R.classList.toggle('figura', !!q && !!$('.vista', q)) }
     const s = q && $('.soluzione.open', q) ? q : null; if (s !== aperto || tocco) { if (s !== aperto) mano = false; aperto = s; if (!mano) va(s ? Math.atanh(+s.dataset.v || 0) : 0) }
   }
   addEventListener('scroll', () => guarda(), { passive: true }); addEventListener('resize', () => { misura(); guarda(); sveglia() });
@@ -30,8 +37,8 @@
   // clocks: the station's shows the time of day, the chronometer lives at the speed of the page
   const lanc = $$('.orologio img'), sec = $('.crono img+img'), crono = $('.crono'); let proprio = 0, tac = 0, audio, colpo;
   const suona = () => { if (!colpo) return; const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = colpo[0]; g.gain.value = .5; s.connect(g).connect(audio.destination); s.start(0, colpo[1], .2) };
-  crono.addEventListener('click', async () => { if (colpo) { colpo = null; crono.setAttribute('aria-pressed', 'false'); return } crono.setAttribute('aria-pressed', 'true'); audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
-    try { const b = await fetch('cielo/battito.mp3').then(r => r.arrayBuffer()), d = await new Promise((si, no) => audio.decodeAudioData(b, si, no)), x = d.getChannelData(0); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); let i = 0; while (Math.abs(x[i]) < p * .4) i++; if (crono.getAttribute('aria-pressed') === 'true') colpo = [d, Math.max(0, i / d.sampleRate - .006)] } catch { crono.setAttribute('aria-pressed', 'false') } });
+  crono.addEventListener('click', async () => { if (colpo) { colpo = null; crono.setAttribute('aria-pressed', 'false'); return } crono.setAttribute('aria-pressed', 'true');
+    try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); const b = await fetch('cielo/battito.mp3').then(r => r.arrayBuffer()), d = await new Promise((si, no) => audio.decodeAudioData(b, si, no)), x = d.getChannelData(0); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); let i = 0; while (Math.abs(x[i]) < p * .4) i++; if (crono.getAttribute('aria-pressed') === 'true') colpo = [d, Math.max(0, i / d.sampleRate - .006)] } catch { crono.setAttribute('aria-pressed', 'false') } });
   function orologi(dt) { proprio += dt / Math.cosh(ora); const t = Math.floor(proprio * 2); if (t !== tac) { tac = t; sec.style.transform = `rotate(${t * 3}deg)`; suona() } const d = new Date, h = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; if (lanc[1]) { lanc[1].style.transform = `rotate(${h / 2}deg)`; lanc[2].style.transform = `rotate(${h * 6}deg)` } }
 
   // the sky

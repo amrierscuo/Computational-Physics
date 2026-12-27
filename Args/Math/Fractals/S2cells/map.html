@@ -34,42 +34,43 @@
     <section class="map-intro" aria-labelledby="mapTitle">
       <p class="map-kicker">Wayfarer planning layer</p>
       <h1 id="mapTitle">Real S2 cells on the ground.</h1>
-      <p>Street or satellite context, with the same quadratic S2 geometry used by IITC tools.</p>
+      <p>S2 cuts the Earth into six squares, then each square in four, again and again. 14 cuts make an amber cell (L14), 17 a green one (L17).</p>
+      <p class="map-first">Touch a cell to measure it.</p>
     </section>
 
     <div class="tool-rail" aria-label="Map tools">
-      <button id="basemapButton" type="button" aria-label="Change basemap" aria-expanded="false"><span class="tool-glyph">MAP</span></button>
-      <button id="cellsButton" type="button" aria-label="Configure S2 cell layers" aria-expanded="false"><span class="tool-glyph">S2</span></button>
-      <button id="poiButton" type="button" aria-label="Configure map point layers" aria-expanded="false"><span class="tool-glyph">POI</span></button>
+      <button id="basemapButton" type="button" aria-label="Change basemap" aria-expanded="false"><span class="tool-glyph">Map</span></button>
+      <button id="cellsButton" type="button" aria-label="Configure S2 cell layers" aria-expanded="false"><span class="tool-glyph">Cells</span></button>
+      <button id="poiButton" type="button" aria-label="Configure map point layers" aria-expanded="false"><span class="tool-glyph">Points</span></button>
       <button id="locateButton" type="button" aria-label="Find my position"><span class="target-glyph" aria-hidden="true"></span></button>
       <button id="homeButton" type="button" aria-label="Return to initial view"><svg class="home-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3l8.5 7.5v10h-5.7v-6.2H9.2v6.2H3.5z"></path></svg></button>
       <button id="zoomInButton" type="button" aria-label="Zoom in"><span class="math-glyph">+</span></button>
-      <button id="zoomOutButton" type="button" aria-label="Zoom out"><span class="math-glyph">-</span></button>
+      <button id="zoomOutButton" type="button" aria-label="Zoom out"><span class="math-glyph">&minus;</span></button>
     </div>
 
     <section class="floating-panel basemap-panel" id="basemapPanel" aria-label="Basemap selection" hidden>
-      <p class="panel-label">Basemap</p>
+      <p class="panel-label">Map</p>
       <button class="choice is-selected" type="button" data-basemap="street"><span class="choice-swatch street-swatch"></span><span><strong>Street</strong><small>OpenStreetMap</small></span></button>
       <button class="choice" type="button" data-basemap="satellite"><span class="choice-swatch satellite-swatch"></span><span><strong>Satellite</strong><small>Esri World Imagery</small></span></button>
     </section>
 
     <section class="floating-panel cells-panel" id="cellsPanel" aria-label="S2 layer selection" hidden>
-      <p class="panel-label">Cell overlays</p>
-      <label class="layer-choice"><span class="line-key l14-key"></span><span><strong>Level 14</strong><small>Parent planning cells</small></span><input id="showL14" type="checkbox" checked></label>
-      <label class="layer-choice"><span class="line-key l17-key"></span><span><strong>Level 17</strong><small>Fine placement cells</small></span><input id="showL17" type="checkbox" checked></label>
+      <p class="panel-label">Cells</p>
+      <label class="layer-choice"><span class="line-key l14-key"></span><span><strong>Level 14</strong><small>Parent planning cells, the large ones</small></span><input id="showL14" type="checkbox" checked></label>
+      <label class="layer-choice"><span class="line-key l17-key"></span><span><strong>Level 17</strong><small>Fine placement cells, the small ones</small></span><input id="showL17" type="checkbox" checked></label>
       <label class="opacity-field"><span>Grid opacity</span><output id="opacityValue">82%</output><input id="gridOpacity" type="range" min="25" max="100" value="82"></label>
     </section>
 
     <section class="floating-panel poi-panel" id="poiPanel" aria-label="POI layer selection" hidden>
-      <p class="panel-label">Map point layers</p>
-      <label class="layer-choice"><span class="marker-key all-poi-key"></span><span><strong>Show map points</strong><small>All the layers below</small></span><input id="showPoi" type="checkbox" checked></label>
+      <p class="panel-label">The author's points</p>
+      <label class="layer-choice"><span class="marker-key all-poi-key"></span><span><strong>Show the points</strong><small>All the layers below</small></span><input id="showPoi" type="checkbox" checked></label>
       <label class="layer-choice"><span class="marker-key wayspot-key"></span><span><strong>Wayspot Submission</strong><small></small></span><input id="showWayspots" type="checkbox"></label>
       <label class="layer-choice"><span class="marker-key photo-key"></span><span><strong>Photo Submission</strong><small></small></span><input id="showPhotoSubmissions" type="checkbox"></label>
       <label class="layer-choice"><span class="marker-key streetview-key"></span><span><strong>Street View 360</strong><small></small></span><input id="showStreetView" type="checkbox" checked></label>
       <label class="layer-choice"><span class="marker-key google-photo-key"></span><span><strong>Google Maps Photo</strong><small></small></span><input id="showGooglePhotos" type="checkbox"></label>
       <label class="layer-choice"><span class="marker-key google-video-key"></span><span><strong>Google Maps Video</strong><small></small></span><input id="showGoogleVideos" type="checkbox"></label>
       <div class="poi-actions">
-        <button class="panel-action" id="fitPoiButton" type="button">Fit visible map points</button>
+        <button class="panel-action" id="fitPoiButton" type="button">See all the points</button>
         <button class="panel-action secondary-action" id="browseGooglePhotosButton" type="button">Browse Google media gallery</button>
       </div>
     </section>
@@ -79,7 +80,7 @@
       <p class="panel-label">Google Maps media</p>
       <div class="google-gallery-heading">
         <div>
-          <h2>Your public photos, place by place.</h2>
+          <h2>The author's photos, place by place.</h2>
           <p id="googleGallerySummary" role="status"></p>
         </div>
         <div class="google-gallery-counts">
@@ -102,8 +103,8 @@
       <p class="panel-label">Selected point</p>
       <div class="coordinate" id="selectedCoordinate"></div>
       <div class="cell-readout">
-        <div><span class="line-key l17-key"></span><span><small>L17 cell</small><strong id="selectedL17"></strong><span id="sizeL17"></span><code id="tokenL17"></code><span class="cell-inside" id="insideL17"></span></span></div>
-        <div><span class="line-key l14-key"></span><span><small>L14 parent</small><strong id="selectedL14"></strong><span id="sizeL14"></span><code id="tokenL14"></code><span class="cell-inside" id="insideL14"></span></span></div>
+        <div><span class="line-key l17-key"></span><span><small>Green cell, L17</small><strong id="sizeL17"></strong><span class="cell-inside" id="insideL17"></span><span>S2 cell <code id="tokenL17"></code></span><span id="selectedL17"></span></span></div>
+        <div><span class="line-key l14-key"></span><span><small>Amber cell around it, L14</small><strong id="sizeL14"></strong><span class="cell-inside" id="insideL14"></span><span>S2 cell <code id="tokenL14"></code></span><span id="selectedL14"></span></span></div>
       </div>
       <button class="copy-button" id="copyView" type="button">Copy map link</button>
     </section>
@@ -111,12 +112,12 @@
     <section class="status-bar" aria-label="Map status">
       <div class="status-main">
         <span class="status-icon" aria-hidden="true"></span>
-        <span><strong>Cell overlay</strong><small id="mapStatus">Move or zoom to inspect the grid</small></span>
+        <span><strong>One amber cell holds 64 green ones</strong><small id="mapStatus">Move or zoom to inspect the grid</small></span>
       </div>
       <div class="status-legend" aria-label="Cell legend">
         <span><i class="l14-dot"></i>L14 <b id="l14Count">0</b></span>
         <span><i class="l17-dot"></i>L17 <b id="l17Count">0</b></span>
-        <span><i class="poi-dot"></i>POI <b id="poiCount">0</b></span>
+        <span><i class="poi-dot"></i><b id="poiCount">0</b> points in all</span>
       </div>
       <button id="infoButton" class="info-button" type="button" aria-label="About this map">i</button>
     </section>
@@ -126,9 +127,9 @@
       <p class="panel-label">About this map</p>
       <h2>One rule, repeated: cut the square in four.</h2>
       <p>S2 projects the Earth on the six faces of a cube and cuts each face in four, then every piece in four again, up to thirty times. Level 14 is the fourteenth cut. Level 17 comes three cuts later, so one amber cell holds 64 green ones.</p>
-      <p>The cells are computed in your browser with the quadratic projection of the S2 library. They are not all equal: select a point to read the size of its cells on the ground.</p>
+      <p>The cells are computed in your browser with the quadratic projection of the S2 library, the same used by IITC tools. They are not all equal: select a point to read the size of its cells on the ground.</p>
       <p>The points are the author's: places and photos accepted on Wayfarer, 360 panoramas on Street View, photos and videos on Google Maps. Only the panoramas load at startup. Google's pictures open in Google's own viewer. Photos and videos stand on the pin of their place, not where they were taken, and stay in the gallery when that place has no verified pin.</p>
-      <p>L14 is drawn from zoom 12 and L17 from zoom 16.</p>
+      <p>From far away the cells are not drawn. Zoom in: L14 comes first, then L17.</p>
       <div class="source-links"><a href="https://s2geometry.io/" target="_blank" rel="noopener">S2 Geometry</a><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue</a></div>
     </section>
   </main>

@@ -14,7 +14,7 @@
     still.hidden = fallback.hidden = false;
     canvas.hidden = true;
     document.body.classList.add("quiet");
-    for (const id of ["works", "log", "copyLink", "sound", "hands"]) document.getElementById(id).hidden = true;
+    for (const id of ["works", "log", "copyLink", "sound", "hands", "digits"]) document.getElementById(id).hidden = true;
   }
 
   if (!gl) {
@@ -307,17 +307,20 @@
     elements.whose.textContent = state.pointer.x || state.pointer.y ? "pointer" : "centre";
     elements.realValue.textContent = real.replace("-", "−");
     elements.imagValue.textContent = `${imaginary.startsWith("-") ? "−" : "+"} ${imaginary.replace("-", "")}`;
-    elements.iterationValue.textContent = state.least > 0 ? `${state.iterations} + ${state.least}` : String(state.iterations);
+    elements.iterationValue.textContent = Math.min(state.least + state.iterations, mostSteps - 1).toLocaleString("en");
   }
 
   function changed() {
     state.version += 1;
     state.dirty = true;
     state.changed = performance.now();
+    if (lit && (state.span !== presets[lit].span || state.x !== parseBig(presets[lit].x) || state.y !== parseBig(presets[lit].y))) name(null);
     updateMeasurements();
   }
 
+  let lit = null; // the place with its name lit: only while the glass is there
   function name(place) {
+    lit = place;
     for (const button of elements.places) button.setAttribute("aria-pressed", String(button.dataset.preset === place));
   }
 
@@ -646,7 +649,15 @@
     serializeView();
   });
 
-  for (const button of elements.places) button.addEventListener("click", () => usePreset(button.dataset.preset));
+  // On a phone the choices are far below the glass: after a choice go back up, to see what it did
+  function lookUp() {
+    const rect = panel.getBoundingClientRect();
+    if (rect.top + rect.height / 2 < 0) window.scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+  }
+  for (const button of elements.places) button.addEventListener("click", () => {
+    usePreset(button.dataset.preset);
+    lookUp();
+  });
   elements.iterations.addEventListener("input", () => {
     state.iterations = Number(elements.iterations.value);
     changed();
@@ -661,6 +672,7 @@
       markInk();
       changed();
       serializeView();
+      lookUp();
     });
   }
   elements.autoDive.addEventListener("click", () => setAuto(!state.auto));
@@ -809,7 +821,7 @@
     serializeView();
     try {
       await navigator.clipboard.writeText(location.href);
-      elements.copyLink.textContent = "Copied";
+      elements.copyLink.textContent = "Link copied";
     } catch {
       elements.copyLink.textContent = "In the address bar";
     }
