@@ -1,0 +1,74 @@
+// The ring: turned brass standing in the slate, the hole where the clock is wound. Through it one sees the other side of the dial, and walks in:
+// the same place, another world. Position, step and gaze stay as they are; what is drawn, and what stops the feet, changes.
+import * as THREE from 'three';
+import { turned } from './matter.js';
+import { Hole } from './o_hole.js';
+import { RING, daylit, light } from './o_light.js';
+
+const { hole, out, high } = RING, FAR = 5; // from how many metres the key E still works
+
+// as thick as a hand: a chamfer towards the light, two grooves, a rounded edge outside
+const HALF = [[0, 0], [0, .04], [0, .04], [.03, .068], [.03, .068], [.075, .072], [.075, .072], [.08, .06], [.092, .06], [.097, .074], [.097, .074], [.125, .074], [.155, .07], [.19, .048], [.206, .02], [out - hole, 0]].map(([r, a]) => [hole + r, a]);
+function shape() {
+  const g = turned([...HALF, ...HALF.slice(1, -1).reverse().map(([r, a]) => [r, -a]), HALF[0]], 180).rotateX(Math.PI / 2).translate(0, high, 0), { uv } = g.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * .8, uv.getX(i) * 9); return g; // the scratches of the lathe go round
+}
+
+export class Ring extends THREE.Group {
+  constructor(m, room) {
+    super(); const { x, z, yaw } = room.plan.portal; this.position.set(x, 0, z); this.rotation.y = -yaw * Math.PI / 180; this.updateMatrixWorld(); light.uRoom.value.copy(this.matrixWorld).invert();
+    Object.assign(this, { room, inside: false, there: null, last: null, glide: null, hole: new Hole(room.renderer, this.matrixWorld, hole, high) });
+    this.add(new THREE.Mesh(shape(), m.bob)); this.posts = [-1, 1].map(s => ({ ...this.place(s * 1.15, 0), r: .35 })); room.renderer.info.autoReset = false; // one frame, up to three pictures
+  }
+  // from the measures of the ring to those of the hall, and back
+  place(x, z) { const v = new THREE.Vector3(x, 0, z).applyMatrix4(this.matrixWorld); return { x: v.x, z: v.z }; }
+  from(v) { return v.clone().applyMatrix4(light.uRoom.value); }
+
+  // the other place is fetched and built after the first picture of the hall
+  load() { return this.coming ||= this.bring().catch(e => { console.warn('The other side did not arrive.', e); setTimeout(() => this.coming = null, 9000); }); }
+  async bring() {
+    const { room } = this, { Behind, POSTS, within } = await import('./behind.js'), there = await new Behind(room.runs).build(shape, room.phone ? 512 : 1024); there.group.matrix.copy(this.matrixWorld);
+    const keep = (x, z) => { const p = this.from(new THREE.Vector3(x, 0, z)), { x: a, z: b } = this.place(...within(p.x, p.z)); return [a, b]; };
+    this.body = { ground: () => 0, keep, roof: 10, posts: [...POSTS.map(p => ({ ...this.place(p.x, p.z), r: p.r })), ...this.posts] };
+    there.update(room.clock); await room.renderer.compileAsync(there.scene, room.camera); this.there = there;
+  }
+
+  // the same place, another world. body: what the feet meet in the world where one is not
+  cross() { const { walker } = this.room, { ground, keep, roof, posts } = walker; Object.assign(walker, this.body); this.body = { ground, keep, roof, posts }; this.inside = !this.inside; }
+  // through the ring by itself, from a few metres away; any step stops it
+  enter() {
+    const { walker, calm, camera } = this.room, p = this.from(camera.position), side = Math.sign(p.z) || 1, far = Math.hypot(p.x, p.z); if (!this.there || this.glide || Math.hypot(far, p.y - high) > FAR) return;
+    const way = new THREE.CubicBezierCurve(...[[p.x, p.z], [p.x * .3, side * Math.max(1, Math.abs(p.z) * .55)], [0, side * .5], [0, -side * 1.6]].map(v => new THREE.Vector2(...v)));
+    Object.assign(walker, { flying: false, v: [0, 0, 0] }); this.glide = { way, start: performance.now(), time: calm ? 0 : 1000 * Math.max(.7, (far + 1.6) / 3.2), air: walker.air };
+  }
+  glideOn() {
+    const { glide: g, room: { walker } } = this; if (!g) return; if (walker.stick || [...walker.keys].some(k => k !== 'KeyE')) { this.glide = null; return; }
+    const s = g.time ? Math.min(1, (performance.now() - g.start) / g.time) : 1, u = s * s * (3 - 2 * s), p = g.way.getPoint(u); if (!g.time) { this.cross(); this.last = null; } if (s === 1) this.glide = null;
+    Object.assign(walker, this.place(p.x, p.y), { air: g.air * Math.max(0, 1 - 2 * u) }); walker.place();
+  }
+
+  // once in every frame, after the steps of the visitor: did the eye go through the hole?
+  update() {
+    const { camera, clock, beats } = this.room; this.glideOn(); const o = this.last, p = light.uEye.value.copy(camera.position).applyMatrix4(light.uRoom.value);
+    if (o && this.there && o.z * p.z <= 0 && o.z !== p.z && o.distanceTo(p) < 2.5) { const at = o.lerp(p, o.z / (o.z - p.z)); if (Math.hypot(at.x, at.y - high) < hole) this.cross(); }
+    this.last = p.clone(); this.there?.update(clock); this.hear(beats, p);
+  }
+  draw() {
+    const { renderer, scene, camera } = this.room, there = this.there?.scene, [here, other] = this.inside ? [there, scene] : [scene, there];
+    renderer.info.reset(); renderer.render(here, camera); this.hole.draw(camera, light.uEye.value.z, other); this.load();
+  }
+  // does a ray from the eye end in the hall? Through the hole it goes over to the other world
+  reaches({ ray }) { const o = this.from(ray.origin), d = ray.direction.clone().transformDirection(light.uRoom.value), t = -o.z / d.z; return this.inside === (t > 0 && Math.hypot(o.x + d.x * t, o.y + d.y * t - high) < hole); }
+  // the beats of the hall go on, heard from the white room through the ring: the farther, the duller. In the hall they pass as they are
+  hear(beats, p) {
+    const c = beats.ctx; if (!c) return; const to = (gain, v) => gain.gain.setTargetAtTime(v, c.currentTime, .15);
+    if (!beats.out) { const dull = c.createBiquadFilter(); dull.frequency.value = 420; [beats.out, this.near, this.far] = [1, 1, 0].map(v => new GainNode(c, { gain: v })); beats.out.connect(this.near).connect(beats.air); beats.out.connect(dull).connect(this.far).connect(beats.air); }
+    const away = this.inside ? Math.min(1, Math.round(Math.hypot(p.x, p.z) * 2) / 12) : 0; if (away !== this.away) { this.away = away; to(this.near, 1 - away); to(this.far, .6 * away); }
+  }
+
+  // its daylight on what stands or lies near it in the hall
+  shine(scene) {
+    const near = new THREE.Box3(new THREE.Vector3(-3, -.2, -3), new THREE.Vector3(3, .3, 7)), done = new Set(), box = new THREE.Box3(); scene.updateMatrixWorld();
+    scene.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && !done.has(o.material) && box.setFromObject(o).applyMatrix4(light.uRoom.value).intersectsBox(near)) { done.add(o.material); daylit(o.material); } });
+  }
+}
