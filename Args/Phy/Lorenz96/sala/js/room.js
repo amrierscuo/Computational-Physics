@@ -5,10 +5,10 @@ import { Clock } from './clock.js';
 import { Crowns } from './crowns.js';
 import { Land } from './land.js';
 import { Butterfly } from './butterfly.js';
-import { Walker } from './walker.js';
+import { Walker, STEP } from './walker.js';
 import { Beats } from './beats.js';
 import { pixel } from './threads.js';
-import { word, say, saying, number, listeners, door } from '../words.js';
+import { word, say, saying, number, span, listeners, door } from '../words.js';
 export { THREE };
 
 // Metres. The visitor stands at 0, 0 and looks to -z; x is to the right, z behind. Angles in degrees, yaw clockwise from -z.
@@ -36,7 +36,7 @@ export const VIEWS = {
   6: { name: 'phone', t: 1 },
 };
 
-const HOOKS = ['build', 'update', 'restored', 'tap', 'grab', 'draw', 'map', 'tour'], el = id => document.getElementById(id), rad = a => a * Math.PI / 180;
+const HOOKS = ['about', 'build', 'late', 'update', 'tap', 'grab', 'draw', 'map', 'tour'], el = id => document.getElementById(id), rad = a => a * Math.PI / 180;
 
 export async function openRoom(place = {}) {
   try { return await open(place); } catch (e) { console.error(e); door.shut(e?.says || (e?.type === 'error' || e?.response || /fetch|load failed|network/i.test(e?.message) ? 'lost' : 'broken')); }
@@ -45,16 +45,16 @@ export async function openRoom(place = {}) {
 async function open(place) {
   const ask = new URLSearchParams(location.search), view = +ask.get('view') || 0, phone = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = el('place'), body = document.body.classList, full = ask.has('full'); body.toggle('still', !!view); body.toggle('phone', phone);
-  const context = canvas.getContext('webgl2', { antialias: true, stencil: true, powerPreference: 'high-performance' }), renderer = context && new THREE.WebGLRenderer({ canvas, context, antialias: true });
+  const context = canvas.getContext('webgl2', { antialias: true, stencil: true, powerPreference: 'high-performance' }), renderer = context && new THREE.WebGLRenderer({ canvas, context, antialias: true }); if (renderer) renderer.debug.checkShaderErrors = !!view; // to ask the card about every program costs time: only the tests do
 
-  place = Object.fromEntries(Object.entries(place).map(([k, v]) => [k, typeof v === 'function' && !HOOKS.includes(k) ? v({ phone, full }) : v])); // looks can depend on the device
+  place = Object.fromEntries(Object.entries(place).map(([k, v]) => [k, typeof v === 'function' && !HOOKS.includes(k) ? v({ phone, full, drawn: !!renderer }) : v])); // looks can depend on the device, and are not fetched where nothing can be drawn
   const runs = await loadRuns(), plan = { ...PLAN, ...place.plan }, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .06, 700);
   const clock = new Clock({ seconds: +ask.get('seconds') || place.seconds }), crowns = new Crowns(runs, { list: plan.crowns, ...place.crowns });
   const land = new Land(runs, { ...plan.land, fine: phone ? 2 : 4, every: phone ? 2 : 1, ...place.land }), butterfly = new Butterfly({ ...plan.butterfly, points: phone ? 800 : 2500, ...place.butterfly });
   const beats = new Beats(runs, crowns, place.sound), room = { THREE, scene, camera, renderer, runs, plan, clock, crowns, land, butterfly, beats, phone, calm, still: !!view, full, say, sharp: 1 }; scene.add(crowns, land, butterfly); window.__room = room;
 
   // for who cannot see: what is here, with the numbers of these runs
-  const about = () => el('about').textContent = word('about', Object.fromEntries(Object.entries({ seconds: clock.seconds, end: UNITS * DAYS, plates: Math.round(land.long / land.dq) + 1, ...place.about, ...Object.fromEntries(Object.keys(runs).filter(n => runs[n].v && n !== 'physical').map(n => [n, DAYS * runs.leaves(n)])) }).map(([k, v]) => [k, number(v)]).concat([['ring', !!room.ring]])));
+  let read = 0; const about = () => { read = clock.seconds; el('about').textContent = word('about', Object.fromEntries(Object.entries({ seconds: clock.seconds, end: UNITS * DAYS, plates: Math.round(land.long / land.dq) + 1, ...place.about?.(room), ...Object.fromEntries(Object.keys(runs).filter(n => runs[n].v && n !== 'physical').map(n => [n, DAYS * runs.leaves(n)])) }).map(([k, v]) => [k, number(v)]).concat([['ring', !!room.ring]]))); };
   about(); listeners.add(about); if (!renderer) return flat(room, place);
 
   // one walks on the round floor and on the landscape; at the edge one slides along it
@@ -66,7 +66,7 @@ async function open(place) {
   const sound = async on => { const before = beats.on; await beats.listen(on); if (!beats.on && (on ?? !before)) line('deaf', 5); history.replaceState({ sound: beats.on }, ''); show(); }; // remembered in this visit only
   const actions = {
     KeyF: () => { walker.flying = !walker.flying; show(); }, KeyP: () => { clock.pause(); show(); }, KeyR: () => { clock.restart(); show(); }, KeyB: () => sound(), KeyO: () => { map?.toggle(); show(); }, KeyT: () => { tour?.toggle(); show(); },
-    BracketLeft: () => clock.slower(), BracketRight: () => clock.faster(), ...Object.fromEntries(Object.entries(place.keys || {}).map(([k, f]) => [k, () => f(room)])),
+    ...Object.fromEntries(Object.entries(place.keys || {}).map(([k, f]) => [k, () => f(room)])),
   };
   let map = null, tour = null; // the plan of the place and the walk by itself, given by the place
   const walker = room.walker = new Walker(canvas, camera, {
@@ -87,11 +87,13 @@ async function open(place) {
   };
   listeners.add(show);
   // the few lines of the beginning: one at a time, each only if it is still needed
-  const told = new Set(), line = (key, seconds = Infinity) => { told.add(key); say(key); until = performance.now() + 1000 * seconds; }; let until = Infinity, from = [0, 0], aimed = 0, ticks = 0;
+  const told = new Set(), line = (key, seconds = Infinity, ...v) => { told.add(key); say(key, ...v); until = performance.now() + 1000 * seconds; }; let until = Infinity, from = [0, 0], aimed = 0, ticks = 0;
   const lines = now => {
-    if (!walker.inside || tour?.on || map?.on || ++ticks % 6) return; const steps = Math.hypot(walker.x - from[0], walker.z - from[1]) > 1.2, aim = walker.held && !!taken(0, 0, 14); body.toggle('can', aim); aimed = aim ? aimed + 1 : 0;
+    if (tour?.on) told.add(saying()); if (!walker.inside || tour?.on || map?.on || ++ticks % 6) return; const steps = Math.hypot(walker.x - from[0], walker.z - from[1]) > 1.2, aim = walker.held && !!taken(0, 0, 14); body.toggle('can', aim); aimed = aim ? aimed + 1 : 0;
+    const seen = room.ring?.inside && saying() !== 'still' && room.ring.before(); if (seen && !told.has(seen)) return line(seen, 9); // what one stands before explains itself at once, whatever was being said
     if (saying() === 'walk' && steps) until = Math.min(until, now + 700); if (saying()) { if (now > until) say(); return; }
-    if (room.ring?.inside && !told.has('hands')) return line('hands', 9); if (room.ring?.inside) return;
+    if (room.ring?.inside) { if (!told.has('hands')) line('hands', 9); return; }
+    if (!told.has('ground') && !walker.flying) { const [s, q] = land.local(walker.x, walker.z); if (s > 0 && s < land.wide && q > 0 && q < land.long) return line('ground', 9, () => span(DAYS * STEP / land.unit)); }
     if (!told.has('blue')) line('blue', 8); else if (!told.has('walk') && !steps) line('walk', 14); else if (!told.has('bob') && (aimed > 3 || phone && taken(0, 0, innerWidth * .45))) line('bob', 8);
   };
   // with the mouse free, the words leave when it rests; on the walk by itself, a decided move of the mouse is a hand
@@ -103,57 +105,65 @@ async function open(place) {
   el('enter').onclick = e => walker.take(e.detail && !phone);
 
   // the field is 70 degrees wide; on a tall window it is limited in height
-  let field = place.field || 70;
+  let field = 70;
   const fit = () => {
-    const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; map?.fit();
-    camera.fov = 2 / rad(1) * Math.atan(Math.max(Math.tan(rad(21)), Math.min(Math.tan(rad(field / 2)) * h / w, Math.tan(rad((place.tall || 84) / 2))))); camera.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dense() * room.sharp); renderer.setSize(w, h, false); camera.aspect = w / h; map?.fit();
+    camera.fov = 2 / rad(1) * Math.atan(Math.max(Math.tan(rad(21)), Math.min(Math.tan(rad(field / 2)) * h / w, Math.tan(rad(42))))); camera.updateProjectionMatrix();
     pixel.value = 2 * Math.tan(rad(camera.fov / 2)) / renderer.getDrawingBufferSize(new THREE.Vector2()).y;
   };
   // Fewer pixels when frames get slow. If that does not help (the processor is the slow one) they come back at once, otherwise when things are calm again.
   const paint = () => place.draw ? place.draw(room) : renderer.render(scene, camera); // draw(room): a place that needs more than one picture draws itself
-  const top = Math.min(devicePixelRatio, 2), least = Math.max(.5, .6 / top); let sum = 0, n = -120, calmly = 0, wait = 8, rest = 0, pause = 20, raised = false, before = null; renderer.setPixelRatio(top);
-  const sharpen = s => { room.sharp = s; renderer.setPixelRatio(top * s); fit(); };
-  const weigh = dt => { // looks at 45 frames at a time; the first two seconds do not count
-    if (dt > .2 || ++n < 1) return; sum += dt; if (n < 45) return; const ms = 1000 * sum / n, old = before; sum = n = 0; before = null; rest--;
+  const dense = () => Math.min(devicePixelRatio, 2); let sum = 0, n = -120, calmly = 0, wait = 8, rest = 0, pause = 20, tried = 0, before = null; // read every time: the page can be made larger, or go to another screen
+  const sharpen = s => { room.sharp = s; fit(); };
+  const weigh = dt => { // looks at 45 frames at a time, at 15 after a try; the first two seconds do not count
+    if (dt > .2 || ++n < 1) return; sum += dt; if (n < (tried ? 15 : 45)) return; const ms = 1000 * sum / n, old = before, was = tried, least = Math.max(.5, .6 / dense()); sum = n = tried = 0; before = null; rest--;
+    if (was && ms >= 18) { wait *= 4; calmly = 0; return sharpen(was); } // too much: back at once, and the next try much later
     if (old && ms > old.ms * .93) { rest = pause; pause *= 2; return sharpen(old.sharp); }
-    if (ms >= 18) calmly = 0; else if (room.sharp < 1 && ++calmly > wait) { calmly = 0; raised = true; return sharpen(Math.min(1, room.sharp / .8)); }
-    if (ms > 24 && rest < 1 && room.sharp > least) { before = { ms, sharp: room.sharp }; if (raised) wait = Math.min(64, wait * 2); raised = false; sharpen(Math.max(least, room.sharp * .8)); }
+    if (ms >= 18) calmly = 0; else if (room.sharp < 1 && ++calmly > wait) { calmly = 0; tried = room.sharp; return sharpen(Math.min(1, room.sharp / .8)); }
+    if (ms > 24 && rest < 1 && room.sharp > least) { before = { ms, sharp: room.sharp }; sharpen(Math.max(least, room.sharp * Math.max(.6, Math.min(.85, Math.sqrt(16 / ms))))); }
   };
   const update = dt => { crowns.update(clock); land.update(clock); butterfly.update(clock); butterfly.look(walker.held && walker.pitch > .35 ? ray(0, 0).ray : null); place.update?.(room, dt); };
   const stick = el('stick'), thumb = stick.firstElementChild;
-  let resting = true; const thumbs = () => { const s = walker.stick; if (!phone || !s && resting) return; resting = !s; stick.style.transform = s ? `translate(${s.x0 - stick.offsetLeft - 56}px, ${s.y0 - stick.offsetTop - 56}px)` : ''; thumb.style.transform = s ? `translate(${Math.max(-1, Math.min(1, s.dx)) * 40}px, ${Math.max(-1, Math.min(1, s.dy)) * 40}px)` : ''; };
+  let resting = true; const thumbs = () => { const s = walker.stick; if (!phone || !s && resting) return; resting = !s; stick.classList.toggle('on', !resting); stick.style.transform = s ? `translate(${s.x0 - stick.offsetLeft - 56}px, ${s.y0 - stick.offsetTop - 56}px)` : ''; thumb.style.transform = s ? `translate(${Math.max(-1, Math.min(1, s.dx)) * 40}px, ${Math.max(-1, Math.min(1, s.dy)) * 40}px)` : ''; };
 
-  let raf = 0, last = 0, lit = null, bright = 1;
+  // The first drawing of a thing takes time, and should not come when one turns the head: in every picture one more is drawn, even if nobody looks at it, until all have been
+  const waiting = [], wake = things => waiting.push(...things.filter(o => o.geometry && o.frustumCulled)), paintOneMore = () => { const o = waiting.pop(); if (o) o.frustumCulled = false; paint(); if (o) o.frustumCulled = true; };
+  let raf = 0, last = 0, lit = null, bright = 1, flew = false, pace = 0;
   const dawn = now => { lit ??= now; const u = calm ? 1 : Math.min(1, (now - lit) / 2600); renderer.toneMappingExposure = bright * u ** 3; room.lit = u; }; // the eye gets used to the dark: first the lamp, then what it lights
   const frame = now => {
-    raf = requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.25, (now - last) / 1000)); last = now; if (room.lit < 1) dawn(now);
-    clock.tick(dt); if (tour?.on) tour.step(dt); else if (walker.inside) walker.step(dt); update(dt); beats.frame(clock, walker, now); thumbs(); lines(now); body.toggle('day', !!room.ring?.inside); body.toggle('resting', !phone && walker.inside && !walker.held && now - moved > 2500); paint(); if (map?.on) map.draw(); weigh(dt);
+    raf = requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.25, (now - last) / 1000)); last = now; if (room.lit < 1) dawn(now); weigh(dt); // before the picture is drawn: a new sharpness wipes it
+    clock.tick(dt); if (tour?.on) tour.step(dt); else if (walker.inside) walker.step(dt); update(dt); beats.frame(clock, walker, now); thumbs(); lines(now);
+    if (flew !== walker.flying) { flew = walker.flying; show(); } if (pace !== clock.seconds) pace = clock.seconds; else if (pace !== read) about(); // a new pace, once it is there: the pendulum has another length
+    body.toggle('day', !!room.ring?.inside); body.toggle('resting', !phone && walker.inside && !walker.held && now - moved > 2500); paintOneMore(); if (map?.on) map.draw();
   };
   const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
 
   let loading = false; THREE.DefaultLoadingManager.onStart = () => loading = true; THREE.DefaultLoadingManager.onLoad = () => loading = false;
   await place.build?.(room); about(); fit(); bright = renderer.toneMappingExposure;
   const stand = v => { if (v.land) { const [x, , z] = land.point(...v.land); v = { ...v, x, z }; } walker.stand(v); }, first = innerWidth < innerHeight && plan.startTall || plan.start;
-  if (view) { const v = { ...first, ...VIEWS[view], ...place.views?.[view] }; clock.set(+(ask.get('t') ?? v.t)); field = v.field || field; fit(); stand(v); } else stand(first);
+  if (view) { const v = { ...first, ...VIEWS[view] }; clock.set(+(ask.get('t') ?? v.t)); stand(v); } else stand(first);
   while (loading) await new Promise(r => setTimeout(r, 30));
-  update(0); await renderer.compileAsync(scene, camera); paint(); door.waiting = false;
+  // A browser that comes for the first time has to translate every material for its card: first those one sees from the door, the others while one already looks. What wears them waits in the dark. While it translates, the pictures of the place go to the card.
+  const late = !view && place.late?.(room) || [], all = (roots, but = []) => roots.flatMap(o => but.includes(o) ? [] : [o, ...all(o.children, but)]), learn = things => renderer.compileAsync({ traverse: f => things.forEach(f), traverseVisible() { } }, camera, scene);
+  update(0); const learnt = learn(all([scene], late)); for (const p of room.pictures || []) renderer.initTexture(p); await learnt; for (const o of late) o.visible = false; paint(); door.waiting = false;
 
   if (view) { // a still picture: the clock does not run, no words, no controls
-    const draw = () => { fit(); update(0); paint(); }; draw(); room.pose = v => { if (v.t !== undefined) clock.set(v.t); field = v.field || place.field || 70; stand(v); draw(); }; // to try other points of view
+    const draw = () => { fit(); update(0); paint(); }; draw(); room.pose = v => { if (v.t !== undefined) clock.set(v.t); field = v.field || 70; stand(v); draw(); }; // to try other points of view
     addEventListener('resize', draw); body.add('open');
     requestAnimationFrame(() => { draw(); requestAnimationFrame(() => window.__ready = true); }); return room;
   }
   map = place.map ? room.map = new place.map(room) : null; tour = place.tour ? room.tour = new place.tour(room, show) : null;
   addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { clock.away = document.hidden || !walker.inside; beats.sleep(document.hidden); document.hidden ? stop() : go(); });
   let patience = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); beats.sleep(true); say('card'); patience = setTimeout(() => door.shut('gone'), 12000); });
-  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(patience); body.remove('shut'); say(); place.restored?.(room); show(); beats.sleep(false); fit(); go(); });
-  room.lit = 0; dawn(performance.now()); body.remove('shut'); body.add('open'); say(); show(); if (door.asked) walker.take(!phone); go(); requestAnimationFrame(() => window.__ready = true); return room;
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(patience); body.remove('shut'); say(); show(); beats.sleep(false); fit(); go(); });
+  room.lit = 0; dawn(performance.now()); body.remove('shut', 'waiting'); body.add('open'); say(); show(); if (door.asked) walker.take(!phone); go(); requestAnimationFrame(() => window.__ready = true);
+  wake(all([scene], late)); learn(all(late)).then(() => { for (const o of late) o.visible = true; wake(all(late)); room.whole = true; }); return room;
 }
 
 // no 3D here: the plan of the place alone, with time running on it
 async function flat(room, place) {
   const { clock, crowns, land, butterfly, calm } = room, body = document.body.classList, map = room.map = new place.map(room), still = el('pause'); let last = performance.now();
-  still.onclick = () => { clock.pause(); still.setAttribute('aria-pressed', clock.paused); }; door.waiting = false; body.remove('shut'); body.add('flat', 'open', 'mapped'); say('flat'); clock.start(); if (calm) still.onclick();
+  still.onclick = () => { clock.pause(); still.setAttribute('aria-pressed', clock.paused); }; addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) still.onclick(); }); door.waiting = false; body.remove('shut', 'waiting'); body.add('flat', 'open', 'mapped'); say('flat'); clock.start(); if (calm) still.onclick();
   const frame = now => { requestAnimationFrame(frame); clock.tick(Math.min(.25, Math.max(0, now - last) / 1000)); last = now; crowns.update(clock); land.update(clock); butterfly.update(clock); map.draw(); };
   map.toggle(true); listeners.add(() => map.fit()); addEventListener('resize', () => map.fit()); requestAnimationFrame(frame); window.__ready = true; return room;
 }

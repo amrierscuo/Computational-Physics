@@ -1,6 +1,6 @@
 // The sound of time. The truth beats on every unit, tic and tac in turn; the nearest network beats with it, softer, and later and later as the two part:
 //   lag = 1/2 beat * min(1, rms difference now / rms difference of two unrelated states)      both from the data, at that instant
-// Everything is written in advance on the clock of the sound card, a third of a second ahead; no timers.
+// Everything is written in advance on the clock of the sound card, a third of a second ahead: a picture that comes late does not delay a beat.
 import { clamp } from './data.js';
 
 const AHEAD = .35, SOUND = new URL('../sound/', import.meta.url);
@@ -15,11 +15,13 @@ export class Beats {
   // to be called from a tap or a key: before that a browser gives no sound
   async listen(on = !this.on) {
     this.on = on; if (!on) { this.recall(); return; }
-    const c = this.ctx ||= new AudioContext(); c.resume(); if (!this.air) { this.air = c.createGain(); this.air.connect(c.destination); }
-    try { this.sounds ||= Object.fromEntries(await Promise.all(Object.entries(this.files).map(async ([k, f]) => {
-      const b = await c.decodeAudioData(await (await fetch(new URL(f, SOUND))).arrayBuffer()), d = b.getChannelData(0), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-      return [k, { b, onset: d.findIndex(v => Math.abs(v) > top * .25) / b.sampleRate }]; // the instant the ear takes as the beat
-    }))); } catch { this.on = false; } // no sound arrived
+    try {
+      const c = this.ctx ||= new AudioContext(); c.resume(); if (!this.air) { this.air = c.createGain(); this.air.connect(c.destination); }
+      this.sounds ||= Object.fromEntries(await Promise.all(Object.entries(this.files).map(async ([k, f]) => {
+        const b = await c.decodeAudioData(await (await fetch(new URL(f, SOUND))).arrayBuffer()), d = b.getChannelData(0), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+        return [k, { b, onset: d.findIndex(v => Math.abs(v) > top * .25) / b.sampleRate }]; // the instant the ear takes as the beat
+      })));
+    } catch { this.on = false; } // no sound here, or it did not arrive
   }
   // the page is hidden: the air goes still in a few hundredths of a second, so that nothing is cut with a click
   sleep(yes) {

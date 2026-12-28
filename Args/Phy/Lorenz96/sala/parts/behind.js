@@ -1,21 +1,29 @@
-// The other side of the dial: a white vault, a floor of pale stone, the window with its hands, two balance wheels, and the way back.
+// The other side of the dial: a white vault in the shade, a floor of stone, the window with its hands, two balance wheels, and the way back.
 import * as THREE from 'three';
 import { DIAL, HANDS, WHEEL, light, turn } from './o_light.js';
 import { ROOM, looks } from './o_look.js';
-import { arms, figures, frame, ironPicture, panes } from './o_dial.js';
+import { arms, figures, frame, ironPicture, names, panes } from './o_dial.js';
 import { COILS, springs, stands, twoStarts, wheels, wound } from './o_balance.js';
-import { wip } from './wip.js';
-import { clamp } from '../js/data.js';
+import { clamp, smooth } from '../js/data.js';
+import { loadPanels } from '../js/panels.js';
+import { letters } from './o_ink.js';
+import { BOARD, aside } from './o_places.js';
+import { Deviation, butterfly } from './o_deviation.js';
+import { Writing, scales, sheets } from './o_boards.js';
+import * as map from './o_plan.js';
+import { brass, hoop, iron, pen, plates } from './o_stands.js';
+import { listeners } from '../words.js';
 
 const { wide, back } = ROOM, { r, high, wall, glass } = DIAL, TURN = 2 * Math.PI;
-const rest = () => new Promise(r => setTimeout(r)); // lets the hall draw a picture between one piece and the next
+export const rest = () => new Promise(requestAnimationFrame); // the hall goes on meanwhile: one piece for each of its pictures
 
 // for the body of the visitor
-export const POSTS = [-1, 1].map(s => ({ x: s * WHEEL.x, z: WHEEL.z - .15, r: .62 }));
-export const within = (x, z) => [clamp(x, .6 - wide, wide - .6), clamp(z, wall + .7, back - .6)];
+export const POSTS = [-1, 1].map(s => ({ x: s * WHEEL.x, z: WHEEL.z - .15, r: WHEEL.r })); // nobody walks through a wheel
+export const within = (...at) => { const [x, z] = aside(...at, light.uEye.value.y); return [clamp(x, .6 - wide, wide - .6), clamp(z, wall + .7, back - .6)]; };
 
 export class Behind {
-  constructor(runs) {
+  constructor(runs, { phone, still }) {
+    Object.assign(this, { runs, phone, still, map });
     this.scene = new THREE.Scene(); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.scene.add(this.group);
     this.looks = looks(COILS); this.angles = twoStarts(); this.stops = HANDS.map(h => runs.leaves(h.run));
   }
@@ -25,15 +33,25 @@ export class Behind {
     const floor = () => new THREE.PlaneGeometry(2 * wide, back - wall).rotateX(-Math.PI / 2).translate(0, 0, (back + wall) / 2);
     const pieces = [[shell, 'plaster'], [floor, 'floor'], [() => new THREE.CircleGeometry(r, 96).translate(0, high, glass), 'milk'], [frame, 'black'], [figures, 'black'], [stands, 'black'], [arms, 'arms'], [panes, 'glass'], [wheels, 'wheels'], [springs, 'springs'], [ringShape, 'ring']];
     for (const [shape, look] of pieces) { const o = new THREE.Mesh(shape(), looks[look]); o.frustumCulled = false; this.group.add(o); await rest(); }
-    const mark = await wip({ wide: 14, tall: 8.4, at: [0, 4.7, back - .02], facing: Math.PI }); mark.frustumCulled = false; this.group.add(mark); // the wall behind the ring is still bare
-    light.uIron.value = ironPicture(size); uStone.value = await new THREE.TextureLoader().loadAsync(new URL('../tex/o_stone.webp', import.meta.url).href);
-    Object.assign(uStone.value, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 }); return this;
+    light.uIron.value = ironPicture(size); await rest(); looks.uniforms.uNames.value = await names(size); const stone = await fetch(new URL('../tex/o_stone.webp', import.meta.url)); if (!stone.ok) throw Error('o_stone.webp ' + stone.status);
+    uStone.value = new THREE.Texture(await createImageBitmap(await stone.blob())); // opened away from the main thread
+    Object.assign(uStone.value, { needsUpdate: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
+    // the butterfly and what is written
+    const [panels, signs] = await Promise.all([loadPanels(), letters(size, rest)]), add = o => { o.frustumCulled = false; this.group.add(o); return rest(); }; looks.uniforms.uSigns.value = signs;
+    for (const [shape, look] of [[plates, 'plates'], [hoop, 'brass'], [brass, 'brass'], [iron, 'black'], [pen, 'pen']]) await add(new THREE.Mesh(shape(), looks[look]));
+    for (const g of butterfly(this.phone ? 2400 : 3600)) await add(new THREE.Mesh(g, looks.wires));
+    this.deviation = new Deviation(looks.wires); await rest(); for (const m of this.deviation.meshes) await add(m);
+    const writing = new Writing(this.runs, panels, signs.signs, looks.ink); await rest(); for (const s of writing.steps) { s(); await rest(); } this.writing = writing; for (const m of this.writing.meshes) await add(m); listeners.add(() => this.writing.speak()); return this;
   }
 
-  update(clock) {
+  // near: does anybody look at it? From the far side of the hall only the light is kept right
+  update(clock, near = true, dt = null) {
     HANDS.forEach((h, k) => { const a = TURN * turn(clock, this.stops[k]); light.uHand.value[k].set(Math.cos(a), Math.sin(a)); }); // from behind, clockwise is the other way round
     this.angles.forEach((all, j) => { const a = -wound(all, clock); light.uWheel.value[j].set(Math.cos(a), Math.sin(a)); this.looks.uniforms.uCoil.value.setComponent(j, a); });
-    this.looks.uniforms.uFog.value.set(clock.total * .004, clock.total * .0013);
+    this.looks.uniforms.uFog.value.set(clock.total * .004, clock.total * .0013); if (!this.writing || !near) return;
+    const { writing, deviation, looks: { uniforms: u } } = this, now = deviation.update(clock, writing.leaders(deviation.rounds.at(clock).n)); if (this.still) dt = null;
+    writing.update(clock, now, dt); writing.rows.forEach((r, k) => { const i = Math.min(2, Math.floor(r)); u.uRow.value[k].set(BOARD.rows[i] + (BOARD.rows[i + 1] - BOARD.rows[i]) * (r - i), writing.lane[k]); });
+    u.uNow.value.set(clock.mark, clock.light); (this.step ||= new THREE.Matrix4()).makeTranslation(scales.dayAt(clock.t * (1 - smooth(clock.back))), 0, 0); u.uPen.value.copy(sheets.apart.m).multiply(this.step);
   }
 }
 

@@ -12,7 +12,8 @@ export function lampLight({ pivot: [x, y, z], ball, beam, box }) {
     float seen( float x ) { x = clamp( x, -1., 1. ); return .5 + ( x * sqrt( 1. - x * x ) + asin( x ) ) * RECIPROCAL_PI; }   // the part of a disc of radius 1 that is seen past an edge at x from its centre
     float hidden( float x, float half_, float r ) { return seen( ( x + half_ ) / r ) - seen( ( x - half_ ) / r ); }          // the part of a disc of radius r behind a strip
     float coin( vec2 p, vec2 size, vec2 r ) { float a = length( p / size ), g = max( length( p / ( size * size ) ), 1e-3 ); vec2 n = p / max( length( p ), 1e-4 ); return a < 1e-3 ? 0. : seen( ( a - 1. ) * a / ( g * length( r * n ) ) ); } // past an ellipse
-    float under( vec3 way ) { return 1. - smoothstep( mix( .12, -.8, uSwing.w ), mix( .62, -.3, uSwing.w ), - way.y / length( way ) ); } // the plate, lower on a lamp that hangs higher
+    // the plate over the lamp. Low, it lets the light go sideways and a little up; the higher the lamp hangs, the deeper it sits in it: on the floor the pool stays as wide as it was
+    float under( vec3 way ) { float h = uSwing.w, up = clamp( ( h - 1.4 ) / 7., 0., 1. ); return 1. - smoothstep( mix( .12, - h / sqrt( h * h + 36. ), up ), mix( .62, - h / sqrt( h * h + 290. ), up ), - way.y / length( way ) ); }
     float lampSeen( vec3 here, vec3 lamp ) {
       here = ( here - viewMatrix[ 3 ].xyz ) * mat3( viewMatrix ); lamp = ( lamp - viewMatrix[ 3 ].xyz ) * mat3( viewMatrix ); vec3 way = lamp - here;
       float left = under( way ), s = ( ${f(z)} - here.z ) / way.z;                                                // where the way to the lamp crosses the plane of the pendulum
@@ -46,13 +47,17 @@ export function softShadows(seek, taps) {
   const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, from = chunk.indexOf('vec2 offset = vec2( - 1, 1 ) * shadowRadius * texelSize.y;'), to = chunk.indexOf('#else', from);
   if (from < 0) return; // another version of three.js: its own shadows will do
   THREE.ShaderChunk.shadowmap_pars_fragment = chunk.slice(0, from) + `
+    #ifdef BARE
+      return 1.; // a material that is never in a shadow of the map: its program is ten times shorter
+    #else
     vec3 across = normalize( cross( bd3D, abs( bd3D.y ) < .9 ? vec3( 0., 1., 0. ) : vec3( 1., 0., 0. ) ) ), along = cross( bd3D, across );
     float turn = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ), far = length( lightToPosition ), sum = 0., n = 0.;
     #define SPOT( i, all, w ) cubeToUV( bd3D + ( across * cos( float( i ) * 2.39996 + turn ) + along * sin( float( i ) * 2.39996 + turn ) ) * sqrt( ( float( i ) + .5 ) / float( all ) ) * w, texelSize.y )
-    for ( int i = 0; i < ${seek}; i ++ ) { float z = unpackRGBAToDepth( texture2D( shadowMap, SPOT( i, ${seek}, shadowRadius * .35 ) ) ); if ( z < dp ) { sum += z; n ++; } }
+    for ( int i = 0; i < ${seek}; i ++ ) { float z = unpackRGBAToDepth( textureLod( shadowMap, SPOT( i, ${seek}, shadowRadius * .35 ), 0. ) ); if ( z < dp ) { sum += z; n ++; } }
     // the distance of what stands in the way, together with a guess (half way): a thin thing can be missed by every look, and its shadow would come out dotted
     float before = ( sum * ( shadowCameraFar - shadowCameraNear ) + n * shadowCameraNear + .5 * far ) / ( n + 1. ), wide = max( shadowRadius * ( 1. / before - 1. / far ), texelSize.y * 2. );
-    sum = 0.; for ( int i = 0; i < ${taps}; i ++ ) sum += texture2DCompare( shadowMap, SPOT( i, ${taps}, wide ), dp );
+    sum = 0.; for ( int i = 0; i < ${taps}; i ++ ) sum += step( dp, unpackRGBAToDepth( textureLod( shadowMap, SPOT( i, ${taps}, wide ), 0. ) ) );
     return sum / float( ${taps} );
+    #endif
     ` + chunk.slice(to);
 }

@@ -1,5 +1,5 @@
-// The landscape of time as the comb of a music box: one upright plate for each instant of the run, cut to the profile of the ring at that instant.
-// A strip of points is drawn once for each plate. His numbers travel as a small picture (column = station, row = instant) and the graphics card
+// The landscape of time as the comb of a music box: one upright plate for each instant of the data, cut to the profile of the ring at that instant.
+// A strip of points is drawn once for each plate. The numbers travel as a small picture (column = station, row = instant) and the graphics card
 // draws the same smooth curve through them as js/data.js. The nearer the plates, the finer their curve.
 // The plate of the present has the blue of the truth and a blade of the same light stands on it: seen from the hall the dunes hide the plate, not the blade.
 import * as THREE from 'three';

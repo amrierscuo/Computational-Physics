@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { joined } from './matter.js';
 import { LETTERS } from './o_letters.js';
-import { DIAL, HANDS, SPAN } from './o_light.js';
+import { BEVEL, DIAL, HANDS, SPAN } from './o_light.js';
 import { DAYS, UNITS } from '../js/data.js';
 
 const TURN = 2 * Math.PI;
@@ -68,7 +68,7 @@ function almond(h, inset, n = 26) {
 // a thick plate with a wide bevel towards the room
 export function panes() {
   return together(HANDS.map((h, k) => {
-    const loops = [[0, -.03], [0, .02], [.085, .055]].map(([inset, z]) => almond(h, inset).map(v => [v.x, v.y, z])), points = [], n = loops[0].length, face = loops[2];
+    const loops = [[0, -.03], [0, .02], [BEVEL * h.half, .055]].map(([inset, z]) => almond(h, inset).map(v => [v.x, v.y, z])), points = [], n = loops[0].length, face = loops[2];
     const quad = (a, b, c, d) => points.push(...a, ...b, ...c, ...a, ...c, ...d), next = i => (i + 1) % n;
     for (const r of [0, 1]) for (let i = 0; i < n; i++) quad(loops[r][i], loops[r][next(i)], loops[r + 1][next(i)], loops[r + 1][i]);
     for (let i = 0; i < n / 2; i++) quad(face[i], face[i + 1], face[(n - i - 1) % n], face[(n - i) % n]);
@@ -76,12 +76,22 @@ export function panes() {
     g.computeVertexNormals(); return [g.translate(0, 0, h.off), k];
   }));
 }
+// The names of the runs, as they were written in June, each along its own pane, from the point to the hub: one row for each hand, as long and as broad as the pane
+const NAMES = { physical: 'PHYSICAL', cnn_tendency: 'CNN tendency', cnn_next: 'CNN next', mlp_tendency: 'MLP tendency', mlp_next: 'MLP next' };
+export async function names(wide) {
+  await document.fonts.load('100px Routed').catch(() => { }); const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), row = wide / 8; canvas.width = wide; canvas.height = row * HANDS.length; g.fillRect(0, 0, wide, canvas.height);
+  HANDS.forEach((h, k) => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.font = '100px Routed, sans-serif'; const name = NAMES[h.run], long = h.to - h.from, w = g.measureText(name).width, size = Math.min(.6 * long / w, .5 * h.half / 72); // metres for a pixel of the letters. They run a little off the middle, where the arms of the longer hands pass
+    g.setTransform(size * wide / long, 0, 0, size * row / 2 / h.half, wide / 2, row * (k + .37)); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(name, 0, 36);
+  });
+  return Object.assign(new THREE.CanvasTexture(canvas), { anisotropy: 8 });
+}
 // the iron of each hand: its arm, a thin frame round the glass, a point
 export function arms() {
   const poly = (...points) => cut([points.map(p => new THREE.Vector2(...p))]);
   return together(HANDS.flatMap((h, k) => [
-    thick(poly([-.05, -.42], [.05, -.42], [.022, h.from], [-.022, h.from]), .035),
-    thick(cut([almond(h, -.026), almond(h, 0)]), .09).translate(0, 0, -.035),
-    thick(poly([-.03, h.to], [.03, h.to], [0, h.to + .15]), .03),
+    thick(poly([-.04, -.42], [.04, -.42], [.016, h.from], [-.016, h.from]), .035),
+    thick(cut([almond(h, -.014), almond(h, 0)]), .08).translate(0, 0, -.035),
+    thick(poly([-.018, h.to], [.018, h.to], [0, h.to + .15]), .03),
   ].map(g => [g.translate(0, 0, h.off), k])));
 }

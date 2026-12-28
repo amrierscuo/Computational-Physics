@@ -13,12 +13,14 @@ canvas { display: block; }
 #words { position: fixed; left: var(--side); right: var(--side); bottom: var(--foot); text-align: center; pointer-events: none; }
 #words::before { content: ''; position: absolute; z-index: -1; inset: -130px -50vw calc(-1 * var(--foot)); background: linear-gradient(rgb(var(--shade) / .05), rgb(var(--shade) / .45) 45%, rgb(var(--shade) / .72)); -webkit-mask: linear-gradient(transparent, #000 130px); mask: linear-gradient(transparent, #000 130px); opacity: 0; transition: opacity .7s; }
 .open:not(.silent) #words::before, .open:not(.inside) #words::before, .open.phone #words::before, .open.inside:not(.held, .resting) #words::before { opacity: 1; }
-#say, #enter { font-size: 21px; line-height: 1.3; } #say { margin: 0 auto 8px; max-width: 30em; text-wrap: balance; transition: opacity .5s; } .silent #say { opacity: 0; }
+#say, #enter { font-size: 21px; line-height: 1.3; } #say { margin: 0 auto 8px; max-width: 30em; text-wrap: balance; transition: opacity .5s; } #say span { display: inline-block; } .silent #say { opacity: 0; }
+.waiting #say, .waiting #back { animation: late .5s .8s backwards; } @keyframes late { from { opacity: 0; } } /* a place that is soon there needs no words */
 #enter { margin-bottom: 2px; padding: 0 18px; } #reload { display: none; } .shut #reload { display: inline-block; } .shut:not(.open) #words { bottom: 44%; } .shut #tools, .shut #enter, .flat #tools button:not(#pause) { display: none; }
 #tools { display: flex; justify-content: center; } #back { position: fixed; left: var(--side); top: var(--top); padding: 11px 8px; color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; } #language { position: fixed; right: var(--side); top: var(--top); }
 #back::before, #language::before { content: ''; position: absolute; z-index: -1; inset: -34px -56px; background: radial-gradient(closest-side, rgb(var(--shade) / .75), rgb(var(--shade) / 0)); }
 button { min-width: 44px; min-height: 44px; padding: 0 11px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-shadow: inherit; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
 button[aria-pressed=true] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; } #language button[aria-pressed=false], kbd { opacity: .72; } kbd { font: inherit; font-size: 14px; margin-left: 7px; }
+.phone #back::before, .phone #language::before { background: radial-gradient(closest-side, rgb(var(--shade)) 38%, rgb(var(--shade) / 0)); } /* on a tall window the wire passes behind them: there it fades */
 #back, #language, #tools, #enter { opacity: 0; transition: opacity .5s; } .open #back, .open #language, .open #tools, .open #enter, .shut #back, .shut #language, body:not(.silent, .open) #back { opacity: 1; }
 :focus-visible { outline: 1px solid var(--ink); outline-offset: -3px; border-radius: 2px; }
 
@@ -27,16 +29,12 @@ button[aria-pressed=true] { text-decoration: underline; text-decoration-thicknes
 .resting #back:not(:focus-visible), .resting #language:not(:focus-within), .resting #tools:not(:focus-within) { opacity: 0; }
 .held.can #aim { display: block; position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -12px; border: 1px solid var(--ink); border-radius: 50%; opacity: .8; }
 
-.phone.inside #stick { display: block; position: fixed; left: calc(var(--side) + 8px); bottom: calc(var(--foot) + 90px); width: 112px; height: 112px; border: 1px solid; border-radius: 50%; box-sizing: border-box; opacity: .3; pointer-events: none; }
-#stick i { position: absolute; inset: 36px; border-radius: 50%; background: currentColor; } .phone.inside.mapped #stick, .phone.inside.touring #stick, .shut #stick { opacity: 0; }
+.phone.inside #stick { display: block; position: fixed; left: calc(var(--side) + 8px); bottom: calc(var(--foot) + 90px); width: 112px; height: 112px; border: 1px solid; border-radius: 50%; box-sizing: border-box; opacity: 0; transition: opacity .25s; pointer-events: none; } .phone.inside #stick.on { opacity: .5; } /* a ring under the thumb, as long as it is down */
+#stick i { position: absolute; inset: 38px; border: 1px solid; border-radius: 50%; } .phone.inside.mapped #stick, .phone.inside.touring #stick, .shut #stick { opacity: 0; }
 .phone #say, .phone #enter { font-size: 19px; } .phone #tools { justify-content: space-evenly; } .phone #tools button { flex: 0 1 auto; padding: 0 8px; }
 @media (orientation: portrait) { .phone.inside #stick { bottom: calc(var(--foot) + 122px); } }
 
-/* which checkpoint this is: a small line under the way back, seen when the way back is seen */
-#wip { position: fixed; left: calc(var(--side) + 8px); top: calc(var(--top) + 46px); margin: 0; font-size: 14px; opacity: 0; transition: opacity .5s; pointer-events: none; }
-#wip::before { content: ''; position: absolute; z-index: -1; inset: -12px -26px; background: radial-gradient(closest-side, rgb(var(--shade) / .8), rgb(var(--shade) / 0)); }
-.open #wip, .shut #wip { opacity: 1; } .held #wip, .still #wip { display: none; } .resting #wip { opacity: 0; }
-
 .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .plain { position: fixed; inset: auto 24px 40%; text-align: center; }
 .still #words, .still #back, .still #language, .still #stick { display: none; }
+@media (max-height: 480px) { #words::before { inset-block-start: -56px; -webkit-mask: linear-gradient(transparent, #000 56px); mask: linear-gradient(transparent, #000 56px); } } /* on a low window the veil leaves the place alone */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

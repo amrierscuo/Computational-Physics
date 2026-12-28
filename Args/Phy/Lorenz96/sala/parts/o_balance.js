@@ -6,7 +6,7 @@ import { together } from './o_dial.js';
 import { WHEEL } from './o_light.js';
 import { step63, UNITS, smooth } from '../js/data.js';
 
-const STEP = .01, FIRST = 1401, TURN = 2 * Math.PI;    // the step, and the steps thrown away before the start
+const STEP = .01, FIRST = 1401, TURN = 2 * Math.PI;    // the step, and the 1400 steps left out before the start
 const GEAR = Math.PI / 6;                              // radians for each unit of x and of time. Where x is 12 a wheel makes one turn in a unit; at its fastest, x = 17.6, a turn and a half
 export const COILS = 6;
 

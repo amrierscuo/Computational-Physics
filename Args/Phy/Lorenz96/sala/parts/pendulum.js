@@ -8,7 +8,7 @@ export const SWING = 4.4 * rad, LOW = lengthOf(4), TOP = lengthOf(1), ROD = 17.2
 
 export const LENS = [[.9, .02], [.8685, .055], [.6, .118]];    // the bob from the side: radius and half thickness, from its rim inwards
 export const NUTS = [1, 1.09];                                 // how far under the middle of the bob
-export const swing = new Float32Array([0, 1, LOW, 0]);         // the pendulum now, for the shaders: sine and cosine of its angle, its length; and how high the lamp has gone, 0 to 1
+export const swing = new Float32Array([0, 1, LOW, 0]);         // the pendulum now, for the shaders: sine and cosine of its angle, its length; and how high the lamp hangs, in metres
 
 const front = g => g.rotateX(Math.PI / 2); // turned on the lathe upright, then looks to +z
 
@@ -22,9 +22,11 @@ export class Pendulum extends THREE.Group {
     add(joined(front(turned([[.25, .188], [0, .188]], 48)), front(screw(.07, .05)).translate(0, 0, .188)), 'steel'); add(new THREE.BoxGeometry(.14, .018, .01).rotateZ(.5).translate(0, 0, .235), 'dark');
     const tip = turned([[0, 0], [.035, .16], [.035, .16], [.035, ROD]], 16).translate(0, -ROD, 0); add(tip, 'steel', this); this.add(this.bob);
     this.reach = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, ROD, 8).translate(0, -ROD / 2, 0)); this.reach.visible = false; this.add(this.reach); // what the hand can take: the rod is thin
+    this.shine = m.bob; this.own = m.bob.color.clone();
   }
   get length() { return -this.bob.position.y; }
-  update(clock) { const a = this.rotation.z = SWING * Math.sin(Math.PI * clock.total); this.bob.position.y = -lengthOf(clock.seconds); swing.set([Math.sin(a), Math.cos(a), this.length]); }
+  update(clock, camera) { const a = this.rotation.z = SWING * Math.sin(Math.PI * clock.total); this.bob.position.y = -lengthOf(clock.seconds); swing.set([Math.sin(a), Math.cos(a), this.length]);
+    const near = this.bob.getWorldPosition(this.at ||= new THREE.Vector3()).distanceTo(camera.position); this.shine.color.copy(this.own).multiplyScalar(.55 + .45 * Math.min(1, Math.max(0, near - 1.5) / 4)); } // from close by the eye gets used to the bright brass
 }
 
 // what holds it: a beam from wall to wall, a brass block, a thin spring
