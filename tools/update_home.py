@@ -81,7 +81,7 @@ OTHER = [
     ("fc", "Two bodies: Venus by the Euler, Euler-Cromer and Verlet methods, time step, Kepler's third law", "Due corpi: Venere con i metodi di Eulero, Eulero-Cromer e Verlet, passo temporale, terza legge di Keplero", "Args/Phy/FC/index.html"),
     ("fc", "Three bodies: Lagrange's triangle, Euler's line, gravitational sling, figure of eight", "Tre corpi: triangolo di Lagrange, linea di Eulero, fionda gravitazionale, orbita a otto", "Args/Phy/FC/index.html#three"),
     ("l96", "Lorenz-96 and neural networks: chaos and machine learning. Can a small neural network imitate a chaotic system?", "Lorenz-96 e reti neurali: caos e apprendimento automatico. Una piccola rete neurale sa imitare un sistema caotico?", "Args/Phy/Lorenz96/index.html"),
-    ("l96", "3D showroom", "Vetrina 3D", "Args/Phy/Lorenz96/showroom/index.html"),
+    ("l96", "3D showroom", "Vetrina 3D", "Args/Phy/Lorenz96/sala/index.html"),
     ("rel", "Lorentz transformations, Michelson-Morley, relativistic dynamics", "Trasformazioni di Lorentz, Michelson-Morley, dinamica relativistica", "Args/Phy/Relativity/index.html"),
     ("sm", "Formula sheet 1: theory, formulas and figures", "Formulario 1: teoria, formule e figure", "Args/Phy/Struttura/formulary/Formulario1_V7.1.html"),
     ("sm", "Formula sheet 2: working formulas, exercises, constants and units", "Formulario 2: formule operative, esercizi, costanti e unità", "Args/Phy/Struttura/formulary/Formulario2_V7.1.html"),
