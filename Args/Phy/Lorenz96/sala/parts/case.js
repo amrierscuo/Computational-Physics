@@ -46,9 +46,9 @@ function slabs(map, phone) {
       .replace('#include <map_fragment>', `
       vec2 size = vec2( 4., 6. ), g = vMapUv / size + vec2( .5, 0. ); float row = floor( g.x ); g.y += .37 * row; vec2 id = vec2( row, floor( g.y ) ), f = fract( g ), e = min( f, 1. - f ) * size; vec4 c = chance( id );
       vec2 at = ( f * size * ( step( .5, c.xy ) * 2. - 1. ) ) / 7. + c.zw; vec2 h = dFdx( vMapUv ) / 7., k = dFdy( vMapUv ) / 7.; vec3 stone = textureGrad( map, at, h, k ).rgb, smoother = textureGrad( map, at, h * 3., k * 3. ).rgb;
-      float edge = min( e.x, e.y ), w = max( fwidth( vMapUv.x ) + fwidth( vMapUv.y ), 1e-4 ), gap = ( 1. - smoothstep( .008, .008 + w, edge ) ) * min( 1., .02 / w ), near = clamp( .012 / w, 0., 1. ), fine = 0.;
+      vec2 one = max( fwidth( vMapUv ), 1e-4 ); float edge = min( e.x, e.y ), w = one.x + one.y, over = e.x < e.y ? one.x : one.y, gap = ( 1. - smoothstep( .008, .008 + over, edge ) ) * min( 1., .018 / over ), near = clamp( .012 / w, 0., 1. ), fine = 0.; // over: a pixel, measured across the joint
       ${phone ? '' : 'fine = textureGrad( map, at * 6.3 + c.yz, h * 12., k * 12. ).g / textureLod( map, at, 9. ).g - 1.;'}
-      tall = ( dot( smoother, vec3( .33 ) ) * ${phone ? '.004' : '.012'} + fine * .0011 - .007 * exp( - edge * edge * 3000. ) ) * near; diffuseColor.rgb *= stone * ( 1. + .45 * fine * near ) * ( .82 + .36 * c.w ) * ( 1. - .85 * gap );`)
+      tall = ( dot( smoother, vec3( .33 ) ) * ${phone ? '.004' : '.012'} + fine * .0011 ) * near - .007 * exp( - edge * edge * 3000. ) * smoothstep( .009, .003, over ); diffuseColor.rgb *= stone * ( 1. + .45 * fine * near ) * ( .82 + .36 * c.w ) * ( 1. - .85 * gap );`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughness + ( diffuseColor.g - .12 ) * 1.4, .3, .9 );')
       .replace('#include <normal_fragment_maps>', 'normal = bumped( normal, tall, - vViewPosition );')
       .replace('#include <aomap_fragment>', 'reflectedLight.directSpecular *= .3;'); // honed, not polished: the pool of the lamp keeps the colour of the lamp

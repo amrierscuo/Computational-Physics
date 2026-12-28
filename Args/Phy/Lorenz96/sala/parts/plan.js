@@ -19,7 +19,7 @@ export class Plan {
 
   // time runs along the longer side of the window, to the right or downwards; the plates fall on whole pixels, or they would shimmer
   fit() {
-    if (!this.on) return; const { land } = this.room, [ax, az] = land.ahead, [rx, rz] = land.right, w = innerWidth, h = innerHeight, tall = h > w, ratio = min(devicePixelRatio, 4); // the still sheet has every pixel of the screen, the moving one no more than two for each point
+    if (!this.on) return; if (this.beyond = this.room.ring?.inside && this.room.ring.there?.map) return this.beyond.fitRoom(this); const { land } = this.room, [ax, az] = land.ahead, [rx, rz] = land.right, w = innerWidth, h = innerHeight, tall = h > w, ratio = min(devicePixelRatio, 4); // the still sheet has every pixel of the screen, the moving one no more than two for each point
     this.ratio = min(ratio, 2); for (const [c, r] of [[this.still, ratio], [this.live, this.ratio]]) { c.canvas.width = round(w * r); c.canvas.height = round(h * r); c.setTransform(r, 0, 0, r, 0, 0); }
     const far = [[L - THICK, B - THICK], [R + THICK, B - THICK], [L - THICK, F + THICK], land.world(0, land.long), land.world(land.wide, land.long)].map(([x, z]) => [x * ax + z * az, x * rx + z * rz]), u = far.map(p => p[0]), s = far.map(p => p[1]);
     const side = tall ? 16 : 56, head = tall ? 60 : h < 500 ? 40 : 84, foot = (tall || h < 500 ? 78 : 110) + (this.room.walker ? 0 : 40), long = max(...u) - min(...u), across = max(...s) - min(...s); let k = min(((tall ? h : w) - (tall ? head + foot : 2 * side)) / long, ((tall ? w : h) - (tall ? 2 * side : head + foot)) / across), every = 1;
@@ -67,16 +67,16 @@ export class Plan {
   }
 
   draw() {
-    const c = this.live, { at, k, room: { clock, crowns, land, dial, pend, plan, butterfly, walker } } = this, blue = COLORS.physical; if (!at) return; c.clearRect(0, 0, innerWidth, innerHeight); c.lineCap = 'butt';
+    if (this.beyond) return this.beyond.drawRoom(this); const c = this.live, { at, k, room: { clock, crowns, land, dial, pend, plan, butterfly, walker } } = this, blue = COLORS.physical; if (!at) return; c.clearRect(0, 0, innerWidth, innerHeight); c.lineCap = 'butt';
     // the present: its plate, and the day
-    if (clock.light > 0) { const q = clock.mark * land.unit, [x, y] = at(land.world(0, q)); c.fillStyle = blue; c.globalAlpha = .22 * clock.light; this.plate(c, q, 7); c.globalAlpha = clock.light; this.plate(c, q, 1.6); this.write(c, word('day', floor(clock.mark * DAYS + 1e-9)), this.tall ? [x + 8, y] : [x, y - 16], this.tall ? 'left' : 'center', blue, clock.light); }
+    if (clock.light > 0) { const q = clock.mark * land.unit, [x, y] = at(land.world(0, q)); c.fillStyle = blue; c.globalAlpha = .22 * clock.light; this.plate(c, q, 7); c.globalAlpha = clock.light; this.plate(c, q, 1.6); this.write(c, word('day', floor(clock.mark * DAYS + 1e-9)), this.tall ? [x, y - 13] : [x, y - 16], this.tall ? 'right' : 'center', blue, clock.light); }
     // the teeth: the network's line is the broad one, the truth lies on it; under the floor there is nothing to see
     for (const s of crowns.list) for (const run of new Set([s.run, 'physical'])) wheel(STATIONS, 1).forEach(([x, z], i) => { const r = crowns.radius, h = crowns.heights[run][i]; if (h > 0) this.line(c, (run === 'physical' ? .2 : .44) * k, run === 'physical' ? 1 : .9, [[s.x + x * r, s.z + z * r], [s.x + x * (r + h), s.z + z * (r + h)]], false, COLORS[run]); });
     for (const n of this.names) this.write(c, ...n);
     const a = -(dial?.hand.rotation.y ?? -floor(clock.mark) / UNITS * TURN); this.line(c, 1.6, 1, [[-1.1 * sin(a), 1.1 * cos(a)], [(DIAL - .5) * sin(a), -(DIAL - .5) * cos(a)]], false, blue);
     c.lineCap = 'round'; if (plan.pendulum) { const [px, , pz] = plan.pendulum, x = px + lengthOf(clock.seconds) * sin(pend?.rotation.z ?? SWING * sin(Math.PI * clock.total)); this.line(c, max(2, .35 * k), 1, [[x - .72, pz], [x + .72, pz]], false, '#ffe3ae'); }
     if (butterfly?.ball) { const e = butterfly.ball.matrixWorld.elements, [x, y] = at([e[12], e[14]]); c.globalAlpha = 1; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, 1.6, 0, TURN); c.fill(); }
-    if (!walker) return; const p = this.room.ring?.inside ? [plan.portal.x, plan.portal.z] : [walker.x, walker.z], /* the other side of the ring is not on this plan */ [x, y] = at(p), reach = max(9, 46 / k); c.globalAlpha = 1; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, 4, 0, TURN); c.fill();
+    if (!walker) return; const p = [walker.x, walker.z], [x, y] = at(p), reach = max(9, 46 / k); c.globalAlpha = 1; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, 4, 0, TURN); c.fill();
     for (const d of [-.61, .61]) { const b = walker.yaw + d, [ex, ey] = at([p[0] + reach * sin(b), p[1] - reach * cos(b)]), fade = c.createLinearGradient(x, y, ex, ey); fade.addColorStop(0, '#fff'); fade.addColorStop(1, '#fff0'); Object.assign(c, { lineWidth: 1.4, strokeStyle: fade }); c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke(); }
   }
 }

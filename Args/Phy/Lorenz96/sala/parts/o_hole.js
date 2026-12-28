@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const DEEP = .09;            // the hole is a short drum behind its face: the near plane of the eye never opens it
-const DAYLIGHT = 0xe7e9ea;   // what one sees until the other place has arrived
+const DAYLIGHT = 0xb9bdc0;   // what one sees until the other place has arrived
 const plane = new THREE.Vector4(), corner = new THREE.Vector4();
 
 export class Hole {
@@ -32,15 +32,23 @@ export class Hole {
   // z: how far the eye is from the face of the hole, on which side; other: the scene behind it
   draw(camera, z, other) {
     if (!this.inSight(camera)) return;
-    const { renderer, eye } = this, { stencil } = renderer.state.buffers, gl = renderer.getContext(), side = Math.sign(z) || 1, sky = other?.background;
+    const { renderer, eye } = this, side = Math.sign(z) || 1, sky = other?.background;
     this.drum.matrixWorld.makeTranslation(0, this.high, -side * DEEP / 2).premultiply(this.frame); this.wipe.material.uniforms.tint.value.set(!other ? DAYLIGHT : sky || 0);
     renderer.autoClear = false; renderer.render(this.scene, camera);
     if (other) {
       eye.copy(camera, false); if (Math.abs(z) > .2) this.cut(side); other.background = null;       // a background would wipe the whole picture
-      stencil.setTest(true); stencil.setFunc(gl.EQUAL, 1, 255); stencil.setOp(gl.KEEP, gl.KEEP, gl.KEEP);
-      stencil.setLocked(true); renderer.render(other, eye); stencil.setLocked(false); stencil.setTest(false); other.background = sky;
+      this.marked(1, other, eye); other.background = sky;
     }
     renderer.autoClear = true;
+  }
+  // draws a scene on the pixels that have this mark
+  marked(mark, scene, eye) {
+    const { renderer } = this, { stencil } = renderer.state.buffers, gl = renderer.getContext(); stencil.setTest(true); stencil.setFunc(gl.EQUAL, mark, 255); stencil.setOp(gl.KEEP, gl.KEEP, gl.KEEP);
+    stencil.setLocked(true); renderer.render(scene, eye); stencil.setLocked(false); stencil.setTest(false);
+  }
+  // One thing of the other place, drawn where no pixel has its mark: nobody sees it, but its shape and its pictures go to the graphics card now, and not all together at the first look through the hole
+  warm(scene, one, camera) {
+    const all = one.parent.children, { renderer } = this; for (const o of all) o.visible = o === one; renderer.autoClear = false; this.marked(7, scene, camera); renderer.autoClear = true; for (const o of all) o.visible = true;
   }
 
   // The near plane of the other picture is the face of the hole: what stands there between the eye and the hole is not in sight.

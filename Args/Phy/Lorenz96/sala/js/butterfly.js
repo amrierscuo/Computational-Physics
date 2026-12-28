@@ -38,8 +38,6 @@ export class Butterfly extends THREE.Group {
   step() { this.before.set(this.cloud); step63(this.cloud, H); this.steps++; }
 
   age(total) { return total - this.born * H; } // how long ago the last drop fell
-  // how wide the drop is now: rms distance from its middle, in the units of the equations
-  spread(p = this.cloud) { const m = [0, 0, 0]; p.forEach((v, i) => m[i % 3] += v / this.n); return Math.sqrt(p.reduce((s, v, i) => s + (v - m[i % 3]) ** 2, 0) / this.n); }
 
   update(clock) {
     const target = clock.total / H, n = Math.floor(target + 1e-6), f = target - n; if (n + 1 < this.steps) this.reset();

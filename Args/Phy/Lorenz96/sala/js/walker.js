@@ -1,8 +1,9 @@
 // Hands and feet: mouse, keys, fingers, and a body 1.65 m tall that follows the ground. Angles here are in radians, yaw clockwise from -z.
+export const STEP = .75; // metres of a step
 const BODY = .22, MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyC'];
 
 export class Walker {
-  // ground(x, z): height of the floor.  keep(x, z): the nearest allowed point.  posts: [{ x, z, r }], thin things one walks around.  actions: { KeyF: fn, ... }
+  // ground(x, z): height of the floor.  keep(x, z): the nearest allowed point.  posts: [{ x, z, r }], things one walks around; they can move.  actions: { KeyF: fn, ... }
   constructor(canvas, camera, o) {
     Object.assign(this, { canvas, camera, eye: 1.65, walk: 3.5, run: 7, roof: 45, posts: [], actions: {}, calm: false, ground: () => 0, keep: (x, z) => [x, z], onenter() { }, onleave() { }, ontap() { }, grab() { }, onhand() { }, onescape() { }, onhold() { } }, o); // onhand: any key, click or touch
     Object.assign(this, { x: 0, z: 0, yaw: 0, pitch: 0, air: 0, v: [0, 0, 0], keys: new Set(), stick: null, look: null, flying: false, inside: false }); camera.rotation.order = 'YXZ';
@@ -60,12 +61,15 @@ export class Walker {
     if (this.flying) { this.air += this.v[1] * dt; if (this.air < 0) { this.air = 0; if (on('KeyC')) this.flying = false; } } else this.air = this.calm || this.air < .002 ? 0 : Math.max(this.air - 11 * dt, this.air * Math.exp(-dt / .3));
     this.place();
   }
-  // one small step on the ground: uphill the same pace covers less way
+  // one small step on the ground: uphill the same pace covers less way, and around a post one goes on at the same pace. A post that comes by itself (the bob) puts aside who stands in its way
   go(dx, dz) {
-    const foot = this.ground(this.x, this.z), d = Math.hypot(dx, dz); if (!d) return; let x = this.x + dx, z = this.z + dz;
+    const foot = this.ground(this.x, this.z), d = Math.hypot(dx, dz); let x = this.x + dx, z = this.z + dz;
     if (!this.flying) {
-      const f = 1 / Math.hypot(1, (this.ground(x, z) - foot) / d); x = this.x + dx * f; z = this.z + dz * f;
-      for (const p of this.posts) { const ex = x - p.x, ez = z - p.z, e = Math.hypot(ex, ez) || 1e-6, r = p.r + BODY; if (e < r) { x = p.x + ex / e * r; z = p.z + ez / e * r; } }
+      const f = d && 1 / Math.hypot(1, (this.ground(x, z) - foot) / d); x = this.x + dx * f; z = this.z + dz * f;
+      for (const p of this.posts) {
+        const r = p.r + BODY, ex = this.x - p.x, ez = this.z - p.z; if (Math.hypot(x - p.x, z - p.z) >= r) continue;
+        const a = Math.atan2(ez, ex) + (ex * dz < ez * dx ? -1 : 1) * d * f / r; x = p.x + r * Math.cos(a); z = p.z + r * Math.sin(a);
+      }
     }
     [x, z] = this.keep(x, z); if (this.flying) this.air += foot - this.ground(x, z); this.x = x; this.z = z;
   }

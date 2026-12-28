@@ -2,11 +2,9 @@
 // while everything goes back to the common start; then a new round begins, on the beat.
 import { UNITS, clamp, smooth } from './data.js';
 
-const PACES = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8]; // seconds for one unit; in the showroom: 1
-
-export class Clock {
+export class Clock { // seconds: for one unit.  ran: for how many seconds it has gone, at whatever pace
   constructor({ seconds = 3.5, rest = 1 } = {}) {
-    Object.assign(this, { seconds, rest, total: 0, zero: 0, end: UNITS, next: UNITS + rest, started: false, paused: false, away: false });
+    Object.assign(this, { seconds, rest, total: 0, ran: 0, zero: 0, end: UNITS, next: UNITS + rest, started: false, paused: false, away: false });
   }
 
   get running() { return this.started && !this.paused && !this.away; }
@@ -20,7 +18,7 @@ export class Clock {
   // the instant the clock will show when the count is n; null during the rest
   instant(n) { const u = n - this.zero; return u <= this.end ? u : n < this.next ? null : n - this.next; }
 
-  tick(dt) { if (this.running) this.total += dt / this.seconds; if (this.total >= this.next) this.begin(this.next); }
+  tick(dt) { if (this.running) { this.total += dt / this.seconds; this.ran += dt; } if (this.total >= this.next) this.begin(this.next); }
   begin(zero) { this.zero = zero; this.end = UNITS; this.next = zero + UNITS + this.rest; }
   set(t) { this.total = t; this.begin(0); }
 
@@ -28,6 +26,4 @@ export class Clock {
   pause(on = !this.paused) { this.paused = on; }
   // from wherever it is, quietly back to the start; the new round begins on a whole beat
   restart() { this.paused = false; if (this.back) return; this.end = this.total - this.zero; this.next = Math.ceil(this.total + this.rest); }
-  slower() { this.seconds = PACES.find(s => s > this.seconds + 1e-6) ?? this.seconds; }
-  faster() { this.seconds = PACES.findLast(s => s < this.seconds - 1e-6) ?? this.seconds; }
 }

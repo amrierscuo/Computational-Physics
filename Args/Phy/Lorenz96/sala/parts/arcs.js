@@ -50,9 +50,9 @@ export class Arcs extends THREE.Mesh {
     super(g, new THREE.ShaderMaterial({ uniforms, vertexShader: vertexShader(crowns.radius, runs.length, lines.length, prong / (2 * crowns.radius * Math.sin(Math.PI / STATIONS))), fragmentShader, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
     Object.assign(this, { crowns, runs, lines, u: uniforms, frustumCulled: false });
   }
-  update(clock, renderer, dt, calm) {
+  update(clock, renderer, calm) {
     const { u, runs, crowns } = this, tips = u.uTip.value; runs.forEach((run, i) => { const h = crowns.heights[run]; for (let k = 0; k < STATIONS; k++) tips[i * STATIONS + k] = Math.min(HIGH, Math.max(LOW, h[k])); }); // the heights are the ones of the teeth
-    if (clock.running && !calm) u.uTime.value = (u.uTime.value + dt) % 1000; u.uBeat.value = calm ? 0 : Math.exp(-7 * (clock.total % 1) * clock.seconds); // stronger at every beat
+    u.uTime.value = calm ? 0 : clock.ran % 1000; u.uBeat.value = calm ? 0 : Math.exp(-7 * (clock.total % 1) * clock.seconds); // stronger at every beat
     renderer.getDrawingBufferSize(u.uSize.value);
   }
 }

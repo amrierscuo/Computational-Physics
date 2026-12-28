@@ -10,10 +10,10 @@ const through = (a, b, c, d, u) => b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 
 export class Run {
   constructor(name, v) { this.name = name; this.v = v; this.last = v.length / STATIONS - 1; }
 
-  // the number at instant i (0 to 300, one every 0.05), station k (0 to 39)
+  // the number itself: instant i (0 to 300, one every 0.05), station k (0 to 39)
   number(i, k) { return this.v[clamp(i, 0, this.last) * STATIONS + k]; }
 
-  // the value at any time t (0 to 15): the numbers at their instants, a smooth curve between them
+  // the value at any time t (0 to 15): the numbers at their own instants, a smooth curve between them
   at(k, t) {
     const f = clamp(t / UNITS) * this.last, i = Math.min(Math.floor(f), this.last - 1);
     return through(this.number(i - 1, k), this.number(i, k), this.number(i + 1, k), this.number(i + 2, k), f - i);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { joined, screw } from './matter.js';
 import { engraved } from './engraved.js';
+import { smooth } from '../js/data.js';
 
 const flat = (s, depth, bevel, n = 1) => new THREE.ExtrudeGeometry(s, { depth: depth - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 1, curveSegments: n }).translate(0, 0, bevel);
 const lying = g => g.rotateX(-Math.PI / 2); // drawn on a sheet, then laid on the floor: up on the sheet is -z
@@ -14,21 +15,25 @@ function openings(shape, hub, rim, half, n = 24) {
 }
 const disc = (r, n) => new THREE.Shape([...Array(n)].map((_, i) => polar(r, -i / n * 2 * Math.PI)));
 
-// a blade: an upright bar, rounded, so that the lamp runs along it as a line of light, with an edge on top; the edge is the number (the origin). x: along the rim, z: out of the circle; uv in metres, x from the middle of every face
-function blade(x, w, d, long, n = 20) {
+// a blade: an upright bar, rounded, so that the lamp runs along it as a line of light. On top it has an edge, or is cut straight; there is the number (the origin). x: along the rim, z: out of the circle; uv in metres, x from the middle of every face
+const CUT = .007;
+function blade(x, w, d, long, straight = false, n = 20) {
   const a = w / 2, b = d / 2, p = [], up = [], uv = [], pow = (v, e) => Math.sign(v) * Math.abs(v) ** e, on = i => { const t = i / n * 2 * Math.PI; return [a * pow(Math.cos(t), .5), b * pow(Math.sin(t), .5)]; };
-  const out = ([X, Z]) => { const v = [1.6 * pow(X / a, 1.2) / a, 0, pow(Z / b, 1.2) / b], l = Math.hypot(...v); return v.map(c => c / l); }, high = Z => -1.6 * Math.abs(Z), put = ([X, Z], y, m, side) => { p.push(x + X, y, Z); up.push(...m); uv.push(side ? Z : X + x, y); };
+  const out = ([X, Z]) => { const v = [1.6 * pow(X / a, 1.2) / a, 0, pow(Z / b, 1.2) / b], l = Math.hypot(...v); return v.map(c => c / l); }, high = Z => straight ? -CUT : -1.6 * Math.abs(Z), into = ([X, Z]) => [X * (1 - CUT / a), Z * (1 - CUT / b)], lean = P => { const v = out(P); return [.7 * v[0], .71, .7 * v[2]]; }, up1 = [0, 1, 0], put = ([X, Z], y, m, side) => { p.push(x + X, y, Z); up.push(...m); uv.push(side ? Z : X + x, y); };
   for (let i = 0; i < n; i++) {
     const A = on(i), B = on(i + 1), q = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], side = Math.abs(q[0]) - a > Math.abs(q[1]) - b, roof = X => [.7 * X / a, .53, .848 * Math.sign(q[1])];
     for (const [P, y] of [[B, -long], [A, -long], [A, high(A[1])], [B, -long], [A, high(A[1])], [B, high(B[1])]]) put(P, y, out(P), side);
-    for (const [P, ridge] of [[B, 0], [A, 0], [A, 1], [B, 0], [A, 1], [B, 1]]) put(ridge ? [P[0], 0] : P, ridge ? 0 : high(P[1]), roof(P[0]), false);
+    if (straight) for (const [P, y, m] of [[B, -CUT, lean(B)], [A, -CUT, lean(A)], [into(A), 0, lean(A)], [B, -CUT, lean(B)], [into(A), 0, lean(A)], [into(B), 0, lean(B)], [into(B), 0, up1], [into(A), 0, up1], [[0, 0], 0, up1]]) put(P, y, m, false);
+    else for (const [P, ridge] of [[B, 0], [A, 0], [A, 1], [B, 0], [A, 1], [B, 1]]) put(ridge ? [P[0], 0] : P, ridge ? 0 : high(P[1]), roof(P[0]), false);
   }
   const g = new THREE.BufferGeometry(); for (const [k, v, s] of [['position', p, 3], ['normal', up, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, s)); return g;
 }
 export const TOOTH = .3; // width; the truth is the middle blade and stands out, the imitation holds it on both sides: when they agree they are one tooth
-export const truthAlone = () => blade(0, TOOTH, .13, 5), truth = () => blade(0, .13, .15, 5), copy = () => joined(blade(-.112, .072, .1, 112), blade(.112, .072, .1, 112));
+export const truthAlone = () => blade(0, TOOTH, .13, 5), truth = () => blade(0, .13, .15, 5), copy = () => joined(blade(-.112, .072, .1, 112, true), blade(.112, .072, .1, 112, true));
+// the glow in the teeth of a network: there while it follows the truth, gone within a quarter of a unit from the instant it leaves it; it comes back while all go back to the common start
+export const holds = (clock, leaves) => Math.max(1 - smooth((clock.t - leaves) / .25), smooth((clock.back - .45) / .4));
 
-const LAWS = { physical: 'dx[k]/dt = (x[k+1] - x[k-2]) x[k-1] - x[k] + 8', mlp_next: 'x = model(x)', cnn_tendency: 'x = x + dt * model(x)' }; // the lines of the program
+const LAWS = { physical: 'dx[k]/dt = (x[k+1] - x[k-2]) x[k-1] - x[k] + 8', mlp_next: 'x = model(x)', cnn_tendency: 'x = x + dt * model(x)' }; // as written in June
 const RIM = .064;
 
 // the wheels: brass rims with a slot for every tooth, a figure at every fifth one (40 is also 0, as 60 on a clock) and, between two figures, in front of who comes from the middle of the hall, the law
