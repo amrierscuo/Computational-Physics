@@ -238,6 +238,8 @@
       min-height:0;
     }
 
+    .dbody .katex-display{ overflow-x:auto; overflow-y:hidden; }
+
     .search{
       width:100%;
       padding: 10px 10px;
@@ -249,6 +251,9 @@
       font-weight: 900;
       margin-bottom: 10px;
     }
+
+    /* Safari on iPhone zooms the page when a field under 16px is touched */
+    @media (pointer: coarse) { .search{ font-size: 16px; } }
 
     /* Helper card (DIM 0 Helper) */
 .helper-card{
@@ -449,7 +454,7 @@
       }
       #topbar > .chip:last-child{ display:none; }
       #topbar .btn{ padding:8px 9px; font-size:12px; }
-      .drawer{ width: calc(100vw - 20px); }
+      .drawer{ width: calc(100vw - 20px); top: 106px; }
       /* Su schermi piccoli mettiamo entrambi i drawer sul lato sinistro (full width) */
       #drawerSol{ left:10px; right:10px; }
       #drawerSol{ transform: translateX(120%); }
@@ -763,6 +768,12 @@
     })();
     let currentLanguage = storedLanguage === "it" ? "it" : "en";
 
+    // ?dim=17&lang=it: opens the reader on that proof (links of the lessons)
+    const ADDRESS = new URLSearchParams(location.search);
+    const ADDRESS_DIM = /^(\d|1[0-8])$/.test(ADDRESS.get("dim") || "") ? Number(ADDRESS.get("dim")) : null;
+    if(ADDRESS_DIM != null && /^(it|en)$/.test(ADDRESS.get("lang") || "")) currentLanguage = ADDRESS.get("lang");
+    let roomWaits = false;
+
     const DEVICE_PROFILE = (()=>{
       const params = new URLSearchParams(location.search);
       const forced = params.get("quality");
@@ -850,15 +861,15 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
         id: 0,
         part: 1,
         title: 'DIM 0 (Base)',
-        plain: 'DIM 0 (Base): Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrodinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d\'Onda(In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilita del risultato di una misura (Regola di Born), 4. Valor Medio di un\'Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d\'Onda (Collasso della Funzione d\'Onda)',
-        html: String.raw`<b>DIM 0 (Base):</b> Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrodinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d&rsquo;Onda(In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilita del risultato di una misura (Regola di Born), 4. Valor Medio di un&rsquo;Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d&rsquo;Onda (Collasso della Funzione d&rsquo;Onda)`,
+        plain: 'DIM 0 (Base): Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrödinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d\'Onda (In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilità del risultato di una misura (Regola di Born), 4. Valor Medio di un\'Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d\'Onda (Collasso della Funzione d\'Onda)',
+        html: String.raw`<b>DIM 0 (Base):</b> Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrödinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d&rsquo;Onda (In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilità del risultato di una misura (Regola di Born), 4. Valor Medio di un&rsquo;Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d&rsquo;Onda (Collasso della Funzione d&rsquo;Onda)`,
       },
       {
         id: 1,
         part: 1,
         title: 'DIM 1',
-        plain: 'DIM 1: [Conservazione Globale e "Locale" della Probabilita] (Hermiticita di H + [Equazione di Continuita]) (fino a j⃗ e Gauss-Green)',
-        html: String.raw`<b>DIM 1:</b> <span class="br">[Conservazione Globale e &quot;Locale&quot; della Probabilita]</span> <em>(Hermiticita di \(H\) + <span class="br">[Equazione di Continuita]</span>) (fino a \(\vec{j}\) e Gauss-Green)</em>`,
+        plain: 'DIM 1: [Conservazione Globale e "Locale" della Probabilità] (Hermiticità di H + [Equazione di Continuità]) (fino a j⃗ e Gauss-Green)',
+        html: String.raw`<b>DIM 1:</b> <span class="br">[Conservazione Globale e &quot;Locale&quot; della Probabilità]</span> <em>(Hermiticità di \(H\) + <span class="br">[Equazione di Continuità]</span>) (fino a \(\vec{j}\) e Gauss-Green)</em>`,
       },
       {
         id: 2,
@@ -878,8 +889,8 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
         id: 4,
         part: 1,
         title: 'DIM 4',
-        plain: 'DIM 4: Valori di Aspettazione e [Th. di Ehrenfest] + d<x>/dt, d<p>/dt + Evoluzione temporale degli operatori (Schrodinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)',
-        html: String.raw`<b>DIM 4:</b> Valori di Aspettazione e <span class="br">[Th. di Ehrenfest]</span> + \(\frac{d\langle x\rangle}{dt}\), \(\frac{d\langle p\rangle}{dt}\) + Evoluzione temporale degli operatori (Schrodinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)`,
+        plain: 'DIM 4: Valori di Aspettazione e [Th. di Ehrenfest] + d<x>/dt, d<p>/dt + Evoluzione temporale degli operatori (Schrödinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)',
+        html: String.raw`<b>DIM 4:</b> Valori di Aspettazione e <span class="br">[Th. di Ehrenfest]</span> + \(\frac{d\langle x\rangle}{dt}\), \(\frac{d\langle p\rangle}{dt}\) + Evoluzione temporale degli operatori (Schrödinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)`,
       },
       {
         id: 5,
@@ -948,8 +959,8 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
         id: 14,
         part: 3,
         title: 'DIM 14',
-        plain: 'DIM 14: Eq. di Schrodinger in 3D: separazione variabili + OA 3D + Particella Libera 3D',
-        html: `<b>DIM 14:</b> Eq. di Schrodinger in 3D: separazione variabili + OA 3D + Particella Libera 3D`,
+        plain: 'DIM 14: Eq. di Schrödinger in 3D: separazione variabili + OA 3D + Particella Libera 3D',
+        html: `<b>DIM 14:</b> Eq. di Schrödinger in 3D: separazione variabili + OA 3D + Particella Libera 3D`,
       },
       {
         id: 15,
@@ -969,8 +980,8 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
         id: 17,
         part: 3,
         title: 'DIM 17',
-        plain: 'DIM 17: Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parita)',
-        html: `<b>DIM 17:</b> Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parita)`,
+        plain: 'DIM 17: Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parità)',
+        html: `<b>DIM 17:</b> Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parità)`,
       },
       {
         id: 18,
@@ -983,8 +994,8 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
 
     const BOSS_DIM_EN = {
       0: {
-        plain: "DIM 0 (Foundations): Postulates + solving the TDSE/TISE: 1. Schrodinger equation and superposition principle, 2. measurement outcomes and wave-function collapse, 3. Born rule, 4. expectation value of an observable, 5. symmetrized operator products, 6. reduction of the wave packet.",
-        html: String.raw`<b>DIM 0 (Foundations):</b> Postulates + solving the TDSE/TISE: 1. Schrodinger equation and superposition principle, 2. measurement outcomes and wave-function collapse, 3. Born rule, 4. expectation value of an observable, 5. symmetrized operator products, 6. reduction of the wave packet.`,
+        plain: "DIM 0 (Foundations): Postulates + solving the TDSE/TISE: 1. Schrödinger equation and superposition principle, 2. measurement outcomes and wave-function collapse, 3. Born rule, 4. expectation value of an observable, 5. symmetrized operator products, 6. reduction of the wave packet.",
+        html: String.raw`<b>DIM 0 (Foundations):</b> Postulates + solving the TDSE/TISE: 1. Schrödinger equation and superposition principle, 2. measurement outcomes and wave-function collapse, 3. Born rule, 4. expectation value of an observable, 5. symmetrized operator products, 6. reduction of the wave packet.`,
       },
       1: {
         plain: "DIM 1: Global and local conservation of probability: Hermiticity of H + continuity equation, through the probability current j and the Gauss-Green theorem.",
@@ -999,8 +1010,8 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
         html: String.raw`<b>DIM 3:</b> Compatible observables if and only if \([A,B]=0\), in the non-degenerate and degenerate cases.`,
       },
       4: {
-        plain: "DIM 4: Expectation values and Ehrenfest's theorem; time derivatives of position and momentum; Schrodinger, Heisenberg, and interaction pictures; symmetries, translations, rotations, and conserved quantities.",
-        html: String.raw`<b>DIM 4:</b> Expectation values and Ehrenfest's theorem, \(d\langle x\rangle/dt\) and \(d\langle p\rangle/dt\); Schrodinger, Heisenberg, and interaction pictures; symmetries, translations, rotations, and conserved quantities.`,
+        plain: "DIM 4: Expectation values and Ehrenfest's theorem; time derivatives of position and momentum; Schrödinger, Heisenberg, and interaction pictures; symmetries, translations, rotations, and conserved quantities.",
+        html: String.raw`<b>DIM 4:</b> Expectation values and Ehrenfest's theorem, \(d\langle x\rangle/dt\) and \(d\langle p\rangle/dt\); Schrödinger, Heisenberg, and interaction pictures; symmetries, translations, rotations, and conserved quantities.`,
       },
       5: {
         plain: "DIM 5: Physical and energetic analysis of generic one-dimensional potentials; free particle; quantum-classical comparison; step, barrier, and finite/infinite wells; wave functions, boundary matching, R and T from the current; optical analogy; parity; bound and scattering states.",
@@ -1039,8 +1050,8 @@ metalDecorPng: "assets3d/Metal049A/Metal049A.png",
         html: String.raw`<b>DIM 13:</b> Spin: normal Zeeman effect, interaction with a uniform magnetic field, spin \(1/2\) and Pauli spinors, Stern-Gerlach experiment, and Stark effect.`,
       },
       14: {
-        plain: "DIM 14: Schrodinger equation in three dimensions: separation of variables, three-dimensional harmonic oscillator, and free particle in three dimensions.",
-        html: String.raw`<b>DIM 14:</b> Schrodinger equation in three dimensions: separation of variables, three-dimensional harmonic oscillator, and free particle in three dimensions.`,
+        plain: "DIM 14: Schrödinger equation in three dimensions: separation of variables, three-dimensional harmonic oscillator, and free particle in three dimensions.",
+        html: String.raw`<b>DIM 14:</b> Schrödinger equation in three dimensions: separation of variables, three-dimensional harmonic oscillator, and free particle in three dimensions.`,
       },
       15: {
         plain: "DIM 15: Mathematical foundations of angular momentum: commutators, spherical coordinates, spherical harmonics, matrix representations, generators of rotations and translations, and the physical and mathematical transition to spin.",
@@ -1154,6 +1165,7 @@ function hideLoader(){
         open: "Apri",
         contentLoaded: "contenuto caricato",
         contentUnavailable: "contenuto non disponibile",
+        plainText: "testo semplice",
         noSolution: "Soluzione non disponibile. Il contenuto resta intenzionalmente vuoto finche non esiste una soluzione verificata.",
         approach: "OK. Avvicinati a un blocco DIM e premi E (o Interagisci).",
         loadError: "Errore nel caricamento dei file di soluzione.",
@@ -1181,6 +1193,7 @@ function hideLoader(){
         open: "Open",
         contentLoaded: "content loaded",
         contentUnavailable: "content unavailable",
+        plainText: "plain text",
         noSolution: "No solution is available. This section intentionally remains empty until a verified solution exists.",
         approach: "Ready. Approach a DIM block and press E, or use Interact.",
         loadError: "The solution files could not be loaded.",
@@ -1755,6 +1768,15 @@ const MATH_RENDER_OPTS = {
       // quindi quando apri un drawer, liberiamo il mouse.
       if(yes) exitPointerLockIfNeeded();
       el.classList.toggle("open", !!yes);
+      if(roomWaits && !yes && el === drawerSol) startRoom();
+    }
+
+    // Opened by address: the 3D room is loaded only when the proof is closed
+    function startRoom(){
+      roomWaits = false;
+      if(loaderStage) loaderStage.classList.remove("hide");
+      if(loaderHud) loaderHud.classList.remove("hide");
+      try{ init3D(); }catch(e){ console.error(e); hideLoader(); }
     }
 
     function toggleDrawer(el){
@@ -1779,6 +1801,13 @@ const MATH_RENDER_OPTS = {
 
       // Meta riga
       solSub.textContent = "DIM " + dim + " - " + (hasSol[dim] ? tr("contentLoaded") : tr("contentUnavailable"));
+      if(ADDRESS_DIM != null){
+        const plain = document.createElement("a");
+        plain.href = TXT_FILES[currentLanguage][dim <= 6 ? 0 : dim <= 12 ? 1 : 2].paths[0];
+        plain.textContent = tr("plainText");
+        plain.style.color = "inherit";
+        solSub.append(" - ", plain);
+      }
 
       const raw = (solutions[dim]||"").trim();
       currentOpenDim = dim;
@@ -1828,7 +1857,7 @@ const MATH_RENDER_OPTS = {
       scene = new THREE.Scene();
       scene.fog = new THREE.Fog(0x070a12, 12, 70);
 
-      camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
+      camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
       camera.position.set(0, 1.7, 14);
 
       renderer = new THREE.WebGLRenderer({
@@ -1899,10 +1928,18 @@ function maybeFinishLoader(){
 }
 
 
-      const marbleColor = tl.load(DEVICE_PROFILE.usePBR ? ASSETS.marble.color : ASSETS.marble.preview);
+      const marbleColor = tl.load(DEVICE_PROFILE.usePBR ? ASSETS.marble.color : ASSETS.marble.preview, (tex)=>{
+        if(DEVICE_PROFILE.usePBR) return;
+        // the preview is a photo of a marble ball: keep only the middle
+        const cut = document.createElement("canvas");
+        cut.width = cut.height = 256;
+        cut.getContext("2d").drawImage(tex.image, 96, 100, 256, 256, 0, 0, 256, 256);
+        tex.image = cut;
+        tex.needsUpdate = true;
+      });
       if(THREE.SRGBColorSpace) marbleColor.colorSpace = THREE.SRGBColorSpace;
       marbleColor.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), DEVICE_PROFILE.maxAnisotropy);
-      marbleColor.wrapS = marbleColor.wrapT = THREE.RepeatWrapping;
+      marbleColor.wrapS = marbleColor.wrapT = DEVICE_PROFILE.usePBR ? THREE.RepeatWrapping : THREE.MirroredRepeatWrapping;
       marbleColor.repeat.set(10, 10);
 
       const marbleRough = DEVICE_PROFILE.usePBR ? tl.load(ASSETS.marble.roughness) : null;
@@ -1946,7 +1983,7 @@ const decorMat = new THREE.MeshStandardMaterial({
 
       // --- High-definition PBR metals (per-part) ---
       function loadPBR(set, repeatX, repeatY){
-        const color = tl.load(DEVICE_PROFILE.usePBR ? set.color : set.preview);
+        const color = tl.load(set.color);
         if(THREE.SRGBColorSpace) color.colorSpace = THREE.SRGBColorSpace;
         color.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), DEVICE_PROFILE.maxAnisotropy);
         color.wrapS = color.wrapT = THREE.RepeatWrapping;
@@ -2384,7 +2421,6 @@ if(e.code==="Escape"){
 
       const right = new THREE.Vector3();
       right.crossVectors(dir, new THREE.Vector3(0,1,0)).normalize();
-      right.multiplyScalar(-1);
 
       camera.position.addScaledVector(dir, forward*speed*dt);
       camera.position.addScaledVector(right, strafe*speed*dt);
@@ -2584,6 +2620,10 @@ if(e.code==="Escape"){
       if(language !== "it" && language !== "en") return;
       currentLanguage = language;
       try{ localStorage.setItem("cp-language-v1", language); }catch(error){}
+      if(ADDRESS_DIM != null){
+        ADDRESS.set("lang", language);
+        history.replaceState(null, "", "?" + ADDRESS);
+      }
       applyUiLanguage();
       await loadSolutions({ quiet:true });
       if(currentOpenDim != null) openSolution(currentOpenDim);
@@ -2598,6 +2638,17 @@ if(e.code==="Escape"){
     // Boot
     window.addEventListener("load", async ()=>{
       applyUiLanguage();
+      if(ADDRESS_DIM != null){
+        await loadSolutions({ quiet:true });
+        openSolution(ADDRESS_DIM);
+        roomWaits = true;
+        if(loaderStage) loaderStage.classList.add("hide");
+        if(loaderHud) loaderHud.classList.add("hide");
+        document.addEventListener("keydown", (e)=>{
+          if(roomWaits && e.code === "Escape") openDrawer(drawerSol, false);
+        });
+        return;
+      }
       await loadSolutions();
       init3D();
 

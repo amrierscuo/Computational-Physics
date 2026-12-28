@@ -121,15 +121,15 @@
         id: 0,
         part: 1,
         title: 'DIM 0 (Base)',
-        plain: 'DIM 0 (Base): Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrodinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d\'Onda(In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilita del risultato di una misura (Regola di Born), 4. Valor Medio di un\'Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d\'Onda (Collasso della Funzione d\'Onda)',
-        html: String.raw`<b>DIM 0 (Base):</b> Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrodinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d&rsquo;Onda(In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilita del risultato di una misura (Regola di Born), 4. Valor Medio di un&rsquo;Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d&rsquo;Onda (Collasso della Funzione d&rsquo;Onda)`,
+        plain: 'DIM 0 (Base): Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrödinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d\'Onda (In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilità del risultato di una misura (Regola di Born), 4. Valor Medio di un\'Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d\'Onda (Collasso della Funzione d\'Onda)',
+        html: String.raw`<b>DIM 0 (Base):</b> Postulati + Risoluzione TDSE/TISE: 1. Equazione di Schrödinger e Principio di Sovrapposizione, 2. Misura e Collasso della Funzione d&rsquo;Onda (In realtà: "possibili risultati di una misura" quindi Le Osservabili), 3. Probabilità del risultato di una misura (Regola di Born), 4. Valor Medio di un&rsquo;Osservabile, 5. Simmetrizzazione dei Prodotti, 6. Riduzione del Pacchetto d&rsquo;Onda (Collasso della Funzione d&rsquo;Onda)`,
       },
       {
         id: 1,
         part: 1,
         title: 'DIM 1',
-        plain: 'DIM 1: [Conservazione Globale e "Locale" della Probabilita] (Hermiticita di H + [Equazione di Continuita]) (fino a j⃗ e Gauss-Green)',
-        html: String.raw`<b>DIM 1:</b> <span class="br">[Conservazione Globale e &quot;Locale&quot; della Probabilita]</span> <em>(Hermiticita di \(H\) + <span class="br">[Equazione di Continuita]</span>) (fino a \(\vec{j}\) e Gauss-Green)</em>`,
+        plain: 'DIM 1: [Conservazione Globale e "Locale" della Probabilità] (Hermiticità di H + [Equazione di Continuità]) (fino a j⃗ e Gauss-Green)',
+        html: String.raw`<b>DIM 1:</b> <span class="br">[Conservazione Globale e &quot;Locale&quot; della Probabilità]</span> <em>(Hermiticità di \(H\) + <span class="br">[Equazione di Continuità]</span>) (fino a \(\vec{j}\) e Gauss-Green)</em>`,
       },
       {
         id: 2,
@@ -149,8 +149,8 @@
         id: 4,
         part: 1,
         title: 'DIM 4',
-        plain: 'DIM 4: Valori di Aspettazione e [Th. di Ehrenfest] + d<x>/dt, d<p>/dt + Evoluzione temporale degli operatori (Schrodinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)',
-        html: String.raw`<b>DIM 4:</b> Valori di Aspettazione e <span class="br">[Th. di Ehrenfest]</span> + \(\frac{d\langle x\rangle}{dt}\), \(\frac{d\langle p\rangle}{dt}\) + Evoluzione temporale degli operatori (Schrodinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)`,
+        plain: 'DIM 4: Valori di Aspettazione e [Th. di Ehrenfest] + d<x>/dt, d<p>/dt + Evoluzione temporale degli operatori (Schrödinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)',
+        html: String.raw`<b>DIM 4:</b> Valori di Aspettazione e <span class="br">[Th. di Ehrenfest]</span> + \(\frac{d\langle x\rangle}{dt}\), \(\frac{d\langle p\rangle}{dt}\) + Evoluzione temporale degli operatori (Schrödinger/Heisenberg/Interaction) + Simmetrie e conservazione (generatori di traslazioni/rotazioni)`,
       },
       {
         id: 5,
@@ -221,8 +221,8 @@
         id: 14,
         part: 3,
         title: 'DIM 14',
-        plain: 'DIM 14: Eq. di Schrodinger in 3D: separazione variabili + OA 3D + Particella Libera 3D',
-        html: `<b>DIM 14:</b> Eq. di Schrodinger in 3D: separazione variabili + OA 3D + Particella Libera 3D`,
+        plain: 'DIM 14: Eq. di Schrödinger in 3D: separazione variabili + OA 3D + Particella Libera 3D',
+        html: `<b>DIM 14:</b> Eq. di Schrödinger in 3D: separazione variabili + OA 3D + Particella Libera 3D`,
       },
       {
         id: 15,
@@ -242,8 +242,8 @@
         id: 17,
         part: 3,
         title: 'DIM 17',
-        plain: 'DIM 17: Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parita)',
-        html: `<b>DIM 17:</b> Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parita)`,
+        plain: 'DIM 17: Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parità)',
+        html: `<b>DIM 17:</b> Buche di Potenziale: pareti finite e infinite (richiami a stati legati/diffusione, parità)`,
       },
       {
         id: 18,
@@ -1316,11 +1316,11 @@ function humanLabel(file){
 
       // milestone gold (guarantee 15 total on full completion)
       // - P1 complete
-      if(p1Done() === p1Total()){
+      if(block?.part === 'P1' && p1Done() === p1Total()){
         earnGold(5, L('Milestone: P1 completato', 'Milestone: P1 completed'));
       }
       // - P2 complete
-      if(p2Done() === p2Total()){
+      if(block?.part === 'P2' && p2Done() === p2Total()){
         earnGold(5, L('Milestone: P2 completato', 'Milestone: P2 completed'));
       }
       // - full clear
@@ -1618,8 +1618,16 @@ function renderBossIntro(){
           }
 
           body.appendChild(grid);
-          loadNext();det.appendChild(body);
-          actions.appendChild(det);
+          if([0,1,2,3,4,5,7,18].includes(+d.id)){ // only these have pictures; the others open the written proof
+            loadNext();det.appendChild(body);
+            actions.appendChild(det);
+          } else {
+            const read = document.createElement('a');
+            read.className = 'btn sm';
+            read.href = `boss/soluzioni_3d.html?dim=${d.id}&lang=${window.CP_LANGUAGE === 'en' ? 'en' : 'it'}`;
+            read.textContent = window.CP_LANGUAGE === 'en' ? 'Solution' : 'Soluzione';
+            actions.appendChild(read);
+          }
 
           item.appendChild(left);
           item.appendChild(actions);
@@ -1710,6 +1718,7 @@ function renderBossIntro(){
     function markChallengeDone(){
       if(challengeActiveId === null) return;
       ensureBossState();
+      challengeStop();
       state.boss.done[challengeActiveId] = true;
       saveState();
       bossRenderList(); // refresh checks & HP
