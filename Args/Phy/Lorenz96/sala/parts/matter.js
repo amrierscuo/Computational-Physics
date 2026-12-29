@@ -1,15 +1,21 @@
 // What things are made of. The pictures are photographs of real surfaces (tex/CREDITS.txt).
 import * as THREE from 'three';
+import { level } from '../js/level.js';
 
-const loader = new THREE.TextureLoader(), coming = [];
-export const arrived = () => Promise.all(coming);
+const loader = new THREE.ImageLoader(), KB = { oak: [28, 95], slate: [14, 75], temper: [23, 55], brass_rough: [5, 26], brass: [1, 5] }; // light, full; grain.webp has one size
+export const coming = [], finer = []; // the pictures on their way; for each one the step between its two sizes (js/level.js)
+const fetched = async (name, full) => { const i = await loader.loadAsync(new URL(`../tex/${name}${full || !KB[name] ? '' : '_half'}.webp`, import.meta.url).href); await i.decode?.().catch(() => { }); return i; };
+// the texture is there at once, black; its picture comes later
 const picture = (name, look) => {
-  let done, broken; coming.push(new Promise((y, n) => { done = y; broken = n; }));
-  return Object.assign(loader.load(new URL(`../tex/${name}.webp`, import.meta.url).href, done, undefined, broken), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, ...look });
+  const t = Object.assign(new THREE.Texture(), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, ...look }), put = i => r => { t.dispose(); t.image = i; t.needsUpdate = true; r.initTexture(t); };
+  coming.push(fetched(name, level.full).then(put)); if (KB[name]) finer.push({ kb: KB[name], load: async full => put(await fetched(name, full)) }); return t;
 };
 const sRGB = { colorSpace: THREE.SRGBColorSpace }, twoWays = { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping };
 
+let brushed = true; // does anything here use the direction of the scratches?
+
 export function matter({ phone, drawn = true }) {
+  brushed = !phone;
   const get = (...a) => drawn ? picture(...a) : null; // where nothing can be drawn no picture is fetched
   // brushed metal: the reflection is stretched across the scratches, which run along u (a phone does without)
   const metal = o => phone ? new THREE.MeshStandardMaterial({ metalness: 1, ...o }) : new THREE.MeshPhysicalMaterial({ metalness: 1, anisotropy: .7, ...o });
@@ -50,10 +56,11 @@ function tempered(bar, [edge, foot], pure, apart, tooth) {
       #ifdef TOOTH
         if ( cameraPosition.y - dot( viewMatrix[ 1 ].xyz, vViewPosition ) < - .05 ) discard; // teeth go on under the floor: nobody should see it from outside
       #endif`).replace('#include <map_fragment>', `
+      float nearer = log2( 1536. / float( textureSize( map, 0 ).y ) ); // 1 when the picture has half its size: its small copies are one step nearer
       vec2 at = vec2( .5 + vMapUv.x / .11, vMapUv.y / 9. + vLot * 3. ), wide = vec2( .5 + vMapUv.x, vMapUv.y * .23 + vLot * 7. ); vec3 grey = vec3( .3, .59, .11 ); float far = log2( 800. * length( fwidth( vMapUv ) ) );
-      float file = mix( min( 2., dot( texture2D( map, at ).rgb, grey ) / dot( textureLod( map, at, 5. ).rgb, grey ) ), 1., clamp( far - 2.5, 0., 1. ) ) - 1.;
-      float cloud = clamp( dot( textureLod( map, wide, 3. ).rgb, grey ) / dot( textureLod( map, wide, 6. ).rgb, grey ), .5, 1.6 ) - 1.; // the same marks, wide and soft: no bar takes the fire evenly
-      vec3 fire = textureLod( map, vec2( .5, mix( uFire.x, uFire.y, smoothstep( 0., 1.4, - vMapUv.y ) ) + uFire.w * ( vLot - .5 + .5 * cloud ) ), 5. ).rgb; float top = max( fire.r, max( fire.g, fire.b ) );
+      float file = mix( min( 2., dot( texture2D( map, at ).rgb, grey ) / dot( textureLod( map, at, 5. - nearer ).rgb, grey ) ), 1., clamp( far - 2.5, 0., 1. ) ) - 1.;
+      float cloud = clamp( dot( textureLod( map, wide, 3. - nearer ).rgb, grey ) / dot( textureLod( map, wide, 6. - nearer ).rgb, grey ), .5, 1.6 ) - 1.; // the same marks, wide and soft: no bar takes the fire evenly
+      vec3 fire = textureLod( map, vec2( .5, mix( uFire.x, uFire.y, smoothstep( 0., 1.4, - vMapUv.y ) ) + uFire.w * ( vLot - .5 + .5 * cloud ) ), 5. - nearer ).rgb; float top = max( fire.r, max( fire.g, fire.b ) );
       fire = top * pow( fire / top, vec3( uFire.z ) ); diffuseColor.rgb = fire * ( 1. + .06 * file + .06 * cloud );`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughness + .12 * file + .05 * cloud, .15, .42 );')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( normal + .045 * file * cross( viewMatrix[ 1 ].xyz, normal ) );')
@@ -112,7 +119,7 @@ export function joined(...shapes) {
 
 // a round thing turned on a lathe; the scratches go round, and their direction is given: guessed from the uv it would change at every facet
 export function turned(profile, n = 96) {
-  const g = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), n), p = g.attributes.position, t = new Float32Array(4 * p.count), wide = g.parameters.points.length;
+  const g = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(...p)), n), p = g.attributes.position, t = new Float32Array(4 * p.count), wide = g.parameters.points.length; if (!brushed) return g;
   for (let i = 0; i < p.count; i++) { const a = Math.floor(i / wide) / n * 2 * Math.PI; t.set([Math.cos(a), 0, -Math.sin(a), 1], 4 * i); } return g.setAttribute('tangent', new THREE.BufferAttribute(t, 4));
 }
 

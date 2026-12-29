@@ -1,19 +1,20 @@
 // Ink: lines, letters and figures on the plates of the white room. They are shapes, not pictures of a page: sharp from near, and a figure that changes costs a few numbers.
 import * as THREE from 'three';
+import { SLANTED } from './engraved.js';
 
 // ---- the letters: every sign once, in one picture. Words in the hand of the dial, formulas in slanted ones, as in books; those begin with the sign ~
 const PLAIN = ' 0123456789.,:-=()ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzàèéìòù\'', BOOK = ['δ', 'λ', 'e', 't', '‖', '≈', '(', ')', '=', '0'], TALL = .72; // TALL: a capital, in parts of the size of the letter
-const FACE = "Routed, 'DIN Alternate', Bahnschrift, sans-serif", SLANTED = "'Cambria Math', Cambria, 'STIX Two Text', 'Noto Serif', Georgia, serif";
-export async function letters(wide, rest) { // rest: the first time a sign is drawn takes long, so only a few for each picture of the hall
+const FACE = "Routed, 'DIN Alternate', Bahnschrift, sans-serif";
+export async function letters(wide, breath) { // the first time a sign is drawn takes long: one breathes after each
   await document.fonts.load('40px Routed').catch(() => { });
-  const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), size = wide / 16, row = size * 1.55, signs = {}; let x = 4, y = 0, n = 0, font = ''; canvas.width = wide; canvas.height = wide / 2;
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), size = wide / 16, row = size * 1.55, signs = {}; let x = 4, y = 0, font = ''; canvas.width = wide; canvas.height = wide / 2;
   const one = (u, v) => { g.beginPath(); g.moveTo(u + size * .05, v - size * .53); g.lineTo(u + size * .24, v - size * (TALL - .045)); g.lineTo(u + size * .24, v - size * .045); Object.assign(g, { strokeStyle: '#fff', lineWidth: size * .09, lineCap: 'round', lineJoin: 'round' }); g.stroke(); }; // the 1 of the dial is a bare stroke: beside other strokes it is not read as a figure
   g.fillRect(0, 0, wide, wide); g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
   for (const [face, list] of [['', [...PLAIN]], ['~', BOOK]]) for (const c of list) {
-    const wants = face ? `${/[δλet]/.test(c) ? 'italic ' : ''}${size}px ${SLANTED}` : `${size}px ${FACE}`; if (wants !== font) g.font = font = wants; if (++n % (face ? 2 : 12) === 0) await rest?.(); const w = c === '1' && !face ? size * .36 : g.measureText(c).width, pad = size * .12; if (x + w + 2 * pad > wide) { x = 4; y += row; }
+    const wants = face ? `${/[δλet]/.test(c) ? 'italic ' : ''}${size}px ${SLANTED}` : `${size}px ${FACE}`; if (wants !== font) g.font = font = wants; await breath?.(); const w = c === '1' && !face ? size * .36 : g.measureText(c).width, pad = size * .12; if (x + w + 2 * pad > wide) { x = 4; y += row; }
     if (c === '1' && !face) one(x + pad, y + size * .98); else g.fillText(c, x + pad, y + size * .98); signs[face + c] = { w: w / size, pad: pad / size, uv: [x / wide, (x + w + 2 * pad) / wide, 1 - (y + size * (UP + LOW)) / canvas.height, 1 - y / canvas.height] }; x += w + 2 * pad + 2;
   }
-  const picture = new THREE.CanvasTexture(canvas); return Object.assign(picture, { anisotropy: 8, signs });
+  const picture = new THREE.CanvasTexture(canvas); return Object.assign(picture, { format: THREE.RedFormat, anisotropy: 8, signs });
 }
 const UP = .98, LOW = 1.4 - UP; // the baseline inside the strip of a letter
 const split = text => { const out = []; let book = false; for (const c of text) c === '~' ? book = !book : out.push((book ? '~' : '') + c); return out; }; // '~δ~' : what stands between two ~ is in the slanted hand
@@ -23,7 +24,7 @@ const SIZES = { position: 3, uv: 2, tone: 3, across: 3, when: 1, who: 1 };
 const SOLID = [[-1, 1], [-1, -1]]; // a line has no letter
 export class Ink extends THREE.BufferGeometry {
   constructor(points, live = false) {
-    super(); this.used = 0; this.slots = {}; const index = new Uint32Array(points * 1.5); for (let i = 0; i * 4 < points; i++) index.set([0, 1, 2, 2, 1, 3].map(k => 4 * i + k), 6 * i);
+    super(); this.used = 0; this.slots = {}; const index = new Uint32Array(points * 1.5); for (let k = 0, n = 0; k < points; k += 4) { index[n++] = k; index[n++] = k + 1; index[n++] = k + 2; index[n++] = k + 2; index[n++] = k + 1; index[n++] = k + 3; }
     this.setIndex(new THREE.BufferAttribute(index, 1)); for (const [k, n] of Object.entries(SIZES)) this.setAttribute(k, new THREE.BufferAttribute(new Float32Array(points * n), n).setUsage(live ? THREE.DynamicDrawUsage : THREE.StaticDrawUsage)); this.setDrawRange(0, 0);
   }
   put(i, position, uv, tone, across, when, who) {

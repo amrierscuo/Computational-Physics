@@ -26,17 +26,22 @@ export class Run {
   }
 }
 
-// runs.physical, runs.mlp_next, runs.mlp_tendency, runs.cnn_next, runs.cnn_tendency
-export async function loadRuns(url = new URL('../data/runs.bin', import.meta.url)) {
-  const lost = () => { throw Object.assign(Error('runs.bin did not arrive'), { says: 'numbers' }); }, r = await fetch(url).catch(lost); if (!r.ok) lost();
+async function read(name) {
+  const lost = () => { throw Object.assign(Error(name + ' did not arrive'), { says: 'numbers' }); }, r = await fetch(new URL('../data/' + name, import.meta.url)).catch(lost); if (!r.ok) lost();
   const b = await r.arrayBuffer(), d = new DataView(b), [n, F, K] = [4, 6, 8].map(i => d.getUint16(i, true)), runs = {};
   for (let j = 0; j < n; j++) {
     const o = 16 + j * 24, name = String.fromCharCode(...new Uint8Array(b, o, 16)).replace(/\0+$/, '');
-    const lo = d.getFloat32(o + 16, true), step = d.getFloat32(o + 20, true), q = new Uint16Array(b, 16 + n * 24 + j * F * K * 2, F * K);
-    runs[name] = new Run(name, Float32Array.from(q, x => lo + step * x));
+    const lo = d.getFloat32(o + 16, true), step = d.getFloat32(o + 20, true), q = new Uint16Array(b, 16 + n * 24 + j * F * K * 2, F * K), v = new Float32Array(F * K);
+    for (let i = 0; i < v.length; i++) v[i] = lo + step * q[i]; runs[name] = new Run(name, v);
   }
-  const v = runs.physical.v, mean = v.reduce((s, x) => s + x, 0) / v.length, std = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length);
-  return Object.assign(runs, {
+  return runs;
+}
+
+// runs.physical, runs.mlp_next, runs.cnn_tendency: the three wheels.  After await runs.more() also runs.mlp_tendency and runs.cnn_next, which have only a hand and a line beyond the ring
+export async function loadRuns() {
+  const runs = await read('runs.bin'), v = runs.physical.v, mean = v.reduce((s, x) => s + x, 0) / v.length, std = Math.sqrt(v.reduce((s, x) => s + (x - mean) ** 2, 0) / v.length);
+  let rest = null; return Object.assign(runs, {
+    more: () => rest ||= read('runs_more.bin').then(r => Object.assign(runs, r), e => { rest = null; throw e; }),
     mean, std, unrelated: Math.SQRT2 * std, // rms difference of two states that have nothing to do with each other
     // rms difference between a network and the truth at time t
     apart(name, t) { let s = 0; for (let k = 0; k < STATIONS; k++) s += (runs[name].at(k, t) - runs.physical.at(k, t)) ** 2; return Math.sqrt(s / STATIONS); },

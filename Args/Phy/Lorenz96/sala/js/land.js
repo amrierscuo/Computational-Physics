@@ -21,26 +21,27 @@ function lit(material, unit, station, { color = 0xffffff, strength = .5, reach =
 export class Land extends THREE.Group {
   // x, z: middle of the line t = 0.  heading: where time goes, degrees clockwise from -z.  level: height of the mean value.
   // fine: columns between two stations.  every: one row every so many instants.  glow: { color, strength, reach }, the present lights the ground around it.
-  constructor(runs, { run = 'physical', x = 0, z = 0, heading = 0, station = 2, unit = 10, gain = .2, level = 0, before = 8, after = 10, side = 8, fine = 4, every = 1, material, glow }) {
+  constructor(runs, { run = 'physical', x = 0, z = 0, heading = 0, station = 2, unit = 10, gain = .2, level = 0, before = 8, after = 10, side = 8, fine = 4, every = 1, material, glow, later }) { // later: its shape is made when raise() is called; until then it is flat
     super(); const a = heading * Math.PI / 180, r = runs[run], instants = r.last, ds = station / fine, dq = unit * UNITS / instants * every;
     const wide = STATIONS * station, long = UNITS * unit; [before, after] = [before, after].map(m => Math.round(m / dq) * dq); side = Math.round(side / ds) * ds;
     const cols = Math.round((wide + 2 * side) / ds) + 1, rows = Math.round((before + long + after) / dq) + 1;
-    Object.assign(this, { x, z, right: [Math.cos(a), Math.sin(a)], ahead: [Math.sin(a), -Math.cos(a)], station, unit, wide, long, before, after, side, ds, dq, cols, rows, fine });
-
-    const H = this.H = new Float32Array(cols * rows), p = new Float32Array(cols * rows * 3), uv = new Float32Array(cols * rows * 2), when = new Float32Array(cols * rows * 2), ix = new Uint32Array((cols - 1) * (rows - 1) * 6), cells = [[], []];
-    for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) {
-      const s = i * ds - side, q = j * dq - before, row = clamp(Math.round(q / dq) * every, 0, instants);
-      const w = ease(q + before, before) * ease(long + after - q, after) * ease(s + side, side) * ease(wide + side - s, side);
-      H[n] = w * (level + gain * (r.around(row, s / station) - runs.mean));
-      const [X, Z] = this.world(s, q); p.set([X, H[n], Z], n * 3); uv.set([s, q], n * 2); when.set([q / unit, s / station], n * 2);
+    Object.assign(this, { x, z, right: [Math.cos(a), Math.sin(a)], ahead: [Math.sin(a), -Math.cos(a)], station, unit, wide, long, before, after, side, ds, dq, cols, rows, fine, run: r, every, level, gain, mean: runs.mean, look: material, glow }); if (!later) this.raise();
+  }
+  async raise(breath) {
+    const { run: r, every, level, gain, mean, look: material, glow, station, unit, wide, long, before, after, side, ds, dq, cols, rows } = this, instants = r.last, H = new Float32Array(cols * rows), p = new Float32Array(cols * rows * 3), uv = new Float32Array(cols * rows * 2), when = new Float32Array(cols * rows * 2), ix = new Uint32Array((cols - 1) * (rows - 1) * 6), cells = [[], []];
+    const across = [...Array(cols)].map((_, i) => { const s = i * ds - side; return [s, ease(s + side, side), ease(wide + side - s, side)]; });
+    for (let j = 0, n = 0; j < rows; j++) { if (breath) await breath(); const q = j * dq - before, row = clamp(Math.round(q / dq) * every, 0, instants), along = ease(q + before, before) * ease(long + after - q, after); for (let i = 0; i < cols; i++, n++) {
+      const [s, a, b] = across[i], w = along * a * b;
+      H[n] = w * (level + gain * (r.around(row, s / station) - mean));
+      const [X, Z] = this.world(s, q); p[3 * n] = X; p[3 * n + 1] = H[n]; p[3 * n + 2] = Z; uv[2 * n] = s; uv[2 * n + 1] = q; when[2 * n] = q / unit; when[2 * n + 1] = s / station;
       if (i && j) cells[+(s > 0 && s <= wide && q > 0 && q <= long)].push(n);
-    }
-    cells.flat().forEach((n, i) => ix.set([n - cols - 1, n - cols, n, n - cols - 1, n, n - 1], 6 * i)); this.apron = 6 * cells[0].length; // the apron first: geometry.setDrawRange(0, land.apron) leaves the numbers to other shapes
+    } }
+    let e = 0; for (const list of cells) for (const n of list) { ix[e++] = n - cols - 1; ix[e++] = n - cols; ix[e++] = n; ix[e++] = n - cols - 1; ix[e++] = n; ix[e++] = n - 1; } this.apron = 6 * cells[0].length; // the apron first: geometry.setDrawRange(0, land.apron) leaves the numbers to other shapes
     const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(ix, 1));
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); // uv in metres
     g.setAttribute('when', new THREE.BufferAttribute(when, 2)); // time (units) and station of every point, for shaders
-    g.computeVertexNormals();
-    if (glow) this.glow = lit(material, unit, station, glow); this.mesh = new THREE.Mesh(g, material); this.mesh.receiveShadow = this.mesh.castShadow = true; this.add(this.mesh);
+    if (breath) await breath(); g.computeVertexNormals(); if (breath) await breath();
+    this.H = H; this.glow = glow && lit(material, unit, station, glow); this.mesh = new THREE.Mesh(g, material); this.mesh.receiveShadow = this.mesh.castShadow = true; this.add(this.mesh);
   }
 
   // s metres to the right of station 0, q metres after t = 0
@@ -49,7 +50,7 @@ export class Land extends THREE.Group {
 
   // height of the drawn ground: the same triangles as the picture
   relief(s, q) {
-    const u = (s + this.side) / this.ds, v = (q + this.before) / this.dq; if (u < 0 || v < 0 || u > this.cols - 1 || v > this.rows - 1) return 0;
+    const u = (s + this.side) / this.ds, v = (q + this.before) / this.dq; if (!this.H || u < 0 || v < 0 || u > this.cols - 1 || v > this.rows - 1) return 0;
     const i = Math.min(Math.floor(u), this.cols - 2), j = Math.min(Math.floor(v), this.rows - 2), n = j * this.cols + i, a = this.H[n], b = this.H[n + 1], d = this.H[n + this.cols], e = this.H[n + this.cols + 1], x = u - i, y = v - j;
     return x > y ? a + x * (b - a) + y * (e - b) : a + y * (d - a) + x * (e - d);
   }
@@ -58,5 +59,5 @@ export class Land extends THREE.Group {
   // the nearest point of the landscape, apron included
   inside(x, z) { const [s, q] = this.local(x, z); return this.world(clamp(s, -this.side, this.wide + this.side), clamp(q, -this.before, this.long + this.after)); }
 
-  update(clock) { if (this.glow) { this.glow.uNow.value = clock.mark; this.glow.uLit.value = clock.light; } }
+  update(clock) { if (this.glow?.uNow) { this.glow.uNow.value = clock.mark; this.glow.uLit.value = clock.light; } }
 }

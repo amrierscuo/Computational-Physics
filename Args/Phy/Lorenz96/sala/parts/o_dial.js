@@ -1,6 +1,7 @@
 // The clock's own dial, made to be read from outside and seen here from behind: iron ribs, rings, days, figures and words, and the hands.
 // One list of pieces gives both the iron one sees and the picture that throws its shadow (uIron in o_light.js).
 import * as THREE from 'three';
+import { each } from '../js/level.js';
 import { joined } from './matter.js';
 import { LETTERS } from './o_letters.js';
 import { BEVEL, DIAL, HANDS, SPAN } from './o_light.js';
@@ -38,19 +39,25 @@ export function ironPicture(size) {
   for (const word of WORDS) for (const letter of outlines(...word)) {
     g.beginPath(); for (const loop of letter) { loop.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); } g.fill('evenodd');
   }
-  return new THREE.CanvasTexture(canvas);
+  return Object.assign(new THREE.CanvasTexture(canvas), { format: THREE.RedFormat });
 }
 
 // ... and as iron, its back to us
 const thick = (shape, depth, curveSegments = 12) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments });
 const cut = ([outer, ...holes]) => { const s = new THREE.Shape(outer); s.holes = holes.map(h => new THREE.Path(h)); return s; };
 const fromBehind = g => g.rotateY(Math.PI).translate(0, DIAL.high, DIAL.glass);
-export function frame() {
-  const ring = ([from, to, depth]) => { const s = new THREE.Shape().absarc(0, 0, to, 0, TURN); if (from) s.holes.push(new THREE.Path().absarc(0, 0, from, 0, TURN, true)); return thick(s, depth, to > 1 ? 120 : 32).translate(0, 0, -depth); };
+export async function frame(breath) {
+  // a flat hoop of iron, a side of it at a time: two faces, two walls
+  const ring = ([from, to, depth]) => {
+    if (!from) return thick(new THREE.Shape().absarc(0, 0, to, 0, TURN), depth, 32).translate(0, 0, -depth);
+    const n = 240, points = [], at = (r, i, z) => [r * Math.cos(i / n * TURN), r * Math.sin(i / n * TURN), z], quad = (a, b, c, d) => points.push(...a, ...b, ...c, ...a, ...c, ...d);
+    for (let i = 0, j = 1; i < n; i++, j++) for (const [r, z, s, w] of [[from, 0, to, 0], [to, -depth, from, -depth], [to, 0, to, -depth], [from, -depth, from, 0]]) quad(at(r, i, z), at(s, i, w), at(s, j, w), at(r, j, z));
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(points.length / 3 * 2, 2)); g.computeVertexNormals(); return g;
+  };
   const bar = ([a, from, to, half]) => new THREE.BoxGeometry(2 * half, to - from, .07).translate(0, (from + to) / 2, -.035).rotateZ(-a);
-  return fromBehind(joined(...RINGS.map(ring), ...BARS.map(bar)));
+  const all = joined(...await each(RINGS, ring, breath), ...await each(BARS, bar, breath)); await breath?.(); return fromBehind(all);
 }
-export const figures = () => fromBehind(joined(...WORDS.flatMap(w => outlines(...w)).map(letter => thick(cut(letter), .06).translate(0, 0, -.06))));
+export const figures = async breath => fromBehind(joined(...await each(WORDS.flatMap(w => outlines(...w)), letter => thick(cut(letter), .06).translate(0, 0, -.06), breath)));
 
 // geometries joined into one, and every point knows whose it is: [[geometry, whose], ...]
 export function together(list) {
@@ -66,32 +73,32 @@ function almond(h, inset, n = 26) {
   return [...right, ...right.slice(1, -1).reverse().map(v => new THREE.Vector2(-v.x, v.y))];
 }
 // a thick plate with a wide bevel towards the room
-export function panes() {
-  return together(HANDS.map((h, k) => {
+export async function panes(breath) {
+  return together(await each([...HANDS.entries()], ([k, h]) => {
     const loops = [[0, -.03], [0, .02], [BEVEL * h.half, .055]].map(([inset, z]) => almond(h, inset).map(v => [v.x, v.y, z])), points = [], n = loops[0].length, face = loops[2];
     const quad = (a, b, c, d) => points.push(...a, ...b, ...c, ...a, ...c, ...d), next = i => (i + 1) % n;
     for (const r of [0, 1]) for (let i = 0; i < n; i++) quad(loops[r][i], loops[r][next(i)], loops[r + 1][next(i)], loops[r + 1][i]);
     for (let i = 0; i < n / 2; i++) quad(face[i], face[i + 1], face[(n - i - 1) % n], face[(n - i) % n]);
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(points.length / 3 * 2), 2));
     g.computeVertexNormals(); return [g.translate(0, 0, h.off), k];
-  }));
+  }, breath));
 }
 // The names of the runs, as they were written in June, each along its own pane, from the point to the hub: one row for each hand, as long and as broad as the pane
 const NAMES = { physical: 'PHYSICAL', cnn_tendency: 'CNN tendency', cnn_next: 'CNN next', mlp_tendency: 'MLP tendency', mlp_next: 'MLP next' };
-export async function names(wide) {
+export async function names(wide, breath) {
   await document.fonts.load('100px Routed').catch(() => { }); const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), row = wide / 8; canvas.width = wide; canvas.height = row * HANDS.length; g.fillRect(0, 0, wide, canvas.height);
-  HANDS.forEach((h, k) => {
-    g.setTransform(1, 0, 0, 1, 0, 0); g.font = '100px Routed, sans-serif'; const name = NAMES[h.run], long = h.to - h.from, w = g.measureText(name).width, size = Math.min(.6 * long / w, .5 * h.half / 72); // metres for a pixel of the letters. They run a little off the middle, where the arms of the longer hands pass
+  for (const [k, h] of HANDS.entries()) {
+    await breath?.(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = '100px Routed, sans-serif'; const name = NAMES[h.run], long = h.to - h.from, w = g.measureText(name).width, size = Math.min(.6 * long / w, .5 * h.half / 72); // metres for a pixel of the letters. They run a little off the middle, where the arms of the longer hands pass
     g.setTransform(size * wide / long, 0, 0, size * row / 2 / h.half, wide / 2, row * (k + .37)); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(name, 0, 36);
-  });
-  return Object.assign(new THREE.CanvasTexture(canvas), { anisotropy: 8 });
+  }
+  return Object.assign(new THREE.CanvasTexture(canvas), { format: THREE.RedFormat, anisotropy: 8 });
 }
 // the iron of each hand: its arm, a thin frame round the glass, a point
-export function arms() {
+export async function arms(breath) {
   const poly = (...points) => cut([points.map(p => new THREE.Vector2(...p))]);
-  return together(HANDS.flatMap((h, k) => [
+  return together((await each([...HANDS.entries()], ([k, h]) => [
     thick(poly([-.04, -.42], [.04, -.42], [.016, h.from], [-.016, h.from]), .035),
     thick(cut([almond(h, -.014), almond(h, 0)]), .08).translate(0, 0, -.035),
     thick(poly([-.018, h.to], [.018, h.to], [0, h.to + .15]), .03),
-  ].map(g => [g.translate(0, 0, h.off), k])));
+  ].map(g => [g.translate(0, 0, h.off), k]), breath)).flat());
 }

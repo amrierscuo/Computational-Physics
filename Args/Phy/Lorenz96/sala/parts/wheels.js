@@ -37,15 +37,15 @@ const LAWS = { physical: 'dx[k]/dt = (x[k+1] - x[k-2]) x[k-1] - x[k] + 8', mlp_n
 const RIM = .064;
 
 // the wheels: brass rims with a slot for every tooth, a figure at every fifth one (40 is also 0, as 60 on a clock) and, between two figures, in front of who comes from the middle of the hall, the law
-export async function crownWheels(m, crowns) {
-  const g = new THREE.Group(), at = new THREE.Matrix4(), R = crowns.radius, rim = joined(lying(flat(openings(disc(R + .34, 160), .62, R - .4, .13), .06, .014)), screw(.34, .1, 40).translate(0, .06, 0)), words = [];
-  const wheels = new THREE.Mesh(joined(...crowns.list.map(c => rim.clone().translate(c.x, 0, c.z))), m.brass), slots = new THREE.InstancedMesh(new THREE.BoxGeometry(TOOTH + .025, .004, .175), m.dark, crowns.list.length * 40);
+export async function crownWheels(m, crowns, breath) {
+  const g = new THREE.Group(), at = new THREE.Matrix4(), R = crowns.radius, rim = joined(lying(flat(openings(disc(R + .34, 160), .62, R - .4, .13), .06, .014)), screw(.34, .1, 40).translate(0, .06, 0)), words = []; await breath?.();
+  const wheels = new THREE.Mesh(joined(...crowns.list.map(c => rim.clone().translate(c.x, 0, c.z))), m.brass), slots = new THREE.InstancedMesh(new THREE.BoxGeometry(TOOTH + .025, .004, .175), m.dark, crowns.list.length * 40); await breath?.();
   crowns.list.forEach((c, i) => {
     for (let k = 0; k < 40; k++) { const [x, , z] = crowns.foot(c, k); slots.setMatrixAt(40 * i + k, at.makeRotationY(Math.PI - crowns.angle(k)).setPosition(x, .061, z)); }
     const word = (text, k, size) => words.push({ text, size, x: c.x, z: c.z, r: R - .3, angle: crowns.angle(k) }), way = (Math.atan2(c.x, -c.z) / 2 / Math.PI + 1) * 40;
     for (let k = 5; k <= 40; k += 5) word(String(k), k, .15); word(LAWS[c.run], 5 * Math.floor(way / 5) + 2.5, .13);
   });
-  wheels.receiveShadow = true; g.add(wheels, slots, await engraved(words, RIM)); return g;
+  await breath?.(); wheels.receiveShadow = true; g.add(wheels, slots, await engraved(words, RIM)); return g;
 }
 
 // 15 teeth, like the one of the free escapement of Furtwangen: long, thin, hollow behind; it turns clockwise seen from above
