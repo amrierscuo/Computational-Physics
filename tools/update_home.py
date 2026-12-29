@@ -124,16 +124,28 @@ def dictionary(page):
     return json.loads(page[start:page.index("</script>", start)])
 
 
+def names(page):
+    """Title of a quantum mechanics page, in English and in Italian.
+
+    A page either carries its two names on <body>, or has the older dictionary of texts (cp-i18n-data).
+    """
+    found = re.search(r'<body\b[^>]*\sdata-nome-it="([^"]*)" data-nome-en="([^"]*)"', page)
+    if found:
+        return clean(found[2]), clean(found[1])
+    words = dictionary(page)
+    it = clean(re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)[1])
+    if re.fullmatch(r"Esame \d+ - Soluzioni", it):
+        it = clean(re.search(r"<h2[^>]*>(.*?)</h2>", page, re.S)[1])
+    if re.fullmatch(r"Esame \d+ \([\d-]+\)", it):  # exams 13 and later: only the title of the page lists the topics
+        return tuple(words["title"][x].split(" | ")[0] for x in ("en", "it"))
+    return words["texts"].get(it) or words["title"]["en"], it
+
+
 def quantum(folder, kind):
     number = lambda path: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", path.stem)]
     for path in sorted((ROOT / QM / folder).glob("*.html"), key=lambda path: (not path.stem[0].isdigit(), number(path) if path.stem[0].isalpha() else [])):
         page = path.read_text(encoding="utf-8")
-        words = dictionary(page)
-        it = clean(re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)[1])
-        if re.fullmatch(r"Esame \d+ - Soluzioni", it):
-            it = clean(re.search(r"<h2[^>]*>(.*?)</h2>", page, re.S)[1])
-        short = re.fullmatch(r"Esame \d+ \([\d-]+\)", it)  # exams 13 and later: only the title of the page lists the topics
-        en, it = SPECIAL.get(path.stem) or ([words["title"][x].split(" | ")[0] for x in ("en", "it")] if short else (words["texts"].get(it) or words["title"]["en"], it))
+        en, it = SPECIAL.get(path.stem) or names(page)
         yield [kind, plain(en), plain(it), f"{QM}{folder}/{path.name}"]
 
 

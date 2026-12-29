@@ -1,0 +1,22 @@
+// language (key cp-language-v1, as everywhere in the site) and the thing that becomes the title of the next page
+(() => { const d = document.documentElement, B = [...document.querySelectorAll('[data-language]')];
+  const metti = (l, salva) => { d.dataset.l = d.lang = l; document.title = document.body.dataset[l] || document.title; B.forEach(b => b.setAttribute('aria-pressed', b.dataset.language === l)); if (salva) try { localStorage.setItem('cp-language-v1', l) } catch { } dispatchEvent(new Event('lingua')) };
+  B.forEach(b => b.onclick = () => metti(b.dataset.language, true)); metti(d.dataset.l);
+  // KaTeX cuts a formula after every = and +; here the sign goes to the beginning of the new line, and a line is cut at a + only if the piece between two = is by itself too long
+  const rompi = h => { if (!h || h.dataset.r) return; h.dataset.r = 1; const B = [...h.children].filter(b => b.matches('.base')), nuovo = [0]; for (let i = 0; i < B.length - 1; i++) { const giro = []; let e = B[i].lastElementChild; while (e && e.matches('.mspace')) { giro.unshift(e); e = e.previousElementSibling } const segno = e && e.matches('.mrel,.mbin') ? e : null; if (!segno) continue; giro.unshift(segno); if (segno.matches('.mrel')) nuovo.push(i + 1); const s = B[i + 1].querySelector(':scope>.strut'); s ? s.after(...giro) : B[i + 1].prepend(...giro) }
+    nuovo.forEach((a, k) => { const g = document.createElement('span'); g.className = 'gruppo'; B[a].before(g); g.append(...B.slice(a, nuovo[k + 1])) }) };
+  // a formula a little wider than its place is made to fit; a much wider one goes on under itself after an = or a +; what cannot break slides, and its cut edge fades
+  //   first everything is written, then everything is read, and so on: a paper with a thousand formulas opens without a stop.  When a solution is opened only its own formulas are looked at
+  const cerca = (e, s) => [...(e && e.type === 'toggle' && e.target.querySelectorAll ? e.target : document).querySelectorAll(s)];
+  const righe = e => { const v = cerca(e, '.f>span,.testo .katex-display,.scorre').filter(s => s.clientWidth).map(s => ({ s, k: s.querySelector('.katex') })), largo = o => o.q = o.w / o.s.scrollWidth;
+    for (const { s, k } of v) { if (k && k.style.fontSize) k.style.fontSize = ''; s.classList.remove('rompe') } for (const o of v) { o.w = o.s.clientWidth; largo(o) }
+    const r = v.filter(o => o.q <= .86 && o.k); for (const o of r) { o.s.classList.add('rompe'); rompi(o.k.querySelector('.katex-html')); o.g = [...o.s.querySelectorAll('.gruppo')]; o.g.forEach(g => g.classList.remove('largo')) } for (const o of r) o.l = o.g.map(g => g.offsetWidth > o.w - 24); for (const o of r) o.g.forEach((g, i) => g.classList.toggle('largo', o.l[i])); r.forEach(largo);
+    const p = v.filter(o => o.q < 1 && o.q > .84 && o.k); for (const o of p) o.z = parseFloat(getComputedStyle(o.k).fontSize); for (const o of p) o.k.style.fontSize = o.z * o.q * .985 + 'px'; p.forEach(largo);
+    for (const { s, q } of v) { s.classList.toggle('lunga', q < .995); s.onscroll = q < .995 ? () => s.classList.toggle('finita', s.scrollLeft + s.clientWidth > s.scrollWidth - 6) : null } };
+  // a formula inside a line and wider than the line slides in itself
+  const inRiga = e => { const v = cerca(e, 'p .katex,li .katex,.par .katex').filter(k => !k.closest('.f,.lastra')).map(k => ({ k, p: k.parentElement.closest('p,li,.par,div') })).filter(o => o.p.clientWidth); for (const { k } of v) k.classList.remove('stretta'); for (const o of v) { const w = o.p.clientWidth; o.si = o.k.scrollWidth > w || o.k.offsetWidth > w } for (const { k, si } of v) if (si) k.classList.add('stretta') };
+  document.fonts.ready.then(inRiga); for (const e of ['resize', 'lingua']) addEventListener(e, inRiga); document.addEventListener('toggle', inRiga, true);
+  document.fonts.ready.then(righe); addEventListener('resize', righe); addEventListener('lingua', righe); document.addEventListener('toggle', righe, true); addEventListener('righe', righe);
+  // a sheet stays while its solution goes by; a sheet taller than the window stays with its foot in sight
+  const ferma = () => document.querySelectorAll('.coppia-foglio>.carta').forEach(s => s.style.setProperty('--ferma', Math.min(20, innerHeight - s.offsetHeight - 20) + 'px')); document.fonts.ready.then(ferma); addEventListener('resize', ferma); addEventListener('lingua', ferma);
+  addEventListener('storage', e => e.key === 'cp-language-v1' && metti(e.newValue === 'it' ? 'it' : 'en')) })();

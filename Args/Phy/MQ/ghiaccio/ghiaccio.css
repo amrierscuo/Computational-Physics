@@ -1,0 +1,230 @@
+@font-face{font-family:Ghiaccio;src:url(car/testo.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Ghiaccio;src:url(car/medio.woff2) format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:Ghiaccio;src:url(car/corsivo.woff2) format("woff2");font-style:italic;font-display:swap}
+@view-transition{navigation:auto}
+:root{--nero:#0e0b12;--bianco:#f3ecdd;--voce:#dfd8ca;--filo:#4a4352;--luce:#f3ecdd}
+*{box-sizing:border-box}
+html{background:var(--nero);color:var(--bianco);-webkit-text-size-adjust:100%;color-scheme:dark}
+body{margin:0;font:400 20px/1.6 Ghiaccio,"Fira Sans",sans-serif;overflow-x:clip}
+html[data-l=en] .it,html[data-l=it] .en{display:none!important}
+a{color:inherit;text-decoration-color:var(--luce);text-decoration-thickness:2px;text-underline-offset:.22em}
+a:hover{text-decoration-thickness:3px}
+:focus-visible{outline:3px solid var(--luce);outline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-weight:500;line-height:1.18;margin:0;text-wrap:balance}
+p,ul,ol{margin:0 0 1em}
+strong,b{font-weight:500}
+img,.disegno svg{display:block;max-width:100%;height:auto}.disegno svg{min-width:600px}.scorre{overflow-x:auto;margin:0 0 1em}table{border-collapse:collapse}td,th{padding:.4em 1em .4em 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--filo)}th{font-weight:500}
+.katex{font-size:1.1em}
+.katex-display{margin:0}
+.nb{white-space:nowrap}
+.lingue{display:flex;margin-left:auto}
+.lingue button{min-width:44px;min-height:44px;color:var(--voce)}
+.lingue [aria-pressed=true]{color:var(--bianco);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}
+/* the crystal: the one of its topic, or a cell of the sheet of four */
+.c{display:block;flex:none;width:var(--s);height:var(--s);background:50% 50%/contain no-repeat}
+.c.quattro{background-image:url(quattro.webp);background-size:calc(4*var(--s)) auto;background-position:calc(var(--x)*var(--s)*-1) 0}
+/* a long formula breaks between its pieces, or slides inside itself with a thin rail */
+.f{display:flex;flex-wrap:wrap;gap:.7em 1.6em;align-items:center}
+.f>span{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.25em .1em}
+@supports not selector(::-webkit-scrollbar){.f>span{scrollbar-width:thin;scrollbar-color:var(--voce) transparent}}
+.lunga{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0003);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0003)}.lunga.finita{-webkit-mask-image:none;mask-image:none}
+.gruppo{display:inline-block;white-space:nowrap}.f>.rompe .katex-display>.katex>.katex-html{white-space:normal;text-align:left;padding-left:1em}.rompe .gruppo:first-child{margin-left:-1em}.rompe .base{margin:.28em 0}.rompe .largo{white-space:normal;display:block}.rompe .gruppo:not(:has(.base>:not(.strut))){display:none}
+.f .katex-display>.katex{text-align:left}
+.f>span::-webkit-scrollbar{height:4px}.f>span::-webkit-scrollbar-thumb{background:var(--voce)}
+.f .katex{font-size:1.2em}
+
+/* the ground: the whole photograph of the ice, dark where there are words (terra.js) */
+body{position:relative;isolation:isolate}
+body[data-terra]{min-height:100vh}
+#terra{position:absolute;left:0;top:0;width:100%;overflow:hidden;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s}
+#terra.viva{opacity:1}
+.lastrone{position:absolute;left:0;width:100%;overflow:hidden}
+.lastrone canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.lastrone .uno{opacity:var(--a,1)}.lastrone .due{opacity:var(--b,0);mix-blend-mode:plus-lighter}
+@property --vede{syntax:'<length>';inherits:false;initial-value:0px}
+#lago{position:absolute;left:0;top:0;width:100%;overflow:hidden;overflow:clip;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s}
+#lago.viva{opacity:1}
+#lago canvas{position:absolute;left:0;width:100%}
+#lago::after{content:"";position:sticky;top:0;display:block;height:100vh;background:radial-gradient(ellipse 85% 75% at 62% 42%,transparent 30%,#0e0b12b0 100%)}
+.par{margin:0 0 1em}
+
+/* ---------- reading pages ---------- */
+.testa{display:flex;align-items:center;gap:6px 22px;padding:14px 28px 0;position:relative;z-index:3}
+.testa .via{display:flex;align-items:center;gap:14px;min-height:64px;text-decoration:none;line-height:1.25;max-width:21em}
+.testa .via .c,.testa .via img{view-transition-name:cristallo;max-height:64px;max-width:92px;width:auto;height:auto}
+.testa .via .c{width:var(--s);height:var(--s)}
+.testa .via:hover span{text-decoration:underline;text-decoration-color:var(--luce);text-decoration-thickness:2px}
+.testa .altra{margin-left:auto;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+.testa .altra+.lingue{margin-left:0}
+main{display:block}
+.col{width:min(100% - 40px,1140px);margin-inline:auto}
+h1.titolo{font-size:clamp(34px,4.3vw,56px);line-height:1.08;view-transition-name:titolo;letter-spacing:-.01em}
+.sotto{color:var(--voce);margin:.7em 0 0}
+.stretto{max-width:35em}
+main h2{font-size:clamp(27px,2.5vw,34px);margin:2.6em 0 .8em}
+main h3{font-size:22px;margin:0 0 .4em}
+.piede{color:var(--voce);margin-top:90px;padding-bottom:40px;position:relative}
+.piede p{max-width:46em;font-size:18px}
+.lago{position:absolute;pointer-events:none;z-index:-1}
+.luna{height:min(46vw,420px);background:url(lago_luna.webp) 50% 20%/cover no-repeat;margin-top:70px;-webkit-mask-image:linear-gradient(transparent,#000 25% 75%,transparent);mask-image:linear-gradient(transparent,#000 25% 75%,transparent)}
+
+/* know */
+.apre{position:relative;display:grid;align-items:center;min-height:470px;margin-top:-78px;padding-top:88px}
+.apre .fenomeno{position:absolute;right:28px;top:-6px;margin:0;width:min(46vw,640px)}
+.apre .fenomeno img{width:100%;height:auto;-webkit-mask-image:radial-gradient(ellipse 51% 51% at 50% 50%,#000 62%,transparent);mask-image:radial-gradient(ellipse 51% 51% at 50% 50%,#000 62%,transparent)}
+.apre .fenomeno figcaption{color:var(--voce);font-size:18px;line-height:1.35;text-align:center;text-wrap:balance;margin-top:-14px}
+@media (min-width:721px) and (max-width:1279px){.apre .col>*{max-width:46vw}}
+.apre .col{position:relative}
+.apre h1{max-width:10.5em}
+.apre .sotto{max-width:25em}
+.posto+.corpo .lead{margin-top:44px}.apre+.corpo .lead{margin-top:10px}
+.figura{margin:8px 0 0;position:relative}
+.figura canvas{display:block;width:100%;height:370px}
+.presa{position:absolute;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;touch-action:none;cursor:grab;display:grid;place-items:center}
+.presa.vert .katex{bottom:36px;left:50%;transform:translateX(-50%)}.presa.oriz .katex{left:42px}
+.presa::before{content:"";width:16px;height:16px;border-radius:50%;border:2.5px solid var(--bianco);background:var(--nero);grid-area:1/1;transition:transform .15s}
+.presa:hover::before,.presa:active::before{transform:scale(1.35)}
+.presa:active{cursor:grabbing}.presa.oriz{touch-action:pan-y;cursor:ew-resize}.presa{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.presa:focus-visible{outline-offset:-12px;border-radius:50%}
+.presa .katex{position:absolute;text-shadow:0 0 3px #0e0b12,0 0 5px #0e0b12,0 0 8px #0e0b12;font-size:28px;pointer-events:none}
+.presa.e .katex{left:4px;bottom:33px}.presa.v .katex{bottom:36px;left:50%;transform:translateX(-50%)}.presa.l .katex{left:42px}
+.numeri{display:flex;flex-wrap:wrap;gap:4px 46px;font-size:30px;line-height:1.35;font-feature-settings:"tnum","lnum"}
+.numeri>span{display:flex;gap:.35em;white-space:nowrap}.numeri .katex{font-size:1.12em}
+.figura figcaption{color:var(--voce);margin-top:8px}
+.metti{text-decoration:underline;text-decoration-color:var(--luce);text-decoration-thickness:2px;text-underline-offset:.3em;min-height:44px}
+.coppia{display:grid;grid-template-columns:1fr 1fr;gap:36px 70px;margin-top:44px}
+.coppia p{margin:0;max-width:33em}
+.passi{list-style:none;margin:0;padding:0}
+.passi li{display:grid;grid-template-columns:minmax(0,25em) minmax(0,1fr);gap:14px 56px;align-items:center;padding:25px 0}
+.passi p{margin:0;color:var(--bianco)}
+.passi h3{font-size:24px}
+.passi .f .katex{font-size:1.3em}
+.orale{list-style:none;padding:0;columns:2;column-gap:70px;max-width:none}
+.orale li{break-inside:avoid;padding:.32em 0}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;list-style:none;text-decoration:underline;text-decoration-color:var(--luce);text-decoration-thickness:2px;text-underline-offset:.25em}
+details summary::-webkit-details-marker{display:none}
+.avanti{font-size:26px;line-height:1.3;display:inline-block;margin:.4em 0;padding:.3em 0}
+@media (min-width:1280px){.margine{position:absolute;right:0;width:min(16vw,330px);height:1150px;background:url(lago_a.webp) 0 0/auto 100% no-repeat;pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(transparent,#000 14% 80%,transparent),linear-gradient(90deg,transparent,#000 40%);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 14% 80%,transparent),linear-gradient(90deg,transparent,#000 40%);mask-composite:intersect}.margine.largo{width:min(34vw,560px);background-size:auto 88%}.sapere .coppia{max-width:1050px}.sapere .col{margin-left:max(60px,calc(50vw - 640px))}}
+.striscia{display:none}
+
+/* speak: the board is black lake ice.  On a phone it stays at the top and the words pass under it; on a computer it is the right half of the page */
+.tratto{display:block}
+.capo-pagina{padding:10px 20px 16px}
+.capo-pagina .sotto{margin:.3em 0 0}
+.parole{padding:26px 20px 10px;max-width:760px;margin:auto}
+.parole>:first-child{margin-top:0}
+.parole .f{margin:0 0 1em}
+.tavola{position:sticky;top:0;z-index:2;background:var(--nero);isolation:isolate}
+.tavola::before{content:"";position:absolute;inset:0;z-index:-1;background:url(tavola-s.webp) 50% 0/cover no-repeat;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.tavola::after{content:"";position:absolute;left:0;right:0;top:100%;height:26px;background:linear-gradient(var(--nero),transparent);pointer-events:none}
+.lastra{position:relative;aspect-ratio:1000/var(--h);max-width:760px;margin:auto;cursor:pointer}
+.lastra canvas{position:absolute;inset:0;width:100%;height:100%}
+.lastra.mano canvas{touch-action:none;cursor:crosshair}
+.lastra .segno{position:absolute;opacity:0;transition:opacity .5s;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);line-height:1}
+.lastra .segno.l{transform:translate(0,-50%)}
+.lastra .segno.su{opacity:1}
+.lastra .segno .katex{font-size:20px}
+.dire{list-style:none;margin:0;padding:0}
+.dire li{margin:0;padding:0}
+.dire .riga{display:block;width:100%;text-align:left;padding:14px 0;color:#c6beb0;line-height:1.55;transition:color .3s;cursor:pointer}
+.dire .detta .riga,.dire .ora .riga{color:var(--bianco)}
+.dire .f{margin:.5em 0}
+.lame{display:flex;flex-wrap:wrap;gap:0 24px;padding:0 20px 4px;max-width:760px;margin:auto}
+.lame button{min-height:48px;font-size:18px;text-decoration:underline;text-decoration-color:var(--luce);text-decoration-thickness:2px;text-underline-offset:.3em}
+.lame .prima{font-weight:500;font-size:22px}
+.lame button[aria-pressed=true]{text-decoration-thickness:5px}
+.avan .capo,.avan.finita .una{display:none}.avan.finita .capo{display:inline}
+@media (max-width:599px),(max-width:1023px) and (min-height:641px){.tavola{padding-top:10px}.liscio .tavola{box-shadow:0 -8px 14px -2px var(--nero)}
+/* the empty board is one row of words over the page; it opens where it is, and what is under it can be touched while it is closed (lavagna.js) */
+.js .lavagna:not(.liscio){--alta:calc(min(100vw,760px)*var(--h)/1000);--chiusa:calc(var(--riga,52px) + 30px)}
+.js .lavagna:not(.liscio) .tavola{padding-bottom:20px;pointer-events:none;--vede:var(--chiusa);-webkit-mask-image:linear-gradient(#000 calc(var(--vede) - 24px),transparent var(--vede));mask-image:linear-gradient(#000 calc(var(--vede) - 24px),transparent var(--vede));transition:--vede .4s cubic-bezier(.3,.05,.2,1)}
+.js .lavagna.aperta:not(.liscio) .tavola{--vede:calc(var(--alta) + var(--chiusa));pointer-events:auto}
+.js .lavagna:not(.liscio) .lastra{opacity:0;transition:opacity .3s}.js .lavagna.aperta:not(.liscio) .lastra{opacity:1}
+.js .lavagna:not(.liscio) .lame{pointer-events:auto;transform:translateY(calc(var(--alta)*-1));transition:transform .4s cubic-bezier(.3,.05,.2,1)}.js .lavagna.aperta:not(.liscio) .lame{transform:none}
+.js .lavagna:not(.liscio) .parole{margin-top:calc(var(--alta)*-1);padding-top:8px}.js .lavagna.piena:not(.liscio) .parole{margin-top:0}
+.liscio{display:flex;flex-direction:column}.liscio>*{width:100%;box-sizing:border-box}.liscio .vuota{order:3;position:relative;margin:20px auto 40px}}
+@media (max-width:379px){.lame{gap:0 16px;padding-inline:16px}}
+@media (min-width:1024px),(min-width:600px) and (max-height:640px){
+.parlare .testa{position:absolute;left:0;right:51vw}
+.tratto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,51vw);grid-template-rows:auto 1fr;gap:0 5vw}
+.capo-pagina{grid-area:1/1;padding:124px 0 20px max(40px,calc(50vw - 660px))}
+.parole{grid-area:2/1;padding:0 0 30vh max(40px,calc(50vw - 660px));margin:0;max-width:none}
+.tratto+.tratto .parole{padding-top:12vh}
+.tavola{grid-area:1/2/3/3;align-self:start;height:100vh;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.tavola::before{background-image:url(tavola.webp);background-position:100% 50%;-webkit-mask-image:linear-gradient(transparent,#000 9% 88%,transparent);mask-image:linear-gradient(transparent,#000 9% 88%,transparent)}
+.tavola::after{left:0;right:auto;top:0;height:100%;width:120px;background:linear-gradient(90deg,var(--nero),transparent)}
+.lastra{width:min(100% - 56px,(100vh - 96px)*1000/var(--h));margin:0;z-index:1}.lame{width:calc(100% - 56px);margin:0;z-index:1;padding-left:4%}
+.parlare #lago{-webkit-mask-image:linear-gradient(90deg,#000 calc(49vw - 230px),transparent calc(49vw - 20px));mask-image:linear-gradient(90deg,#000 calc(49vw - 230px),transparent calc(49vw - 20px))}
+.ghiaccio1 .tavola::before{background-image:url(tavola2.webp)}.ghiaccio2 .tavola::before{background-image:url(tavola3.webp)}.lame button{font-size:20px}.lame .prima{font-size:24px}
+.lastra .segno .katex{font-size:clamp(20px,1.95vw,30px)}
+}
+
+/* calculate, be tested: the paper on the ice */
+.carta{background:#f4f2ec url(carta.webp) 0 0/500px;color:#16131a;--luce:#16131a;--voce:#4d4754;color-scheme:light;box-shadow:0 1px 2px #000a,0 14px 34px #000c}
+.provare main{padding:20px max(28px,calc(50vw - 690px)) 0}
+.coppia-foglio{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:0 64px;align-items:start;margin-bottom:44px}
+.coppia-foglio>.carta{padding:38px 48px 30px;position:sticky;top:var(--ferma,20px)}
+.coppia-foglio.primo>.carta{view-transition-name:carta}
+.carta h1{font-size:clamp(34px,3.4vw,46px)}
+.carta .intro{margin:.7em 0 2em;color:var(--voce)}.carta .intro p{margin:0 0 .5em}
+.carta h2{margin:0 0 .6em;font-size:26px}
+.carta>div>:last-child{margin-bottom:0}
+.sotto-foglio{color:var(--voce)}
+.provare .f{margin:0 0 1em}
+.sol{padding:34px 0 10px}
+.sol .f.r,.sol .result{color:#fff}
+.sol .f.r .katex{font-size:1.3em}
+.sol details>summary{font-size:26px;font-weight:500}
+.sol details[open]>summary{color:var(--voce);margin-bottom:10px}
+.svolta details>summary{font-size:22px}
+.svolta h3.t{font-size:23px;margin:1.5em 0 .4em}.svolta>span>h3.t:first-child,.svolta>div>h3.t:first-child{margin-top:0}
+.svolta h4{font-size:20px;font-weight:500;margin:1.2em 0 .3em}
+.svolta .box,.svolta .note,.svolta .warn,.svolta .warnbox,.svolta .callout,.svolta .result,.svolta .block,.svolta .step,.svolta .eq,.svolta .important,.svolta .ok,.svolta .hl:not(span){margin:0 0 1em}.svolta span.hl{font-weight:500}
+.stretta{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle;padding:.1em 0}
+.indice-foglio .tag{color:var(--voce);margin-left:.6em}
+.carta .titolo+div>p:first-child,.carta .titolo+p,.carta .titolo+div:not(.intro){margin-top:.7em}
+.turn a+a{margin-left:1.6em}
+.sommario{color:var(--voce)}
+.svolta .les{color:var(--voce)}
+.provare ul,.provare ol{padding-left:1.2em}.provare li{margin:.35em 0}
+.indice-foglio ul{list-style:none;padding:0;margin:0 0 14px}.indice-foglio li{margin:0}.indice-foglio a{display:inline-flex;align-items:center;min-height:44px}
+.mappa{margin-bottom:26px}
+.fine-foglio{padding:20px 0 60px;color:var(--voce)}.fine-foglio a{display:inline-flex;align-items:center;min-height:44px}
+.provare table{border-collapse:collapse;margin:0 0 1em}.provare td,.provare th{padding:.35em .9em .35em 0;text-align:left;vertical-align:top}
+
+/* the notebook */
+.quaderno{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:0 54px;margin-top:20px}
+.senza-foto .quaderno{display:block;padding-left:max(28px,calc(50vw - 640px))}.senza-foto .scritto{max-width:41em;padding-right:28px}
+.quaderno .foto+.foto{margin-top:20px}
+.quaderno .foto{position:sticky;top:0;align-self:start}
+.quaderno .foto img{width:100%;height:auto}
+.quaderno .scritto{padding-right:max(28px,calc(50vw - 700px))}
+.quaderno .sotto{margin-bottom:1.2em}
+.quaderno ol,.quaderno ul{padding-left:1.15em}.quaderno li{margin:.5em 0}
+.quaderno .katex{font-size:1.12em}
+.quaderno .f{margin:.3em 0}
+
+@media (max-width:1023px){.coppia-foglio,.quaderno{grid-template-columns:minmax(0,1fr)}.provare main{padding-inline:max(16px,calc(50vw - 370px))}.coppia-foglio>.carta{position:relative;top:0}.sol{padding:16px 4px 30px}.quaderno .foto{position:static}.quaderno .scritto{padding:24px 20px}.senza-foto .quaderno{padding:0}.passi li{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:600px) and (max-width:1023px) and (max-height:640px){.parlare .testa{width:100vw}.capo-pagina{padding:96px 0 10px 24px}.capo-pagina h1{font-size:32px}.parole{padding-left:24px}.tavola{gap:4px}}
+@media (max-width:720px){
+.provare main{padding:14px 10px 0}.coppia-foglio{margin-bottom:22px}.coppia-foglio>.carta{padding:24px 16px 20px}.sol{padding:12px 10px 20px}
+.testa{padding:8px 20px 0;flex-wrap:wrap}.testa .via{font-size:18px;gap:12px;max-width:none;flex:1 1 calc(100% - 120px)}.testa .via .c,.testa .via img{max-height:52px;max-width:70px}.testa .altra{order:9;margin:0;font-size:18px}.testa .altra+.lingue{margin-left:auto}
+.apre{padding-top:296px;margin-top:0;min-height:0}.con-fenomeno{padding-top:0;margin-top:-42px}.apre .fenomeno{position:static;width:100vw;order:-1;z-index:-1}.apre .fenomeno figcaption{margin:-6px 20px 16px;text-align:left}.sapere main h2{margin-top:200px}
+.figura{margin-top:-44px}.figura canvas{height:310px}.numeri{gap:0 26px;font-size:25px}.presa .katex{font-size:25px}
+.coppia{grid-template-columns:minmax(0,1fr);gap:28px}.orale{columns:1}
+.passi li{padding:20px 0}.passi .f .katex{font-size:1.16em}
+.striscia{display:block;height:170px;margin:40px 0 -30px;background:url(lago_b.webp) 60% 10%/auto 260%;-webkit-mask-image:linear-gradient(transparent,#000 30% 70%,transparent);mask-image:linear-gradient(transparent,#000 30% 70%,transparent)}
+main h2{margin-top:2.1em}.parlare .parole h2:not(:first-child),.quad .scritto h2{margin-top:150px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media (max-width:380px){.nb{white-space:normal}p .katex,li .katex{font-size:1em}}
+main{overflow-x:clip}
+.udito{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* on a wide screen the figure goes along with the steps */
+@media (min-width:1200px){.cammino{display:grid;grid-template-columns:minmax(0,27em) minmax(0,1fr);gap:0 64px;width:calc(min(1280px,100vw - 120px) - 15px);max-width:none}.cammino .passi li{grid-template-columns:minmax(0,1fr);padding:22px 0}.fianco .figura{position:sticky;top:max(20px,calc(50vh - 290px));margin:0}.fianco .numeri{gap:0 24px;font-size:23px;justify-content:space-between}.fianco .figura>*:not(canvas,.presa){padding-inline:0;margin-inline:0;width:auto;max-width:none}.margine.corto{height:620px}}
+
+/* his notebook, large: it opens at the point that was pressed and is moved with a finger */
+#foto{border:0;padding:0;margin:auto;max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;background:var(--nero);color:var(--bianco)}#foto::backdrop{background:#0e0b12f5}
+#foto img{max-width:none;height:auto;margin:0 auto}#foto .chiudi{position:sticky;bottom:0;left:0;display:block;width:100%;min-height:58px;background:var(--nero);font-size:21px;z-index:2}
+/* a finger on a link: a breath of grey, not the blue of the browser */
+html{-webkit-tap-highlight-color:#8a849040}
