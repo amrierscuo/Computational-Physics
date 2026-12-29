@@ -24,17 +24,22 @@ export class Writing {
   // panels: what loadPanels gives; signs: the picture of the letters
   constructor(runs, panels, signs, look) {
     Object.assign(this, { runs, panels, signs, board: new Board(runs), rows: [0, 1, 2, 3], lane: [0, 0, 0, 0], last: 0 });
-    this.lines = new Ink(26000); this.still = new Ink(8000); this.live = new Ink(1100, true); this.steps = [...this.draw(), () => this.speak()];
+    this.lines = new Ink(26000); this.still = new Ink(8000); this.live = new Ink(1100, true); this.steps = [...this.draw(), () => this.speak(1), () => this.speak(2)];
     this.meshes = [this.lines, this.still, this.live].map(g => new THREE.Mesh(g, look)); this.meshes.forEach((m, i) => m.renderOrder = 2 + i);
   }
 
   // ---- the lines: once, a few in each picture of the hall
   draw() {
     const { lines, panels: { line, facts } } = this, { apart, power } = sheets, on = (plate, points, tone, wide, more) => lines.line(plate, points, { tone, wide, ...more });
+    const some = [() => {
     // two starts a millionth apart: station 0 of both runs, one strip for each model; below, how far apart two starts are, the mean of two hundred
     for (let d = 0; d <= UNITS; d += 3) on(apart, [[dayAt(d), STRIPS[0] + .19], [dayAt(d), LOW]], FAINT, .004);
     for (const y of STRIPS) on(apart, [[LEFT, y], [RIGHT, y]], FAINT, .004); for (const l of [-6, -4, -2, 0]) on(apart, [[LEFT, farAt(l)], [RIGHT, farAt(l)]], FAINT, .004);
-    const some = [];
+    // the colour of each run, on its plate of the leaderboard
+    for (const r of NETWORKS) on(board, [[-BOARD.wide / 2 + .13, -.25], [-BOARD.wide / 2 + .13, .25]], TONES[r], .13, { who: NETWORKS.indexOf(r), w: .02 });
+    // the measure of the colours of the wire, on the glass
+    const n = 40, at = i => -.62 + .6 * i / n; for (let i = 0; i < n; i++) on(disc, [[at(i), 2.4], [at(i + 1), 2.4]], heatTone(-1 + 7 * i / n), .07, { who: 4, w: .03 });
+    }];
     RUNS.forEach((r, j) => some.push(() => {
       const out = facts.runs[r].outAt ?? UNITS, n = Math.round(out / .05), when = i => i * .05, curve = v => [...v].slice(0, n + 1).map((x, i) => [dayAt(when(i)), STRIPS[j] + HIGH * clamp((x - 2.5) / 9, -1.15, 1.15)]);
       on(apart, curve(line('one/' + r)), TONES[r], .021, { when, w: .013 }); on(apart, curve(line('other/' + r)), CHALK, .011, { when, w: .015 });
@@ -46,19 +51,18 @@ export class Writing {
     for (const d of [50, 20, 10, 5, 2, 1]) on(power, [[waveAt(DAYS / d), .92], [waveAt(DAYS / d), -1.04]], FAINT, .004); for (const l of [-4, -3, -2, -1, 0, 1]) on(power, [[waveAt(FIRST), powerAt(l)], [waveAt(LAST), powerAt(l)]], FAINT, .004);
     for (const r of ['physical', 'mlp_tendency', 'cnn_next', 'cnn_tendency']) { const v = line('power/' + r), { every } = facts.spectrum, p = []; for (let i = 0; i < v.length; i++) { const f = (i + 1) * every; if (f >= FIRST * .95 && f <= LAST) p.push([waveAt(f), powerAt(v[i])]); } on(power, p, TONES[r], r === 'physical' ? .05 : .014, { w: r === 'physical' ? .012 : .016 }); }
     });
-    // the colour of each run, on its plate of the leaderboard
-    for (const r of NETWORKS) on(board, [[-BOARD.wide / 2 + .13, -.25], [-BOARD.wide / 2 + .13, .25]], TONES[r], .13, { who: NETWORKS.indexOf(r), w: .02 });
-    // the measure of the colours of the wire, on the glass
-    const n = 40, at = i => -.62 + .6 * i / n; for (let i = 0; i < n; i++) on(disc, [[at(i), 2.4], [at(i + 1), 2.4]], heatTone(-1 + 7 * i / n), .07, { who: 4, w: .03 });
     return some;
   }
 
   // ---- the words that stay, in the language of the moment
-  speak() {
+  speak(half = 0) { // half: the first or the second, when there is little time
     const { still: s, signs, panels: { facts } } = this, say = (slot, plate, text, at, tall, more) => s.write(slot, plate, text, at, tall, { long: 46, ...more }, signs), { apart, power } = sheets, title = { tone: CHALK };
+    if (half < 2) {
     say('t1', apart, word('starts'), [-2.05, 1.2], .15, title); say('l1', apart, `~λ~ ${word('each')}`, [2.13, 1.2], SMALL, { tone: CHALK, align: 1 });
     RUNS.forEach((r, j) => { const l = facts.runs[r].lyapunov; say('n' + j, apart, nameOf(r), [-2.05, STRIPS[j] - .06], SMALL, { tone: TONES[r] }); say('v' + j, apart, l ? fixed(l, 2) : word('away'), [2.13, STRIPS[j] - .06], l ? .15 : SMALL, { tone: TONES[r], align: 1 }); });
     say('far', apart, word('far'), [-2.05, -1.02], SMALL, { tone: DIM }); for (let d = 0; d <= UNITS; d += 3) say('d' + d, apart, String(d * DAYS), [dayAt(d), -1.38], SMALL, { tone: DIM, align: .5, long: 3 }); say('one', apart, '1', [2.13, farAt(0) - .05], SMALL, { tone: DIM, align: 1 }); say('least', apart, fixed(1e-6, 6), [2.13, farAt(-6) - .01], SMALL, { tone: DIM, align: 1 }); say('days', apart, word('daysOf'), [1.46, -1.38], SMALL, { tone: DIM });
+    }
+    if (half === 1) return;
     say('t2', power, word('power'), [-2.05, 1.2], .15, title); for (const d of [50, 20, 10, 5, 2, 1]) say('w' + d, power, String(d), [waveAt(DAYS / d), -1.19], SMALL, { tone: DIM, align: .5, long: 3 }); say('waves', power, word('waves'), [0, -1.39], SMALL, { tone: DIM, align: .5 });
     ['physical', 'cnn_tendency', 'mlp_tendency', 'cnn_next'].forEach((r, j) => say('p' + j, power, nameOf(r), [-1.72, -.04 - .2 * j], SMALL, { tone: TONES[r] })); say('p4', power, word('noPower'), [-1.72, -.84], SMALL, { tone: TONES.mlp_next });
     say('law', disc, '~‖δ(t)‖ ≈ ‖δ(0)‖ e~', [-.12, -2.06], .18, { tone: BLACK, align: .5, who: 4, w: .03 }); say('up', disc, '~λt~', [.89, -1.93], .13, { tone: BLACK, who: 4, w: .03 });
