@@ -1,6 +1,6 @@
 # Computational Physics
 
-Lessons, exercises and notes from a physics degree, with simulations that run in the browser.
+Physics notes to walk through: lessons, exercises and exams, with figures computed while you look.
 
 **Website: https://amrierscuo.github.io/Computational-Physics/** (English and Italian)
 
