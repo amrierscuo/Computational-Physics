@@ -5,7 +5,7 @@ const BODY = .22, MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown
 export class Walker {
   // ground(x, z): height of the floor.  keep(x, z): the nearest allowed point.  posts: [{ x, z, r }], things one walks around; they can move.  actions: { KeyF: fn, ... }
   constructor(canvas, camera, o) {
-    Object.assign(this, { canvas, camera, eye: 1.65, walk: 3.5, run: 7, roof: 45, posts: [], actions: {}, calm: false, ground: () => 0, keep: (x, z) => [x, z], onenter() { }, onleave() { }, ontap() { }, grab() { }, onhand() { }, onescape() { }, onhold() { } }, o); // onhand: any key, click or touch
+    Object.assign(this, { canvas, camera, eye: 1.65, walk: 9, run: 16, roof: 45, posts: [], actions: {}, calm: false, ground: () => 0, keep: (x, z) => [x, z], onenter() { }, onleave() { }, ontap() { }, grab() { }, onhand() { }, onescape() { }, onhold() { } }, o); // onhand: any key, click or touch
     Object.assign(this, { x: 0, z: 0, yaw: 0, pitch: 0, air: 0, v: [0, 0, 0], keys: new Set(), stick: null, look: null, flying: false, inside: false }); camera.rotation.order = 'YXZ';
     const on = (t, k, f) => t.addEventListener(k, f, { passive: false });
     on(canvas, 'pointerdown', e => this.down(e)); on(canvas, 'pointermove', e => this.move(e)); for (const k of ['pointerup', 'pointercancel']) on(canvas, k, e => this.up(e, k === 'pointercancel'));
