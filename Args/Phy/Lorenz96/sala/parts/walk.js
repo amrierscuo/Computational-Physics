@@ -32,7 +32,7 @@ export class Tour {
         arrive: () => { if (clock.paused) clock.set(leave + .6); else if (clock.t > .8) clock.restart(); }, until: () => clock.paused || !clock.back && clock.t > leave + 1 && clock.t < leave + 6 },
       { at: [cx, cz], gaze: [plan.land.heading * rad, -.12], turn: [.16, 0, 8], stay: 9, line: ['ground', () => span(DAYS * STEP / land.unit)] },
       { at: [cx - 2.4, cz - 2.4], gaze: towards([cx, cz], [sky.x, sky.y, sky.z], 1.65 + top[2]), turn: [0, 0, 1], stay: 10, line: ['free'] },
-      ...ring ? [{ at: [ring.x - 3 * Math.sin(face), ring.z + 3 * Math.cos(face)], gaze: [face, 0], turn: [0, 0, 1], stay: 1, until: () => room.ring.there || this.t > this.step1.T + 15, end: () => room.ring.enter() }, ...this.beyondStops(ring)] : [], // the other side may still be on its way
+      ...ring ? [{ at: [ring.x - 3 * Math.sin(face), ring.z + 3 * Math.cos(face)], gaze: [face, 0], turn: [0, 0, 1], stay: 1, until: () => room.ring.there || this.t > this.step1.T + 90, end: () => room.ring.enter() }, ...this.beyondStops(ring)] : [], // the other side may still be on its way: one waits for it, unless nothing comes any more
     ];
   }
 

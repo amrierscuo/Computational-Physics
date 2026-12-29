@@ -8,7 +8,7 @@ import { Butterfly } from './butterfly.js';
 import { Walker, STEP } from './walker.js';
 import { Beats } from './beats.js';
 import { pixel } from './threads.js';
-import { level, rest } from './level.js';
+import { breath, level, rest } from './level.js';
 import { word, say, saying, number, span, listeners, door } from '../words.js';
 export { THREE };
 
@@ -90,7 +90,8 @@ async function open(place) {
   // the few lines of the beginning: one at a time, each only if it is still needed
   const told = new Set(), line = (key, seconds = Infinity, ...v) => { told.add(key); say(key, ...v); until = performance.now() + 1000 * seconds; }; let until = Infinity, from = [0, 0], aimed = 0, ticks = 0;
   const lines = now => {
-    if (/^(to(Full|Light)|lost)$/.test(saying()) && now > until) say();
+    if (/^(to(Full|Light)|lost)$/.test(saying()) && now > until) say(); const missing = walker.inside && !map?.on && room.ring?.missing();
+    if (missing && saying() !== 'side') line('side'); else if (!missing && saying() === 'side' || !room.ring?.inside && !tour?.on && /^(hands|neighbours|first)$/.test(saying())) say(); // each thing is explained where it is
     if (tour?.on) told.add(saying()); if (!walker.inside || tour?.on || map?.on || ++ticks % 6) return; const steps = Math.hypot(walker.x - from[0], walker.z - from[1]) > 1.2, aim = walker.held && !!taken(0, 0, 14); body.toggle('can', aim); aimed = aim ? aimed + 1 : 0;
     const seen = room.ring?.inside && saying() !== 'still' && room.ring.before(); if (seen && !told.has(seen)) return line(seen, 9); // what one stands before explains itself at once, whatever was being said
     if (saying() === 'walk' && steps) until = Math.min(until, now + 700); if (saying()) { if (now > until) say(); return; }
@@ -106,8 +107,8 @@ async function open(place) {
   for (const [id, key] of Object.entries({ sound: 'KeyB', pause: 'KeyP', fly: 'KeyF', map: 'KeyO', tour: 'KeyT' })) el(id).onclick = e => { walker.onhand(key); if (id !== 'sound') walker.take(e.detail && !phone && id !== 'tour'); actions[key](); if (e.detail) canvas.focus({ preventScroll: true }); };
   el('enter').onclick = e => walker.take(e.detail && !phone);
   // light or full: what one stands before changes, a piece at a time, and nothing else. What it weighs is said once, when it is asked for
-  const choices = document.querySelectorAll('[data-level]'), mark = level.done = () => { for (const b of choices) b.setAttribute('aria-pressed', b.dataset.level === level.name); };
-  for (const b of choices) b.onclick = async e => { const name = b.dataset.level, full = name === 'full'; if (e.detail) canvas.focus({ preventScroll: true }); line(full ? 'toFull' : 'toLight', 7, full ? level.more : level.less); const done = level.choose(name); mark(); if (!await done) { line('lost', 7); mark(); } };
+  const choices = document.querySelectorAll('[data-level]'), mark = level.done = () => { for (const b of choices) { const on = b.dataset.level === level.name; b.setAttribute('aria-pressed', on); b.setAttribute('aria-busy', on && !!level.walking); } }; // busy: its pieces are still coming
+  for (const b of choices) b.onclick = async e => { const name = b.dataset.level, full = name === 'full'; if (e.detail) canvas.focus({ preventScroll: true }); line(full ? 'toFull' : 'toLight', 7, full ? level.more : level.less); const done = level.choose(name); mark(); if (!await done) line('lost', 7); mark(); };
   mark();
 
   // the field is 70 degrees wide; on a tall window it is limited in height
@@ -127,7 +128,7 @@ async function open(place) {
     if (working()) { n = -60; sum = 0; return; } if (dt > .2 || ++n < 1) return; sum += dt; if (n < (tried ? 15 : 45)) return; const ms = 1000 * sum / n, old = before, was = tried, least = Math.max(.5, .6 / dense()); sum = n = tried = 0; before = null; hold--; if (room.sharp === 1) level.weigh(ms, still()); if (level.busy) return;
     if (was && ms >= 18) { wait *= 4; calmly = 0; return sharpen(was); } // too much: back at once, and the next try much later
     if (old && ms > old.ms * .93) { hold = pause; pause *= 2; return sharpen(old.sharp); }
-    if (ms >= 18) calmly = 0; else if (room.sharp < 1 && ++calmly > wait) { calmly = 0; tried = room.sharp; return sharpen(Math.min(1, room.sharp / .8)); }
+    if (ms >= 18) calmly = 0; else if (room.sharp < 1 && ++calmly > wait) { calmly = 0; tried = room.sharp; return sharpen(room.sharp > .76 ? 1 : room.sharp / .8); }
     if (ms > 24 && hold < 1 && room.sharp > least) { level.forget(); before = { ms, sharp: room.sharp }; sharpen(Math.max(least, room.sharp * Math.max(.6, Math.min(.85, Math.sqrt(16 / ms))))); }
   };
   const update = dt => { crowns.update(clock); land.update(clock); butterfly.update(clock); butterfly.look(walker.held && walker.pitch > .35 ? ray(0, 0).ray : null); place.update?.(room, dt); };
@@ -137,12 +138,12 @@ async function open(place) {
   // The first drawing of a thing takes time, and should not come when one turns the head: in every picture one more is drawn, even if nobody looks at it, until all have been
   const waiting = [], wake = things => waiting.push(...things.filter(o => o.geometry && o.frustumCulled)), paintOneMore = () => { const o = waiting.pop(); if (o) o.frustumCulled = false; paint(); if (o) o.frustumCulled = true; };
   let raf = 0, last = 0, lit = 0, seen = false, bright = 1, flew = false, pace = 0; // seen: have the pictures of the surfaces arrived?
-  const dawn = dt => { lit = calm ? +(seen && room.whole) : Math.min(seen && room.whole ? 1 : .4, lit + dt / 2.6); const u = lit; renderer.toneMappingExposure = bright * u ** 3; room.lit = u; }; // the eye gets used to the dark: first the lamp, then what it lights, as soon as its surfaces are here
+  const dawn = dt => { const to = !seen ? .5 : room.whole ? 1 : room.walls?.visible ? .7 : .5; lit = calm ? +!!(seen && room.whole) : Math.max(lit, Math.min(to, lit + dt / 2.6)); const u = lit; renderer.toneMappingExposure = bright * u ** 3; room.lit = u; }; // the eye gets used to the dark: first the lamp, then what it lights, as soon as its surfaces are here
   const frame = now => {
-    raf = requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.25, (now - last) / 1000)); last = now; if (room.lit < 1) dawn(dt); weigh(dt); level.frame(renderer); // before the picture is drawn: a new sharpness wipes it
+    raf = requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.25, (now - last) / 1000)), begun = performance.now(); last = now; if (room.lit < 1) dawn(dt); weigh(dt); level.frame(renderer); // before the picture is drawn: a new sharpness wipes it
     clock.tick(dt); if (tour?.on) tour.step(dt); else if (walker.inside) walker.step(dt); update(dt); beats.frame(clock, walker, now); thumbs(); lines(now);
     if (flew !== walker.flying) { flew = walker.flying; show(); } if (pace !== clock.seconds) pace = clock.seconds; else if (pace !== read) about(); // a new pace, once it is there: the pendulum has another length
-    body.toggle('day', !!room.ring?.inside); body.toggle('resting', !phone && walker.inside && !walker.held && now - moved > 2500); paintOneMore(); if (map?.on) map.draw();
+    body.toggle('day', !!room.ring?.inside); body.toggle('resting', !phone && walker.inside && !walker.held && now - moved > 2500); paintOneMore(); if (map?.on) map.draw(); level.spent(performance.now() - begun);
   };
   const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
 
@@ -152,7 +153,7 @@ async function open(place) {
   const surfaces = async () => { for (const p of room.pictures || []) { (await p)(renderer); if (!view) await rest(); } seen = true; }; if (view) await surfaces();
   // A browser that comes for the first time has to translate every material for its card: first the lamp alone; the rest is made and translated while the eye still gets used to the dark, and comes one thing after the other.
   const all = roots => roots.flatMap(o => [o, ...all(o.children)]), learn = things => renderer.compileAsync({ traverse: f => things.forEach(f), traverseVisible() { } }, camera, scene);
-  let shown = Promise.resolve(); const bring = async o => { o.parent || scene.add(o); if (view) return; o.visible = false; await rest(); const ready = learn(all([o])); shown = shown.then(() => ready).then(() => { o.visible = true; wake(all([o])); return rest(); }); }; // the card works on all of them together
+  let shown = Promise.resolve(); const bring = async o => { o.parent || scene.add(o); if (view) return; o.visible = false; await breath(); const ready = learn(all([o])); shown = shown.then(() => ready).then(() => { o.visible = true; wake(all([o])); return rest(); }); }; // the card works on all of them together
   if (view) await place.late?.(room, bring); update(0); await learn(all([scene])); paint(); door.waiting = false;
 
   if (view) { // a still picture: the clock does not run, no words, no controls

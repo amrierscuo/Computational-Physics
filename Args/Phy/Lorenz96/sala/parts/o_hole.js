@@ -3,7 +3,24 @@
 import * as THREE from 'three';
 
 const DEEP = .09;            // the hole is a short drum behind its face: the near plane of the eye never opens it
-const DAYLIGHT = 0xb9bdc0;   // what one sees until the other place has arrived
+const DAYLIGHT = 0xb9bdc0;   // what closes the hole until the other place has arrived: opal glass with the day behind it, a small dial of the same make as the great window.
+// Its one hand goes round once while the pieces come, and the days it has passed turn from grey to black. When it is back at the top the glass clears
+const PANE = `uniform float uDone, uClear; varying vec2 at;
+  float edge( float d, float w ) { return smoothstep( w, - w, d ); }
+  float dice( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
+  float fog( vec2 p ) { return sin( p.x * 3.1 + 1.7 * sin( p.y * 2.3 + .6 ) ) * sin( p.y * 2.7 + 1.3 * sin( p.x * 1.9 + 2. ) ); } // the day behind it is not even
+  void main() {
+    float r = length( at ), w = fwidth( r ) * .8, turn = fract( atan( at.x, at.y ) / 6.283185 + 1. ), many = r < .34 ? 1. : r < .74 ? 5. : 15., x = turn * many + ( many > 9. ? .5 : 0. ), pane = mod( floor( x ), many ) + many * 7., lot = dice( pane );
+    vec3 c = mix( vec3( .47, .54, .62 ), vec3( .62, .575, .50 ), dice( pane + .5 ) ) * ( .84 + .22 * lot ) * ( 1. - .24 * r * r + .1 * at.y + .07 * fog( at ) + .04 * fog( at * 3.7 + lot * 9. ) );
+    float lead = r > 1.18 ? 1. : min( many < 2. ? 1. : abs( fract( x + .5 ) - .5 ) * 6.283185 * r / many, min( abs( r - .34 ), abs( r - .74 ) ) );
+    float day = turn * 75., n = floor( day + .5 ), off = abs( day - n ) * 6.283185 * r / 75., five = step( mod( n, 5. ), .5 ), past = step( mod( n, 75. ), uDone * 75. - .001 ) * step( .001, uDone );
+    float iron = max( edge( lead - .005, w ) * .8, max( edge( abs( r - 1.18 ) - .007, w ), edge( abs( r - 1.27 ) - .007, w ) ) );
+    iron = max( iron, edge( off - mix( .005, .013, five ), w ) * step( 1.18, r ) * step( r, 1.27 ) * mix( .3, 1., past ) );
+    float a = 6.283185 * uDone; vec2 up = vec2( sin( a ), cos( a ) ); float along = dot( at, up ), across = abs( dot( at, vec2( up.y, - up.x ) ) );
+    iron = max( iron, max( edge( r - .06, w ), edge( across - .008 - .014 * ( 1.16 - along ), w ) * step( - .26, along ) * step( along, 1.16 ) ) );
+    gl_FragColor = vec4( c * ( 1. - .96 * iron ), 1. - uClear );
+    #include <colorspace_fragment>
+  }`;
 const plane = new THREE.Vector4(), corner = new THREE.Vector4();
 
 export class Hole {
@@ -20,8 +37,12 @@ export class Hole {
       fragmentShader: 'uniform vec3 tint; void main() { gl_FragColor = vec4(tint, 1.);\n#include <colorspace_fragment>\n}',
     }));
     this.wipe.renderOrder = 1; this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false; this.scene.add(this.drum, this.wipe);
-    for (const o of this.scene.children) o.frustumCulled = false;
+    this.glass = new THREE.Scene(); this.glass.matrixWorldAutoUpdate = false; this.pane = new THREE.Mesh(new THREE.CircleGeometry(r, 96), new THREE.ShaderMaterial({ ...marked, stencilFunc: THREE.EqualStencilFunc, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide,
+      uniforms: { uDone: { value: 0 }, uClear: { value: 0 } }, vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: PANE }));
+    this.pane.matrixWorld.makeTranslation(0, high, 0).premultiply(frame); this.glass.add(this.pane); for (const o of [...this.scene.children, this.pane]) o.frustumCulled = false;
   }
+  // done: how much of the other place is here, from 0 to 1; there: all of it
+  wait(done, there, dt) { const { uDone, uClear } = this.pane.material.uniforms; uDone.value += (done - uDone.value) * (1 - Math.exp((there ? -10 : -4) * dt)); if (there) uClear.value = Math.min(1, uClear.value + dt / .9); }
 
   // not when all its rim lies beyond one side of the picture, or behind the eye
   inSight(camera) {
@@ -39,6 +60,7 @@ export class Hole {
       eye.copy(camera, false); if (Math.abs(z) > .2) this.cut(side); other.background = null;       // a background would wipe the whole picture
       this.marked(1, other, eye); other.background = sky;
     }
+    if (this.pane.material.uniforms.uClear.value < 1) renderer.render(this.glass, camera);
     renderer.autoClear = true;
   }
   // draws a scene on the pixels that have this mark

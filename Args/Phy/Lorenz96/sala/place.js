@@ -65,15 +65,15 @@ openRoom({
 
   // the rest comes while the eye still gets used to it, a small piece for each picture
   async late(room, bring) {
-    await bring(pend); await bring(lamp.plate); const { scene, phone, crowns, walker } = room; house = theCase(M, GLASS, phone); await breath(); const wheels = await crownWheels(M, crowns, breath); await breath(); await land.raise(breath); dial = await new Dial().build(M, breath); await breath();
+    await bring(pend); await bring(lamp.plate); const { phone, crowns, walker } = room, own = [M.steel, M.plate, M.well, M.below, M.belowSteel, M.wood];
+    ring = new Ring(M, room); const show = o => { ring.shine([o], own); return bring(o); }; // its daylight falls on what stands near it; not under the glass, not as far as the walls
+    // each thing is given to the graphics card as soon as it is made, the slow oak and slate before all
+    await show(room.walls = house = theCase(M, GLASS, phone)); await show(await crownWheels(M, crowns, breath)); await land.raise(breath); dial = await new Dial().build(M, breath); await show(dial);
     comb = new Comb(land, room.runs, M.comb, phone ? { sizes: [[2], [8, 16], [16, 4]] } : {}); land.mesh.geometry.setIndex(new THREE.BufferAttribute(land.mesh.geometry.index.array.slice(0, land.apron), 1)); land.mesh.castShadow = false; // of the ground only the landing is drawn, the rest is the comb
     await breath(); crowns.update(room.clock); arcs = room.arcs = new Arcs(crowns, pixel);
     comb.u.uFar.value.copy(night.far);
-    const things = [house, wheels, hanger(M, ...HANG), scale(M, 0, 0, HANG[2]), dial, comb, arcs, crowns, land, room.butterfly, above, night]; await breath();
-
-    ring = new Ring(M, room); ring.shine([scene, ...things, ring], [M.steel, M.plate, M.well, M.below, M.belowSteel, M.wood]); // its daylight falls on what is already there; not under the glass, not as far as the walls
     walker.posts = [...crowns.posts(.1), feet, { x: LAMP[0], z: LAMP[2], r: .6 }, ...ring.posts];
-    Object.assign(room, { dial, comb, ring }); room.about(); level.steps.unshift(Object.assign(ring.finer, { full: level.full })); if (room.still) await ring.load(); await room.renderer.compileAsync(ring.hole.scene, room.camera); for (const o of [...things, ring]) await bring(o); if (!room.still) await meet(breath);
+    Object.assign(room, { dial, comb, ring }); room.about(); level.steps.unshift(Object.assign(ring.finer, { full: level.full })); if (room.still) { await ring.load(); ring.hole.wait(1, true, 9); } else ring.ask(); for (const s of [ring.hole.scene, ring.hole.glass]) await room.renderer.compileAsync(s, room.camera); for (const o of [hanger(M, ...HANG), scale(M, 0, 0, HANG[2]), comb, arcs, crowns, land, room.butterfly, above, night, ring]) await show(o); if (!room.still) await meet(breath);
   },
 
   // the bob glides to its new place, and the pace of the clock is always the one of its length
@@ -95,5 +95,5 @@ openRoom({
     if (!renderer.shadowMap.autoUpdate) renderer.shadowMap.needsUpdate = (odd = !odd) || !lamp.light.shadow.map; // a phone draws the shadows anew at every other frame
     ring?.update(dt); // last: did this step go through it?
   },
-  draw: ({ renderer, scene, camera }) => ring ? ring.draw() : renderer.render(scene, camera),
+  draw: ({ renderer, scene, camera }) => ring?.parent && ring.visible ? ring.draw() : renderer.render(scene, camera),
 });

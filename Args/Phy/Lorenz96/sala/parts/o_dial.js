@@ -54,7 +54,7 @@ export async function frame(breath) {
     for (let i = 0, j = 1; i < n; i++, j++) for (const [r, z, s, w] of [[from, 0, to, 0], [to, -depth, from, -depth], [to, 0, to, -depth], [from, -depth, from, 0]]) quad(at(r, i, z), at(s, i, w), at(s, j, w), at(r, j, z));
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(points.length / 3 * 2, 2)); g.computeVertexNormals(); return g;
   };
-  const bar = ([a, from, to, half]) => new THREE.BoxGeometry(2 * half, to - from, .07).translate(0, (from + to) / 2, -.035).rotateZ(-a);
+  const bar = ([a, from, to, half]) => new THREE.BoxGeometry(2 * half, to - from, .07).translate(0, (from + to) / 2, -.035).rotateZ(-a).toNonIndexed();
   const all = joined(...await each(RINGS, ring, breath), ...await each(BARS, bar, breath)); await breath?.(); return fromBehind(all);
 }
 export const figures = async breath => fromBehind(joined(...await each(WORDS.flatMap(w => outlines(...w)), letter => thick(cut(letter), .06).translate(0, 0, -.06), breath)));

@@ -13,7 +13,7 @@ import { Writing, scales, sheets } from './o_boards.js';
 import * as map from './o_plan.js';
 import { brass, hoop, iron, pen, plates } from './o_stands.js';
 import { listeners } from '../words.js';
-import { breath, level, rest } from '../js/level.js';
+import { breath, level } from '../js/level.js';
 
 const { wide, back } = ROOM, { r, high, wall, glass } = DIAL, TURN = 2 * Math.PI;
 // the stone, opened away from the main thread
@@ -24,25 +24,28 @@ export const POSTS = [-1, 1].map(s => ({ x: s * WHEEL.x, z: WHEEL.z - .15, r: WH
 export const within = (...at) => { const [x, z] = aside(...at, light.uEye.value.y); return [clamp(x, .6 - wide, wide - .6), clamp(z, wall + .7, back - .6)]; };
 
 export class Behind {
+  // what has to come through the network; the building can begin before
+  static ask() { const fine = level.full, all = Promise.all([stone(fine), loadPanels()]).then(([rock, panels]) => ({ fine, rock, panels })); all.catch(() => { }); return all; }
   constructor(runs, { phone, still }) {
     Object.assign(this, { runs, phone, still, map });
     this.scene = new THREE.Scene(); this.group = new THREE.Group(); this.group.matrixAutoUpdate = false; this.scene.add(this.group);
     this.looks = looks(COILS); this.angles = twoStarts(); this.stops = HANDS.map(h => runs.leaves(h.run));
   }
 
-  async build(ringShape, size) {
+  // step(object or nothing): a piece more is done
+  async build(ringShape, size, asked, step) {
     const { looks } = this, { uStone } = looks.uniforms;
     const floor = () => new THREE.PlaneGeometry(2 * wide, back - wall).rotateX(-Math.PI / 2).translate(0, 0, (back + wall) / 2);
     const pieces = [[shell, 'plaster'], [floor, 'floor'], [() => new THREE.CircleGeometry(r, 96).translate(0, high, glass), 'milk'], [frame, 'black'], [figures, 'black'], [stands, 'black'], [arms, 'arms'], [panes, 'glass'], [wheels, 'wheels'], [springs, 'springs'], [ringShape, 'ring']];
-    for (const [shape, look] of pieces) { const o = new THREE.Mesh(await shape(breath), looks[look]); o.frustumCulled = false; this.group.add(o); await rest(); }
-    light.uIron.value = ironPicture(size); await rest(); looks.uniforms.uNames.value = await names(size, breath);
-    const { fine } = level, floors = uStone.value = Object.assign(new THREE.Texture(await stone(fine)), { needsUpdate: true, format: THREE.RedFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 }); // grey, as all the pictures here: one channel is enough
+    for (const [shape, look] of pieces) { const o = new THREE.Mesh(await shape(breath), looks[look]); o.frustumCulled = false; this.group.add(o); step(o); await breath(); }
+    light.uIron.value = ironPicture(size); await breath(); looks.uniforms.uNames.value = await names(size, breath);
+    const signs = await letters(size, breath), { fine, rock, panels } = await asked, floors = uStone.value = Object.assign(new THREE.Texture(rock), { needsUpdate: true, format: THREE.RedFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 }); // grey, as all the pictures here: one channel is enough
     // the butterfly and what is written
-    const [panels, signs] = await Promise.all([loadPanels(), letters(size, breath)]), add = o => { o.frustumCulled = false; this.group.add(o); return rest(); }; looks.uniforms.uSigns.value = signs;
+    const add = o => { o.frustumCulled = false; this.group.add(o); step(o); return breath(); }; looks.uniforms.uSigns.value = signs;
     for (const [shape, look] of [[plates, 'plates'], [hoop, 'brass'], [brass, 'brass'], [iron, 'black'], [pen, 'pen']]) await add(new THREE.Mesh(await shape(breath), looks[look]));
     for await (const g of butterfly(this.phone ? 2400 : 3600, breath)) await add(new THREE.Mesh(g, looks.wires));
-    this.deviation = new Deviation(looks.wires); for (const s of this.deviation.steps) { s(); await rest(); } for (const m of this.deviation.meshes) await add(m);
-    const writing = new Writing(this.runs, panels, signs.signs, looks.ink); await rest(); for (const s of writing.steps) { s(); await rest(); } this.writing = writing; for (const m of this.writing.meshes) await add(m); listeners.add(() => this.writing.speak());
+    this.deviation = new Deviation(looks.wires); for (const s of this.deviation.steps) { s(); await breath(); } for (const m of this.deviation.meshes) await add(m);
+    const writing = new Writing(this.runs, panels, signs.signs, looks.ink); await breath(); for (const s of writing.steps) { s(); await breath(); } this.writing = writing; for (const m of this.writing.meshes) await add(m); listeners.add(() => this.writing.speak());
     level.steps.splice(1, 0, { kb: [36, 121], full: fine, load: async full => { const i = await stone(full); return r => { floors.dispose(); floors.image.close(); floors.image = i; floors.needsUpdate = true; r.initTexture(floors); }; } });
     return this;
   }

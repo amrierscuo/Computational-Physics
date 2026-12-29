@@ -4,10 +4,15 @@ import { level } from '../js/level.js';
 
 const loader = new THREE.ImageLoader(), KB = { oak: [28, 95], slate: [14, 75], temper: [23, 55], brass_rough: [5, 26], brass: [1, 5] }; // light, full; grain.webp has one size
 export const coming = [], finer = []; // the pictures on their way; for each one the step between its two sizes (js/level.js)
-const fetched = async (name, full) => { const i = await loader.loadAsync(new URL(`../tex/${name}${full || !KB[name] ? '' : '_half'}.webp`, import.meta.url).href); await i.decode?.().catch(() => { }); return i; };
+// Chrome opens a picture away from the main thread, already upside down as the graphics card wants it: no picture of the hall waits for it. The others take it as it is
+const apart = 'userAgentData' in navigator, how = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const fetched = async (name, full) => {
+  const url = new URL(`../tex/${name}${full || !KB[name] ? '' : '_half'}.webp`, import.meta.url).href; if (!apart) { const i = await loader.loadAsync(url); await i.decode?.().catch(() => { }); return { i }; }
+  const r = await fetch(url); if (!r.ok) throw Error(name + ' ' + r.status); const b = await r.blob(), open = await createImageBitmap(b, how); return { open, i: Object.assign(new Image(), { src: URL.createObjectURL(b) }) }; // i: the same picture, closed, if the card should lose it
+};
 // the texture is there at once, black; its picture comes later
 const picture = (name, look) => {
-  const t = Object.assign(new THREE.Texture(), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, ...look }), put = i => r => { t.dispose(); t.image = i; t.needsUpdate = true; r.initTexture(t); };
+  const t = Object.assign(new THREE.Texture(), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, ...look }), put = ({ i, open }) => r => { t.dispose(); t.image = open || i; t.needsUpdate = true; r.initTexture(t); t.image = i; open?.close(); };
   coming.push(fetched(name, level.full).then(put)); if (KB[name]) finer.push({ kb: KB[name], load: async full => put(await fetched(name, full)) }); return t;
 };
 const sRGB = { colorSpace: THREE.SRGBColorSpace }, twoWays = { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping };

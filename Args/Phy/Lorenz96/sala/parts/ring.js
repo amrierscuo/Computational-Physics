@@ -5,9 +5,9 @@ import { turned } from './matter.js';
 import { Hole } from './o_hole.js';
 import { BOARD, DISC } from './o_places.js';
 import { RING, daylit, light } from './o_light.js';
-import { level, rest } from '../js/level.js';
+import { breath, rest } from '../js/level.js';
 
-const { hole, out, high } = RING, FAR = 5, NEAR = 8; // from how many metres the key E still works; from how many, coming with the ring in sight, a light hall fetches what is beyond it
+const { hole, out, high } = RING, FAR = 5, NEAR = 8, PIECES = 35; // from how many metres the key E still works; from how many, with the ring in sight, one stands before it; how many pieces the other side is made of (for the hand on the glass)
 
 // as thick as a hand: a chamfer towards the light, two grooves, a rounded edge outside
 const HALF = [[0, 0], [0, .04], [0, .04], [.03, .068], [.03, .068], [.075, .072], [.075, .072], [.08, .06], [.092, .06], [.097, .074], [.097, .074], [.125, .074], [.155, .07], [.19, .048], [.206, .02], [out - hole, 0]].map(([r, a]) => [hole + r, a]);
@@ -19,23 +19,36 @@ function shape() {
 export class Ring extends THREE.Group {
   constructor(m, room) {
     super(); const { x, z, yaw } = room.plan.portal; this.position.set(x, 0, z); this.rotation.y = -yaw * Math.PI / 180; this.updateMatrixWorld(); light.uRoom.value.copy(this.matrixWorld).invert();
-    Object.assign(this, { room, inside: false, there: null, last: null, glide: null, hole: new Hole(room.renderer, this.matrixWorld, hole, high) });
+    Object.assign(this, { room, inside: false, there: null, last: null, glide: null, lost: 0, done: 0, hole: new Hole(room.renderer, this.matrixWorld, hole, high) });
     this.add(new THREE.Mesh(shape(), m.ring)); this.posts = [-1, 1].map(s => ({ ...this.place(s * 1.15, 0), r: .35 })); room.renderer.info.autoReset = false; // one frame, up to three pictures
+    const { walker } = room, { keep } = walker; walker.keep = (x, z) => this.there ? keep(x, z) : this.shut(walker, keep(x, z));
   }
   // from the measures of the ring to those of the hall, and back
   place(x, z) { const v = new THREE.Vector3(x, 0, z).applyMatrix4(this.matrixWorld); return { x: v.x, z: v.z }; }
   from(v) { return v.clone().applyMatrix4(light.uRoom.value); }
 
-  // the other place is fetched and built after the first picture of the hall; in a light one, when one walks towards the ring
-  finer = { kb: [142, 227], once: true, load: async () => { await this.load(); if (!this.there) throw Error('the other side'); } };
-  load() { return this.coming ||= this.bring().catch(e => { console.warn('The other side did not arrive.', e); setTimeout(() => this.coming = null, 9000); }); }
+  // The other place is asked for while the hall is still dark, and built as soon as the hall is lit, by itself: nobody has to come near. If the connection is gone it is tried again
+  // kb: its stone, the rest comes in any case; when the place is built the stone is a step of its own
+  finer = { kb: [36, 121], once: true, load: async () => { await this.load(); if (!this.there) throw Error('the other side'); } };
+  ask() { if (!this.asked) (this.asked = Promise.all([import('./behind.js').then(m => ({ ...m, pictures: m.Behind.ask() })), this.room.runs.more()])).catch(() => { }); return this.asked; }
+  load() { return this.coming ||= this.bring().catch(e => { console.warn('The other side did not arrive.', e); this.asked = null; this.done = 0; this.lost++; setTimeout(() => this.coming = null, 5000); }); }
   async bring() {
-    const { room } = this, [{ Behind, POSTS, within }] = await Promise.all([import('./behind.js'), room.runs.more()]); await rest(); room.about(); await rest(); const there = new Behind(room.runs, room); await rest(); await there.build(() => this.children[0].geometry, room.phone ? 512 : 1024); there.group.matrix.copy(this.matrixWorld);
+    const { room } = this, [{ Behind, POSTS, within, pictures }] = await this.ask(); if (this.lost) await pictures; await rest(); room.about(); await rest(); const there = new Behind(room.runs, room), some = n => this.done = Math.min(1, this.done + n / 3 / PIECES); await rest();
+    // the graphics card translates the materials while the shapes are being made, two at a time: all together they would keep it from the pictures of the hall
+    const lanes = [0, 1].map(() => Promise.resolve()), known = new Set(); let turn = 0; const learn = o => { const old = known.has(o.material); known.add(o.material); some(1); turn ^= 1; lanes[turn] = lanes[turn].then(() => old || rest()).then(() => room.renderer.compileAsync(o, room.camera, there.scene)).then(() => some(1)); lanes[turn].catch(() => { }); };
+    await there.build(() => this.children[0].geometry, room.phone ? 512 : 1024, pictures, learn); this.finer.kb = [0, 0]; there.group.matrix.copy(this.matrixWorld);
     const keep = (x, z) => { const p = this.from(new THREE.Vector3(x, 0, z)), { x: a, z: b } = this.place(...within(p.x, p.z)); return [a, b]; };
     this.body = { ground: () => 0, keep, roof: 10, posts: [...POSTS.map(p => ({ ...this.place(p.x, p.z), r: p.r })), ...this.posts] };
-    await rest(); there.update(room.clock); for (const o of there.group.children) { await rest(); await room.renderer.compileAsync(o, room.camera, there.scene); } // one look at a time: all together they would keep the graphics card from the pictures of the hall
-    for (const o of there.group.children) { await rest(); this.hole.warm(there.scene, o, room.camera); } this.there = there; this.finer.full = true;
+    await rest(); there.update(room.clock); await Promise.all(lanes); await rest(); for (const o of there.group.children) { this.hole.warm(there.scene, o, room.camera); some(1); await breath(); }
+    Object.assign(this, { there, lost: 0, done: 1 }); this.finer.full = true;
   }
+
+  // As long as the other side is not there the hole is closed by a glass (o_hole.js), and one stands before it. Over the ring one flies as always
+  shut(walker, [x, z]) {
+    const eye = light.uEye.value, p = this.from(new THREE.Vector3(x, 0, z)), o = this.from(new THREE.Vector3(walker.x, 0, walker.z));
+    return Math.abs(p.x) < 1.25 && eye.y < high + out && (p.z * o.z < 0 || Math.abs(p.z) < .8 && Math.abs(p.z) < Math.abs(o.z)) ? [walker.x, walker.z] : [x, z];
+  }
+  missing() { return this.lost > 0 && !this.there && this.towards(); }
 
   // the same place, another world. body: what the feet meet in the world where one is not
   cross() { const { walker } = this.room, { ground, keep, roof, posts } = walker; Object.assign(walker, this.body); this.body = { ground, keep, roof, posts }; this.inside = !this.inside; }
@@ -55,11 +68,11 @@ export class Ring extends THREE.Group {
   update(dt) {
     const { camera, clock, beats } = this.room, led = this.glideOn(), o = led ? null : this.last, p = light.uEye.value.copy(camera.position).applyMatrix4(light.uRoom.value);
     if (o && this.there && o.z * p.z <= 0 && o.z !== p.z && o.distanceTo(p) < 2.5) { const at = o.lerp(p, o.z / (o.z - p.z)); if (Math.hypot(at.x, at.y - high) < hole) this.cross(); }
-    this.last = p.clone(); this.there?.update(clock, this.inside || Math.hypot(p.x, p.z) < 16 && this.hole.inSight(camera), dt); this.hear(beats, p);
+    this.last = p.clone(); this.there?.update(clock, this.inside || Math.hypot(p.x, p.z) < 16 && this.hole.inSight(camera), dt); this.hole.wait(this.done, !!this.there, this.room.calm ? 9 : dt); this.hear(beats, p);
   }
   draw() {
     const { renderer, scene, camera } = this.room, there = this.there?.scene, [here, other] = this.inside ? [there, scene] : [scene, there];
-    renderer.info.reset(); renderer.render(here, camera); this.hole.draw(camera, light.uEye.value.z, other); if (this.room.whole && (level.full || this.towards())) this.load(); // first the rest of the hall
+    renderer.info.reset(); renderer.render(here, camera); this.hole.draw(camera, light.uEye.value.z, other); if (this.room.whole) this.load(); // first the rest of the hall
   }
   towards() { const { x, z } = light.uEye.value, d = Math.hypot(x, z); return d < FAR || d < NEAR && this.hole.inSight(this.room.camera); }
   // which of the two is the visitor before, looking at it: the round glass, the leaderboard?
@@ -75,8 +88,8 @@ export class Ring extends THREE.Group {
   }
 
   // its daylight on what stands or lies near it in the hall
-  shine(things, but = []) {
-    const near = new THREE.Box3(new THREE.Vector3(-3, -.2, -3), new THREE.Vector3(3, .3, 14)), done = new Set(but), box = new THREE.Box3();
+  shine(things, but = []) { // each material once: a thing can be lit as soon as it is made
+    const near = new THREE.Box3(new THREE.Vector3(-3, -.2, -3), new THREE.Vector3(3, .3, 14)), done = this.shone ||= new Set(but), box = new THREE.Box3();
     for (const thing of things) { thing.updateMatrixWorld(); thing.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && !done.has(o.material) && box.setFromObject(o).applyMatrix4(light.uRoom.value).intersectsBox(near)) { done.add(o.material); daylit(o.material); } }); }
   }
 }
