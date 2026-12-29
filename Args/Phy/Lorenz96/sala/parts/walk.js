@@ -63,7 +63,7 @@ export class Tour {
     const ca = this.wheel(a), cb = this.wheel(b), points = [a], tail = []; let p = a, q = b;
     if (ca !== cb && ca) { const g = this.gate(ca, b); if (Math.hypot(a[0] - ca.x, a[1] - ca.z) < 3) points.push(g(3.2)); points.push(g(5), p = g(OUT)); }
     if (ca !== cb && cb) { const g = this.gate(cb, p); tail.push(q = g(OUT), g(5), g(3.2)); }
-    const curve = new THREE.CatmullRomCurve3([...points, ...this.around(p, q), ...tail, b].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); curve.arcLengthDivisions = 3000; return curve;
+    const curve = new THREE.CatmullRomCurve3([...points, ...this.around(p, q), ...tail, b].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); curve.arcLengthDivisions = 1000; return curve;
   }
 
   // ---- one leg: the curve, its time, and the gaze that looks a little ahead along it

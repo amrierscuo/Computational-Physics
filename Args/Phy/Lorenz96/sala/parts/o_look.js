@@ -10,7 +10,9 @@ const plateN = ({ turn }) => v3(stand([0, 0, 0], turn).n);
 const down = y => DIAL.glass - y * SUN[2] / SUN[1]; // where on the floor the sun falls that enters at height y
 
 const common = `${glsl}
-uniform sampler2D uStone, uNames; uniform vec2 uCoil, uFog; varying vec3 vAt, vN; varying float vWho;
+uniform sampler2D uStone, uNames;
+#define STONE(at, l) textureLod(uStone, at, l + log2(float(textureSize(uStone, 0).x) / 768.)) // its small copies are counted from the whole picture, also when it has half its size
+uniform vec2 uCoil, uFog; varying vec3 vAt, vN; varying float vWho;
 const vec3 HUB = ${v3([WHEEL.x, WHEEL.y, WHEEL.z])}, DAY = vec3(2.45, 2.33, 2.15); // the left wheel is at -x; the sun, a little warm
 const vec2 RING = vec2(0., ${f(RING.high)}), POOL = vec2(${f(down(DIAL.high - DIAL.r))}, ${f(Math.min(ROOM.back, down(DIAL.high + DIAL.r)))}); // the sun on the floor: from where to where it goes, along z
 
@@ -49,7 +51,7 @@ float leads(vec2 q, out float who) { // distance from the nearest lead, and whos
 }
 vec3 opal(vec2 q, vec3 ray) {
   float who, lead = leads(q, who), lot = fract(sin(who * 12.9898) * 43758.5453), c = max(dot(ray, SUN), 0.); vec2 way = vec2(cos(who * 2.4), sin(who * 2.4));
-  float fog = textureLod(uStone, q * .021 + uFog, 5.).r - .5, wisps = textureLod(uStone, vec2(dot(q, way) * .42, dot(q, vec2(-way.y, way.x)) * .07) + lot * 7., 2.5).r - .5;
+  float fog = STONE(q * .021 + uFog, 5.).r - .5, wisps = STONE(vec2(dot(q, way) * .42, dot(q, vec2(-way.y, way.x)) * .07) + lot * 7., 2.5).r - .5;
   vec3 milk = mix(vec3(.50, .605, .72), vec3(.70, .635, .52), fract(lot * 7.)) * (.80 + .36 * lot);
   return milk * (1. + 1.5 * fog + .6 * wisps) * (.88 + .040 * q.y) + vec3(1., .87, .66) * (.42 * pow(c, 7.) + .4 * pow(c, 60.));
 }
@@ -72,7 +74,7 @@ vec3 around(vec3 p, vec3 r) {
 
 // metal worked on a lathe: the scratches run round, and what it mirrors spreads across them. at: metres across the scratches
 vec3 metal(vec3 f0, vec3 n, vec3 ray, vec2 across, float at) {
-  vec3 c = vec3(0.); float line = textureLod(uStone, vec2(at * 1.9, .37), 0.).r - textureLod(uStone, vec2(at * 1.9, .37), 5.).r; f0 *= 1. + .8 * line;
+  vec3 c = vec3(0.); float line = STONE(vec2(at * 1.9, .37), 0.).r - STONE(vec2(at * 1.9, .37), 5.).r; f0 *= 1. + .8 * line;
   for (int i = -2; i < 3; i++) {
     vec3 m = normalize(n + vec3(across, 0.) * (.04 * line + .035 * float(i) * abs(float(i))));
     c += (f0 + (1. - f0) * pow(1. - max(dot(-ray, m), 0.), 5.)) * around(vAt, reflect(ray, m)) * (i == 0 ? .3 : abs(i) == 1 ? .22 : .13);
@@ -85,7 +87,7 @@ vec3 metal(vec3 f0, vec3 n, vec3 ray, vec2 across, float at) {
 const plaster = `
   bool side = abs(n.z) < .5; float sun = dot(n, SUN);
   vec2 g = side ? vec2(vAt.z, vAt.y > MIDDLE.y ? MIDDLE.y + ${f(ROOM.wide)} * atan(vAt.y - MIDDLE.y, abs(vAt.x)) : vAt.y) : vAt.xy; // the wall unrolled, metres
-  #define STROKE(e) textureLod(uStone, mat2(.8, .6, -.6, .8) * (g + e) / 7.3, 3.4).r
+  #define STROKE(e) STONE(mat2(.8, .6, -.6, .8) * (g + e) / 7.3, 3.4).r
   vec2 b = STROKE(vec2(0.)) - vec2(STROKE(vec2(.1, 0.)), STROKE(vec2(0., .1)));
   float grain = texture2D(uStone, g / 1.7).r - texture2D(uStone, g / 1.7, 3.).r;
   vec3 m = n + .45 * (side ? vec3(-n.y * b.y, n.x * b.y, b.x) : vec3(b, 0.)); float rise = (vAt.y - MIDDLE.y) / .1; if (n.z < .5 && abs(rise) < 1.) m.y += 1.2 * sin(rise * 3.14159); // a thin moulding where the vault begins
@@ -158,9 +160,9 @@ vec3 soft(vec3 p, vec3 n) { return (fill(p, n) + fill(p, -n)) * .62 + vec3(.17, 
 vec3 dusk(vec3 p, vec3 n) { return fill(p, n) * 1.5 + .16; }
 `;
 const plate = `
-  if (vWho > 7.) { float s = textureLod(uStone, vAt.zy * .8, 1.).r - .5, w = textureLod(uStone, vAt.zy * vec2(.05, .3), 2.).r - .5; c = vec3(.020, .018, .016) * (1. + 1.1 * s + 1.4 * w) * dusk(vAt, n) * 2.; }
+  if (vWho > 7.) { float s = STONE(vAt.zy * .8, 1.).r - .5, w = STONE(vAt.zy * vec2(.05, .3), 2.).r - .5; c = vec3(.020, .018, .016) * (1. + 1.1 * s + 1.4 * w) * dusk(vAt, n) * 2.; }
   else {
-    float a = textureLod(uStone, vAt.zy * .11 + vWho * .37, 3.).r - .5, edge = vWho > 3.5 && vWho < 4.5 ? smoothstep(0., .5, ${f(DISC.r)} - length(vAt - ${v3(DISC.at)})) : 1.;
+    float a = STONE(vAt.zy * .11 + vWho * .37, 3.).r - .5, edge = vWho > 3.5 && vWho < 4.5 ? smoothstep(0., .5, ${f(DISC.r)} - length(vAt - ${v3(DISC.at)})) : 1.;
     c = vec3(.90, .90, .87) * (1. + .22 * a) * soft(vAt, n) * mix(.72, 1., edge); vec3 r = reflect(ray, n); c = mix(c, around(vAt, r), .03 + .5 * pow(1. - abs(dot(ray, n)), 5.));
   }`;
 const inked = `

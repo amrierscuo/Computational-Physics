@@ -13,9 +13,11 @@ import { Writing, scales, sheets } from './o_boards.js';
 import * as map from './o_plan.js';
 import { brass, hoop, iron, pen, plates } from './o_stands.js';
 import { listeners } from '../words.js';
+import { breath, level, rest } from '../js/level.js';
 
 const { wide, back } = ROOM, { r, high, wall, glass } = DIAL, TURN = 2 * Math.PI;
-export const rest = () => new Promise(requestAnimationFrame); // the hall goes on meanwhile: one piece for each of its pictures
+// the stone, opened away from the main thread
+const stone = async full => { const r = await fetch(new URL(`../tex/o_stone${full ? '' : '_half'}.webp`, import.meta.url)); if (!r.ok) throw Error('o_stone ' + r.status); return createImageBitmap(await r.blob()); };
 
 // for the body of the visitor
 export const POSTS = [-1, 1].map(s => ({ x: s * WHEEL.x, z: WHEEL.z - .15, r: WHEEL.r })); // nobody walks through a wheel
@@ -32,16 +34,17 @@ export class Behind {
     const { looks } = this, { uStone } = looks.uniforms;
     const floor = () => new THREE.PlaneGeometry(2 * wide, back - wall).rotateX(-Math.PI / 2).translate(0, 0, (back + wall) / 2);
     const pieces = [[shell, 'plaster'], [floor, 'floor'], [() => new THREE.CircleGeometry(r, 96).translate(0, high, glass), 'milk'], [frame, 'black'], [figures, 'black'], [stands, 'black'], [arms, 'arms'], [panes, 'glass'], [wheels, 'wheels'], [springs, 'springs'], [ringShape, 'ring']];
-    for (const [shape, look] of pieces) { const o = new THREE.Mesh(shape(), looks[look]); o.frustumCulled = false; this.group.add(o); await rest(); }
-    light.uIron.value = ironPicture(size); await rest(); looks.uniforms.uNames.value = await names(size); const stone = await fetch(new URL('../tex/o_stone.webp', import.meta.url)); if (!stone.ok) throw Error('o_stone.webp ' + stone.status);
-    uStone.value = new THREE.Texture(await createImageBitmap(await stone.blob())); // opened away from the main thread
-    Object.assign(uStone.value, { needsUpdate: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
+    for (const [shape, look] of pieces) { const o = new THREE.Mesh(await shape(breath), looks[look]); o.frustumCulled = false; this.group.add(o); await rest(); }
+    light.uIron.value = ironPicture(size); await rest(); looks.uniforms.uNames.value = await names(size, breath);
+    const { fine } = level, floors = uStone.value = Object.assign(new THREE.Texture(await stone(fine)), { needsUpdate: true, format: THREE.RedFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 }); // grey, as all the pictures here: one channel is enough
     // the butterfly and what is written
-    const [panels, signs] = await Promise.all([loadPanels(), letters(size, rest)]), add = o => { o.frustumCulled = false; this.group.add(o); return rest(); }; looks.uniforms.uSigns.value = signs;
-    for (const [shape, look] of [[plates, 'plates'], [hoop, 'brass'], [brass, 'brass'], [iron, 'black'], [pen, 'pen']]) await add(new THREE.Mesh(shape(), looks[look]));
-    for (const g of butterfly(this.phone ? 2400 : 3600)) await add(new THREE.Mesh(g, looks.wires));
-    this.deviation = new Deviation(looks.wires); await rest(); for (const m of this.deviation.meshes) await add(m);
-    const writing = new Writing(this.runs, panels, signs.signs, looks.ink); await rest(); for (const s of writing.steps) { s(); await rest(); } this.writing = writing; for (const m of this.writing.meshes) await add(m); listeners.add(() => this.writing.speak()); return this;
+    const [panels, signs] = await Promise.all([loadPanels(), letters(size, breath)]), add = o => { o.frustumCulled = false; this.group.add(o); return rest(); }; looks.uniforms.uSigns.value = signs;
+    for (const [shape, look] of [[plates, 'plates'], [hoop, 'brass'], [brass, 'brass'], [iron, 'black'], [pen, 'pen']]) await add(new THREE.Mesh(await shape(breath), looks[look]));
+    for await (const g of butterfly(this.phone ? 2400 : 3600, breath)) await add(new THREE.Mesh(g, looks.wires));
+    this.deviation = new Deviation(looks.wires); for (const s of this.deviation.steps) { s(); await rest(); } for (const m of this.deviation.meshes) await add(m);
+    const writing = new Writing(this.runs, panels, signs.signs, looks.ink); await rest(); for (const s of writing.steps) { s(); await rest(); } this.writing = writing; for (const m of this.writing.meshes) await add(m); listeners.add(() => this.writing.speak());
+    level.steps.splice(1, 0, { kb: [36, 121], full: fine, load: async full => { const i = await stone(full); return r => { floors.dispose(); floors.image.close(); floors.image = i; floors.needsUpdate = true; r.initTexture(floors); }; } });
+    return this;
   }
 
   // near: does anybody look at it? From the far side of the hall only the light is kept right

@@ -10,7 +10,7 @@ export class Lamp extends THREE.Group {
   constructor({ power, decay, size, color = 0xffd0a0, halo = .2 }) {
     super(); const light = this.light = new THREE.PointLight(color, power, 0, decay), lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(5) });
     light.castShadow = true; Object.assign(light.shadow, { radius: BALL, bias: -.0004, normalBias: .02 }); light.shadow.mapSize.set(size, size); Object.assign(light.shadow.camera, { near: .3, far: 60 });
-    const plate = new THREE.Mesh(turned([[.12, .06], [.42, .13], [.42, .145], [.14, .21], [.05, .24], [.05, .34], [0, .35]], 64), new THREE.MeshStandardMaterial({ color: 0x1c1f1d, roughness: .35, side: THREE.DoubleSide }));
+    const plate = this.plate = new THREE.Mesh(turned([[.12, .06], [.42, .13], [.42, .145], [.14, .21], [.05, .24], [.05, .34], [0, .35]], 64), new THREE.MeshStandardMaterial({ color: 0x1c1f1d, roughness: .35, side: THREE.DoubleSide }));
     // the light on the dust around it, always turned to the eye; it ends before the floor, which would cut it along a line
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tint: { value: new THREE.Color(color).multiplyScalar(halo) } },

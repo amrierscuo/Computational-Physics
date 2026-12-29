@@ -11,9 +11,11 @@ const H = .01;
 // One path of the equations with a small error carried along by the tangent equations, always along the direction that errors take by themselves.
 // at: n points (x, y, z, one every .01).  heat: for each point, the rate at which that error grows in the HORIZON after it, ln(d(t + T) / d(t)) / T (a finite-time Lyapunov exponent).
 // The mean of heat is LAMBDA; below zero neighbours come closer.  before: steps left out first, so that the path is on the butterfly and the error along its own direction.
-export function heated(n = 6000, start = [1, 1, 1], before = 2000) {
+export const heated = (...how) => { const work = heating(...how); let step; while (!(step = work.next()).done); return step.value; };
+export function* heating(n = 6000, start = [1, 1, 1], before = 2000) { // a few steps at a time, for who has a picture to draw meanwhile
   const ahead = Math.round(HORIZON / H), at = new Float32Array(3 * n), sum = new Float64Array(n + ahead + 1), heat = new Float32Array(n), v = [1, 0, 0]; let [x, y, z] = start;
   for (let i = -before; i < n + ahead; i++) {
+    if (i % 300 === 0) yield;
     if (i >= 0 && i < n) { at[3 * i] = x; at[3 * i + 1] = y; at[3 * i + 2] = z; }
     let A = 0, B = 0, C = 0, P = 0, Q = 0, R = 0, a = 0, b = 0, c = 0, p = 0, q = 0, r = 0;
     for (let j = 0; j < 4; j++) {
@@ -22,7 +24,7 @@ export function heated(n = 6000, start = [1, 1, 1], before = 2000) {
       A += w * a; B += w * b; C += w * c; P += w * p; Q += w * q; R += w * r;
     }
     x += H / 6 * A; y += H / 6 * B; z += H / 6 * C; v[0] += H / 6 * P; v[1] += H / 6 * Q; v[2] += H / 6 * R;
-    const l = Math.hypot(...v); v[0] /= l; v[1] /= l; v[2] /= l; if (i >= 0) sum[i + 1] = sum[i] + Math.log(l);
+    const l = Math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2); v[0] /= l; v[1] /= l; v[2] /= l; if (i >= 0) sum[i + 1] = sum[i] + Math.log(l);
   }
   for (let i = 0; i < n; i++) heat[i] = (sum[i + ahead] - sum[i]) / HORIZON;
   return { at, heat };
