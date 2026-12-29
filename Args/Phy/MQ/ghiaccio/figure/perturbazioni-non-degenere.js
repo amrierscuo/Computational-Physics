@@ -1,0 +1,13 @@
+// Two levels E0 = 0 and E1 = g joined by lambda v: the exact eigenvalues of the 2x2 matrix and its second order, for every lambda v.
+(() => { const due = (g, x) => { const s = Math.sqrt(g * g / 4 + x * x); return { meno: -x * x / (g / 2 + s) /* = g/2 - s, without losing digits */, piu: g / 2 + s, meno2: -x * x / g, piu2: g + x * x / g } };
+  const el = i => document.getElementById(i), { bianco, riga, voce, tratto } = figura.colori, num = figura.num, lim = (v, a, b) => Math.max(a, Math.min(b, v)), XM = 1.2; let g = 1, x = .35, W = 0, H = 0, xa, xb, y0, s, sx, luce = bianco, d = due(g, x);
+  const testo = (e, X, Y) => { e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)` };
+  const F = figura('dueliv', { misura(w, h) { W = w; H = h; xa = W < 720 ? 58 : Math.max(120, (W - 1280) / 2 + 60); xb = W < 720 ? W - 50 : Math.min(W - 90, xa + 900); s = (H - 100) / 3.05; y0 = 34 + 1.95 * s; sx = (xb - xa) / XM; luce = getComputedStyle(document.body).getPropertyValue('--luce').trim() || bianco },
+    numeri: { dE: () => (d = due(g, x), num(x / g, 3)), dX: () => num(d.meno / g, 4), dS: () => num(d.meno2 / g, 4) },
+    dopo() { testo(el('d0'), xa - 30, y0); testo(el('dP'), xb + 24, lim(y0 - due(g, XM).piu * s, 20, H)); testo(el('dM'), xb + 24, y0 - due(g, XM).meno * s) },
+    prese: { g: { asse: 'y', valore: () => g, metti: v => g = lim(v, .3, 1.9), scala: () => -s, passo: .05, dove: () => [xa, y0 - g * s] }, v: { asse: 'x', valore: () => x, metti: v => x = lim(v, 0, XM), scala: () => sx, passo: .05, dove: () => [xa + x * sx, H - 20] } },
+    disegna(c, W, H) { const X = xa + x * sx, Y = e => y0 - e * s, linea = (a, b, p, q) => { c.beginPath(); c.moveTo(a, b); c.lineTo(p, q); c.stroke() }, curva = k => { c.beginPath(); for (let i = 0; i <= 160; i++) { const v = XM * i / 160; c[i ? 'lineTo' : 'moveTo'](xa + v * sx, Y(due(g, v)[k])) } c.stroke() }; c.lineCap = 'round';
+      c.strokeStyle = riga; c.lineWidth = 1.2; linea(xa, H - 20, xb, H - 20); c.setLineDash([2, 6]); c.strokeStyle = tratto; linea(xa, Y(0), xb, Y(0)); linea(xa, Y(g), xb, Y(g)); linea(X, 8, X, H - 20);
+      c.save(); c.beginPath(); c.rect(0, 0, W, H - 44); c.clip(); c.setLineDash([9, 7]); c.strokeStyle = luce; c.lineWidth = 2; curva('meno2'); curva('piu2'); c.setLineDash([]); c.strokeStyle = bianco; c.lineWidth = 2.8; curva('meno'); curva('piu');
+      for (const [a, b] of [['meno', 'meno2'], ['piu', 'piu2']]) { c.strokeStyle = luce; c.lineWidth = 4; linea(X, Y(d[a]), X, Y(d[b])); c.fillStyle = luce; c.beginPath(); c.arc(X, Y(d[b]), 4.5, 0, 7); c.fill(); c.fillStyle = bianco; c.beginPath(); c.arc(X, Y(d[a]), 5.5, 0, 7); c.fill() } c.restore() } });
+  window.prove = { due, stato: () => ({ g, x, ...d }) } })();
