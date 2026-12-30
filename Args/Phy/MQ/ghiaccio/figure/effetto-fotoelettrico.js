@@ -1,5 +1,5 @@
 // The photoelectric line of the page, exact:  e V_s = K_max = h nu - Phi,  nu_0 = Phi / h,  lambda_0 = h c / Phi.  nu in 10^14 Hz, energies in eV (so V_s in volts is the same number as K_max in eV), lengths in nm.
-(() => { const H_EV = 6.62607015 / 1.602176634 / 10, C_NM = 2997.92458; // h/e = 6.62607015e-34 / 1.602176634e-19 = 4.1356677e-15 eV s, here for nu in 10^14 Hz;  c = 299792458 m/s = 2997.92458 nm * 10^14 Hz
+(() => { const C_NM = 2997.92458, H_EV = (1.91 - 0.88) / (C_NM / 300 - C_NM / 400); // c = 299792458 m/s = 2997.92458 nm * 10^14 Hz;  h/e is the one of the page's own exercise (V_s = 1.91 V at 3000 angstrom, 0.88 V at 4000): 4.1229e-15 eV s, h = 6.6055e-34 J s, so the figure gives the numbers of the exercise
   function legge(nu, fi) { const E = H_EV * nu, K = E - fi, esce = K > 0; return { nu, fi, E, la: C_NM / nu, nu0: fi / H_EV, la0: H_EV * C_NM / fi, esce, K: esce ? K : 0, Vs: esce ? K : 0 } }
   const { bianco, riga, voce, tratto } = figura.colori, lim = (v, a, b) => Math.max(a, Math.min(b, v)), num = figura.num, due = figura.due, el = i => document.getElementById(i), NU = 15, SU = 5, GIU = 5.2;
   let nu = 8, fi = 2.21, W = 0, H = 0, x0 = 40, x1 = 300, yz = 0, sx = 1, sy = 1, luce = bianco, u = legge(nu, fi);
