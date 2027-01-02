@@ -10,7 +10,8 @@
     numeri: { nN: () => (u = orbita(n), String(n)), nR: () => num(u.r, 1) + ' pm', nE: () => num(u.E, 3) + ' eV', nL: () => num(u.ldb, 1) + ' pm' },
     dopo() { testo(el('oE'), lx1 + 22, yT - u.E * sE); testo(el('oZ'), (lx0 + lx1) / 2 + 6, yT - 17); testo(el('oR'), cx + R + 26, yr); f.querySelector('.presa.n').setAttribute('aria-valuetext', 'n = ' + n) },
     prese: { n: { asse: 'x', valore: () => n, metti: v => n = lim(Math.round(v), 1, NMAX), scala: () => 1, passo: 1, dove: () => [cx + n * n * s, yr] } },
-    disegna(c) { const linea = (a, b, d, e) => { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke() }, r = n * n * s, A = Math.min(.22 * r, 9); c.lineCap = 'round'; c.lineJoin = 'round';
+    disegna(c) { if (!(W>0 && H>0 && R>0)) return;
+      const linea = (a, b, d, e) => { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke() }, r = n * n * s, A = Math.min(.22 * r, 9); c.lineCap = 'round'; c.lineJoin = 'round';
       // the allowed orbits
       for (let k = 1; k <= NMAX; k++) { c.strokeStyle = k === n ? riga : tratto; c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, k * k * s, 0, 7); c.stroke() }
       // n wavelengths close on the circumference of the chosen one
