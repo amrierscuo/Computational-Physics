@@ -9,6 +9,9 @@
   function canali(x, n) {
     return { emissione: finestra(n * (x + 1)), assorbimento: finestra(n * (x - 1)) };
   }
+  function zeri(s, n) {
+    return [s - 1 / n, s + 1 / n];
+  }
 
   const el = id => document.getElementById(id);
   const { bianco, voce, tratto, riga } = figura.colori;
@@ -87,6 +90,21 @@
       }
       curva(-1, rosa);
       curva(1, bianco);
+      // I due primi zeri di ogni componente delimitano una larghezza 4π/T.
+      for (const s of [-1, 1]) {
+        const [l, r] = zeri(s, n).map(X), tinta = s < 0 ? rosa : bianco;
+        const y = alto + 32, a = Math.min(5, (r - l) / 5);
+        c.save(); c.globalAlpha = .77;
+        c.setLineDash([3, 5]);
+        for (const z of [l, r]) linea(z, y, z, base, tinta, 1.1);
+        c.setLineDash([]);
+        linea(l, y, r, y, tinta);
+        for (const d of [-1, 1]) {
+          linea(l, y, l + a, y + d * a, tinta);
+          linea(r, y, r - a, y + d * a, tinta);
+        }
+        c.restore();
+      }
       linea(X(x), alto - 6, X(x), base, voce, 1.2);
       const { emissione, assorbimento } = canali(x, n);
       function punto(v, tinta, r) {
@@ -106,5 +124,5 @@
       }
     }
   });
-  window.prove = { finestra, canali, stato: () => ({ x, n }) };
+  window.prove = { finestra, canali, zeri, stato: () => ({ x, n }) };
 })();
