@@ -17,4 +17,5 @@
       c.strokeStyle = voce; c.lineWidth = 1.6; linea(xa, yz - 7, xa, yz + 7);
       // the electron that leaves: its largest kinetic energy stands on the frequency of the light
       if (u.esce) { c.strokeStyle = riga; c.lineWidth = 1.4; c.setLineDash([2, 6]); linea(x0, yk, xn, yk); c.setLineDash([]); c.strokeStyle = bianco; c.lineWidth = 3; linea(xn, yz, xn, yk); c.fillStyle = bianco; c.beginPath(); c.arc(xn, yk, 4.5, 0, 7); c.fill() } } };
+  o.scegli = ([lambda]) => { nu = C_NM / lambda; fi = 2.21 };
   figura('soglia', o); window.prove = { legge, H_EV, C_NM, stato: () => ({ ...u }) } })();

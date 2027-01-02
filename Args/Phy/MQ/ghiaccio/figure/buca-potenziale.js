@@ -11,6 +11,7 @@
   const o = { misura(W, H) { w = W; const largo = W >= 560; Wp = largo ? W * .56 : W; fondo = largo ? H : 372; xc = Wp / 2; Ux = Math.min(Wp / 8.6, 82); y0 = 46; hV = (fondo - y0 - 62) / 6;
       const lato = largo ? Math.min(W - Wp - 118, H - 96) : Math.min(W - 130, H - fondo - 80); gs = lato / ZM; gx = largo ? Wp + (W - Wp - lato) / 2 - 20 : 46; gy = largo ? (H + lato) / 2 - 4 : H - 46;
       metti('lz', gx + lato + 42, gy - 1); metti('ly', gx + 34, gy - lato - 16); [1, 2, 3, 4].forEach(i => metti('l' + i, gx + i * P2 * gs, gy + 24)); },
+    scegli([v, l]) { V = v; a = l },
     numeri: { nZ: () => figura.due((sol = risolvi(V, a)).z0), nN: () => '' + sol.livelli.length },
     prese: { v: { asse: 'y', valore: () => V, metti: v => V = lim(v, .12, 6), scala: () => hV, passo: .1, dove: () => [xc, y0 + V * hV] }, l: { asse: 'x', valore: () => a, metti: v => a = lim(v, .35, 2.6), scala: () => Ux, passo: .05, dove: () => [xc + a * Ux, y0] } },
     disegna(c, W, H) { const A = xc - a * Ux, B = xc + a * Ux, yb = y0 + V * hV, passo = sol.livelli.slice(1).reduce((m, s, i) => Math.min(m, s.E - sol.livelli[i].E), 1) * hV, amp = Math.min(24, passo * .48);
@@ -21,6 +22,9 @@
       c.strokeStyle = riga; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, y0); c.lineTo(A, y0); c.lineTo(A, yb); c.lineTo(B, yb); c.lineTo(B, y0); c.lineTo(Wp, y0); c.stroke();
       for (const s of sol.livelli) { const y = y0 - s.E * hV; c.strokeStyle = tratto; c.lineWidth = 1.2; c.setLineDash([2, 7]); c.beginPath(); c.moveTo(0, y); c.lineTo(Wp, y); c.stroke(); c.setLineDash([]); c.strokeStyle = s.pari ? bianco : verde; c.lineWidth = 2.3; c.lineJoin = 'round'; c.beginPath(); for (let X = 0; X <= Wp; X += 2) c[X ? 'lineTo' : 'moveTo'](X, y - amp * s.psi((X - xc) / Ux)); c.stroke() }
       // the same levels in the plane (z, y)
+      c.save(); c.strokeStyle = tratto; c.lineWidth = 1; c.setLineDash([3,5]); c.beginPath();
+      for (let i = 1; i <= 4; i++) { const X = gx + i * P2 * gs; c.moveTo(X, gy); c.lineTo(X, gy - ZM * gs) }
+      c.stroke(); c.restore();
       const lato = ZM * gs; c.strokeStyle = riga; c.lineWidth = 1.4; c.beginPath(); c.moveTo(gx, gy - lato); c.lineTo(gx, gy); c.lineTo(gx + lato, gy); for (let i = 1; i < 5; i++) { c.moveTo(gx + i * P2 * gs, gy); c.lineTo(gx + i * P2 * gs, gy + 6) } c.stroke();
       c.save(); c.beginPath(); c.rect(gx, gy - lato, lato, lato); c.clip(); for (let n = 0; n * P2 < ZM; n++) { c.strokeStyle = n % 2 ? verde : bianco; c.globalAlpha = .75; c.lineWidth = 1.8; c.beginPath(); let su = false; for (let z = n * P2 + 1e-4; z < (n + 1) * P2 && z <= ZM; z += .01) { const y = n % 2 ? -z / Math.tan(z) : z * Math.tan(z); c[su ? 'lineTo' : 'moveTo'](gx + z * gs, gy - Math.min(y, ZM * 2) * gs); su = true; if (y > ZM) break } c.stroke() } c.globalAlpha = 1;
       c.strokeStyle = bianco; c.lineWidth = 2.6; c.beginPath(); c.arc(gx, gy, sol.z0 * gs, -P2, 0); c.stroke(); c.restore();
